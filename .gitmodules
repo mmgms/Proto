@@ -1,0 +1,3 @@
+[submodule "GodotModulesDotNet"]
+	path = GodotModulesDotNet
+	url = https://github.com/mmgms/GodotModulesDotNet
