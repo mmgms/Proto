@@ -1,6 +1,92 @@
 [gd_scene format=3 uid="uid://dp0wgu4na1dtt"]
 
 [ext_resource type="Script" uid="uid://c4jb15gp6edgs" path="res://Main.cs" id="1_ig7tw"]
+[ext_resource type="Material" uid="uid://bqwxhv4gcx4ge" path="res://mat_grass.tres" id="2_h2yge"]
+[ext_resource type="Material" uid="uid://8lf61u6ew0jn" path="res://mat_stone.tres" id="4_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://bwwb5rul6mouv" path="res://character_scene.tscn" id="4_lquwl"]
+[ext_resource type="PackedScene" uid="uid://bfkpcctp1fq70" path="res://ladder_block.tscn" id="5_lquwl"]
 
-[node name="Main" type="Node3D" unique_id=1900012768]
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
+sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+ground_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
+
+[sub_resource type="Sky" id="Sky_lquwl"]
+sky_material = SubResource("ProceduralSkyMaterial_1bvp3")
+
+[sub_resource type="Environment" id="Environment_7mycd"]
+background_mode = 2
+sky = SubResource("Sky_lquwl")
+glow_enabled = true
+
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("playerCharacterScene", "cameraYaw", "debugLabel", "ladderBlocksParent", "solidBlocksParent")]
 script = ExtResource("1_ig7tw")
+playerCharacterScene = NodePath("CharacterScene")
+cameraYaw = NodePath("Yaw")
+debugLabel = NodePath("CanvasLayer/RichTextLabel")
+ladderBlocksParent = NodePath("Ladders")
+solidBlocksParent = NodePath("Solid")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
+environment = SubResource("Environment_7mycd")
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=748919529]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+shadow_enabled = true
+
+[node name="CharacterScene" parent="." unique_id=486577285 instance=ExtResource("4_lquwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0, -1)
+
+[node name="Yaw" type="Node3D" parent="." unique_id=647245050]
+
+[node name="Pitch" type="Node3D" parent="Yaw" unique_id=171875594]
+
+[node name="Camera3D" type="Camera3D" parent="Yaw/Pitch" unique_id=476008235]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1440511082]
+
+[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer" unique_id=1706142782]
+offset_left = 888.0
+offset_top = 448.0
+offset_right = 1152.0
+offset_bottom = 648.0
+bbcode_enabled = true
+
+[node name="Ladders" type="Node3D" parent="." unique_id=2095795648]
+
+[node name="LadderBlock" parent="Ladders" unique_id=370093209 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 0.5, 0.5)
+
+[node name="LadderBlock3" parent="Ladders" unique_id=1063438673 instance=ExtResource("5_lquwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, -0.5)
+
+[node name="LadderBlock4" parent="Ladders" unique_id=20423854 instance=ExtResource("5_lquwl")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 1.5, -0.5)
+
+[node name="LadderBlock2" parent="Ladders" unique_id=1660211462 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 1.5, 0.5)
+
+[node name="Solid" type="Node3D" parent="." unique_id=1544832486]
+
+[node name="CSGBox3D" type="CSGBox3D" parent="Solid" unique_id=111930395]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+use_collision = true
+size = Vector3(6, 1, 8)
+material = ExtResource("2_h2yge")
+
+[node name="CSGBox3D2" type="CSGBox3D" parent="Solid" unique_id=2022529122]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1, 1.5)
+use_collision = true
+size = Vector3(4, 2, 3)
+material = ExtResource("4_1bvp3")
+
+[node name="CSGBox3D3" type="CSGBox3D" parent="Solid" unique_id=1524042403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 3, 1.5)
+use_collision = true
+size = Vector3(1, 2, 3)
+material = ExtResource("4_1bvp3")
+
+[node name="CSGBox3D4" type="CSGBox3D" parent="Solid" unique_id=1311761999]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 3, 2.5)
+use_collision = true
+size = Vector3(1, 2, 1)
+material = ExtResource("4_1bvp3")

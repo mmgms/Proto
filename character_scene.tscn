@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bwwb5rul6mouv"]
+
+[ext_resource type="Script" uid="uid://dfmmam8g6t0fe" path="res://CharacterScene.cs" id="1_ejn3r"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.1, 0.1, 1)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_8lruo"]
+
+[node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D")]
+script = ExtResource("1_ejn3r")
+characterBody3D = NodePath("CharacterBody3D")
+
+[node name="Head" type="Node3D" parent="." unique_id=917023029]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=144007050]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.35959506, 1.5963712, -0.50602055)
+mesh = SubResource("BoxMesh_8lruo")
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=785960399]
+top_level = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=1833750560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("CapsuleShape3D_8lruo")
