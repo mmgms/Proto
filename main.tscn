@@ -1,10 +1,24 @@
 [gd_scene format=3 uid="uid://dp0wgu4na1dtt"]
 
 [ext_resource type="Script" uid="uid://c4jb15gp6edgs" path="res://Main.cs" id="1_ig7tw"]
-[ext_resource type="Material" uid="uid://bqwxhv4gcx4ge" path="res://mat_grass.tres" id="2_h2yge"]
-[ext_resource type="Material" uid="uid://8lf61u6ew0jn" path="res://mat_stone.tres" id="4_1bvp3"]
+[ext_resource type="PackedScene" uid="uid://cibmqd8j2psv2" path="res://ProjectileScene.tscn" id="2_7mycd"]
+[ext_resource type="Material" uid="uid://bqwxhv4gcx4ge" path="res://materials/mat_grass.tres" id="2_h2yge"]
+[ext_resource type="PackedScene" uid="uid://dck628xmv4tjw" path="res://RopeScene.tscn" id="3_5vw27"]
+[ext_resource type="Material" uid="uid://8lf61u6ew0jn" path="res://materials/mat_stone.tres" id="4_1bvp3"]
 [ext_resource type="PackedScene" uid="uid://bwwb5rul6mouv" path="res://character_scene.tscn" id="4_lquwl"]
+[ext_resource type="AudioStream" uid="uid://4l75lmjmrijl" path="res://assets/GRASS_P1_S2_004.wav" id="4_w48qg"]
+[ext_resource type="FontFile" uid="uid://cfdg100ulwyv0" path="res://assets/Goudymedieval-K0Rl.ttf" id="5_kek77"]
 [ext_resource type="PackedScene" uid="uid://bfkpcctp1fq70" path="res://ladder_block.tscn" id="5_lquwl"]
+[ext_resource type="AudioStream" uid="uid://bm712sqpc4pvr" path="res://assets/WOOD_P1_S3_002.wav" id="5_vivmo"]
+[ext_resource type="AudioStream" uid="uid://cqhcg0nx8yfue" path="res://assets/STONE_P1_S3_002.wav" id="6_2cqfq"]
+[ext_resource type="Material" uid="uid://dp02ixsqjubi0" path="res://materials/mat_wood.tres" id="7_272bh"]
+[ext_resource type="AudioStream" uid="uid://dfeolgducbw5k" path="res://assets/METAL_P1_S3_002.wav" id="7_yaehf"]
+[ext_resource type="Resource" uid="uid://cl8nmtyyvvy15" path="res://resources/regular_arrow.tres" id="8_2cqfq"]
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="8_4c57u"]
+[ext_resource type="Resource" uid="uid://d1asq0ohgc02y" path="res://resources/rope_arrow.tres" id="9_yaehf"]
+[ext_resource type="PackedScene" uid="uid://b5apmdjg7u5bc" path="res://scenes/ViewModel.tscn" id="11_074og"]
+[ext_resource type="PackedScene" uid="uid://cje0qdh2g0brl" path="res://scenes/CharacterModel.tscn" id="11_cegan"]
+[ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -18,13 +32,37 @@ background_mode = 2
 sky = SubResource("Sky_lquwl")
 glow_enabled = true
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("playerCharacterScene", "cameraYaw", "debugLabel", "ladderBlocksParent", "solidBlocksParent")]
+[sub_resource type="Gradient" id="Gradient_yaehf"]
+offsets = PackedFloat32Array(1)
+colors = PackedColorArray(1, 1, 1, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_yaehf"]
+gradient = SubResource("Gradient_yaehf")
+width = 5
+height = 5
+
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "projectileParent", "ropeParent", "audioStreamPlayer", "inventoryUi")]
 script = ExtResource("1_ig7tw")
-playerCharacterScene = NodePath("CharacterScene")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
+labelInteractionHint = NodePath("CanvasLayer/InteractionHint")
 ladderBlocksParent = NodePath("Ladders")
 solidBlocksParent = NodePath("Solid")
+charactersParent = NodePath("Characters")
+projectileParent = NodePath("Projectiles")
+ropeParent = NodePath("Ropes")
+projectileScene = ExtResource("2_7mycd")
+ropeScene = ExtResource("3_5vw27")
+audioStreamPlayer = NodePath("AudioStreamPlayer")
+grassFootstep = ExtResource("4_w48qg")
+woodFootstep = ExtResource("5_vivmo")
+stoneFootstep = ExtResource("6_2cqfq")
+metalFootStep = ExtResource("7_yaehf")
+allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf")])
+inventoryUi = NodePath("CanvasLayer/InventoryUi")
+characterScene = ExtResource("4_lquwl")
+characterModelScene = ExtResource("11_cegan")
+viewModelScene = ExtResource("11_074og")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
 environment = SubResource("Environment_7mycd")
@@ -33,28 +71,30 @@ environment = SubResource("Environment_7mycd")
 transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
 shadow_enabled = true
 
-[node name="CharacterScene" parent="." unique_id=486577285 instance=ExtResource("4_lquwl")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.25, 0, -1)
-
 [node name="Yaw" type="Node3D" parent="." unique_id=647245050]
 
 [node name="Pitch" type="Node3D" parent="Yaw" unique_id=171875594]
 
 [node name="Camera3D" type="Camera3D" parent="Yaw/Pitch" unique_id=476008235]
 
-[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1440511082]
-
-[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer" unique_id=1706142782]
-offset_left = 888.0
-offset_top = 448.0
-offset_right = 1152.0
-offset_bottom = 648.0
-bbcode_enabled = true
+[node name="Characters" type="Node3D" parent="." unique_id=65383479]
 
 [node name="Ladders" type="Node3D" parent="." unique_id=2095795648]
 
 [node name="LadderBlock" parent="Ladders" unique_id=370093209 instance=ExtResource("5_lquwl")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5, 0.5, 0.5)
+
+[node name="LadderBlock5" parent="Ladders" unique_id=1438317394 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.5, 2.5, 2.5)
+
+[node name="LadderBlock6" parent="Ladders" unique_id=1511212550 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.5, 3.5, 2.5)
+
+[node name="LadderBlock7" parent="Ladders" unique_id=588793612 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.5, 4.5, 2.5)
+
+[node name="LadderBlock8" parent="Ladders" unique_id=2071919989 instance=ExtResource("5_lquwl")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 3.5, 5.5, 2.5)
 
 [node name="LadderBlock3" parent="Ladders" unique_id=1063438673 instance=ExtResource("5_lquwl")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5, 0.5, -0.5)
@@ -68,9 +108,21 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 0.5,
 [node name="Solid" type="Node3D" parent="." unique_id=1544832486]
 
 [node name="CSGBox3D" type="CSGBox3D" parent="Solid" unique_id=111930395]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.5, 1.25)
 use_collision = true
-size = Vector3(6, 1, 8)
+size = Vector3(4, 1, 10.5)
+material = ExtResource("2_h2yge")
+
+[node name="CSGBox3D7" type="CSGBox3D" parent="Solid" unique_id=1897596166]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, -0.5, 0)
+use_collision = true
+size = Vector3(1, 1, 8)
+material = ExtResource("8_4c57u")
+
+[node name="CSGBox3D8" type="CSGBox3D" parent="Solid" unique_id=173163379]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, -0.5, 0)
+use_collision = true
+size = Vector3(2, 1, 8)
 material = ExtResource("2_h2yge")
 
 [node name="CSGBox3D2" type="CSGBox3D" parent="Solid" unique_id=2022529122]
@@ -79,14 +131,91 @@ use_collision = true
 size = Vector3(4, 2, 3)
 material = ExtResource("4_1bvp3")
 
-[node name="CSGBox3D3" type="CSGBox3D" parent="Solid" unique_id=1524042403]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 3, 1.5)
+[node name="CSGBox3D9" type="CSGBox3D" parent="Solid" unique_id=1077880387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, 3.5)
 use_collision = true
-size = Vector3(1, 2, 3)
+size = Vector3(5, 1, 1)
+material = ExtResource("4_1bvp3")
+
+[node name="CSGBox3D3" type="CSGBox3D" parent="Solid" unique_id=1524042403]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.5, 3, 1)
+use_collision = true
+size = Vector3(1, 2, 2)
 material = ExtResource("4_1bvp3")
 
 [node name="CSGBox3D4" type="CSGBox3D" parent="Solid" unique_id=1311761999]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 3, 2.5)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.5, 4, 2.5)
 use_collision = true
-size = Vector3(1, 2, 1)
+size = Vector3(1, 4, 1)
 material = ExtResource("4_1bvp3")
+
+[node name="CSGBox3D5" type="CSGBox3D" parent="Solid" unique_id=1113482780]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.5, 2.5, 2.5)
+use_collision = true
+material = ExtResource("4_1bvp3")
+
+[node name="CSGBox3D6" type="CSGBox3D" parent="Solid" unique_id=1463760966]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.5, 3.5, 2.5)
+use_collision = true
+material = ExtResource("7_272bh")
+
+[node name="Projectiles" type="Node3D" parent="." unique_id=1579662328]
+
+[node name="Ropes" type="Node3D" parent="." unique_id=1986146072]
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1440511082]
+
+[node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer" unique_id=1706142782]
+offset_left = 888.0
+offset_top = 448.0
+offset_right = 1152.0
+offset_bottom = 648.0
+bbcode_enabled = true
+
+[node name="InteractionHint" type="Label" parent="CanvasLayer" unique_id=1944903594]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -7.0
+offset_top = 4.0
+offset_right = 33.0
+offset_bottom = 28.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_fonts/font = ExtResource("5_kek77")
+text = "[e]"
+
+[node name="InventoryUi" parent="CanvasLayer" unique_id=61026932 instance=ExtResource("12_yaehf")]
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -214.0
+offset_top = -91.0
+offset_right = 214.0
+offset_bottom = 0.0
+grow_horizontal = 2
+grow_vertical = 0
+size_flags_horizontal = 4
+size_flags_vertical = 4
+
+[node name="TextureRect" type="TextureRect" parent="CanvasLayer" unique_id=191352041]
+custom_maximum_size = Vector2(3, 3)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -1.5
+offset_top = -1.5
+offset_right = 1.5
+offset_bottom = 1.5
+grow_horizontal = 2
+grow_vertical = 2
+texture = SubResource("GradientTexture2D_yaehf")
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=424820303]
+pitch_scale = 1.2

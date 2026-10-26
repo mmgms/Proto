@@ -1,0 +1,14 @@
+[gd_scene format=3 uid="uid://di8gs25sh5nay"]
+
+[ext_resource type="Script" uid="uid://cqa2k787jbqwc" path="res://InventoryUi.cs" id="1_5v8q7"]
+[ext_resource type="PackedScene" uid="uid://m1rfdu75qloj" path="res://inventory_slot_ui.tscn" id="2_gf3dx"]
+
+[node name="InventoryUi" type="PanelContainer" unique_id=61026932 node_paths=PackedStringArray("container")]
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("1_5v8q7")
+container = NodePath("HBoxContainer")
+itemSlotUi = ExtResource("2_gf3dx")
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=275893585]
+layout_mode = 2

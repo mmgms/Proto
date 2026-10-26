@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://b5apmdjg7u5bc"]
+
+[ext_resource type="Material" uid="uid://dcvrfsdmtsth2" path="res://materials/mat_rope.tres" id="1_phy1o"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.1, 0.1, 0.5)
+
+[node name="ViewModel" type="Node3D" unique_id=1372840067]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=788874831]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.5, 0, -0.25858617)
+material_override = ExtResource("1_phy1o")
+mesh = SubResource("BoxMesh_8lruo")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=801008106]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -0.25)
+material_override = ExtResource("1_phy1o")
+mesh = SubResource("BoxMesh_8lruo")

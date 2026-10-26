@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://8k2kdul6ps2o"]
+
+[ext_resource type="Material" uid="uid://dp02ixsqjubi0" path="res://materials/mat_wood.tres" id="1_tpo1p"]
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="2_nleu8"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_gls2c"]
+size = Vector3(0.02, 0.02, 1)
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[node name="RegularArrow" type="Node3D" unique_id=1463667387]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1116221561]
+material_override = ExtResource("1_tpo1p")
+mesh = SubResource("BoxMesh_gls2c")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1972196192]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+material_override = ExtResource("2_nleu8")
+mesh = SubResource("BoxMesh_8lruo")

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://d1asq0ohgc02y"]
+
+[ext_resource type="PackedScene" uid="uid://da3sksgdy6r42" path="res://scenes/arrows/RopeArrow.tscn" id="1_s71ny"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_6fve2"]
+
+[resource]
+script = ExtResource("2_6fve2")
+itemId = 2
+canBeStacked = true
+packedScene = ExtResource("1_s71ny")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

@@ -1,14 +1,25 @@
+using GenericUtils;
 using Godot;
 using HSM;
+using Inventories;
 using System;
+using System.Collections.Generic;
 
 public partial class CharacterScene : Node3D
 {
-	
+
+	public delegate void InventorySlotChanged();
+	public event InventorySlotChanged OnInventorySlotChaged;
+
 	[Export]
 	public CharacterBody3D characterBody3D;
+	[Export]
+	public HitBox3D hitBox;
 
 	public CompoundState movementHsm;
+
+	public CompoundState crouchHsm;
+	public CompoundState modeHsm;
 
 	private Event landedEvent = new Event("Landed");
 	private Event jumpRequestEvent = new Event("JumpRequest");
@@ -17,15 +28,27 @@ public partial class CharacterScene : Node3D
 
 	private Event ladderEnterEvent = new Event("LadderEnter");
 	private Event ladderExitEvent = new Event("LadderExit");
+
+	private Event ropeEnterEvent = new Event("RopeEnter");
+	private Event ropeExitEvent = new Event("RopeExit");
+
 	private Event ladderFallEvent = new Event("LadderFallEvent");
 	private Event fellEvent = new Event("Fell");
 
+	private Event deadEvent = new Event("Dead");
+
 	private Vector2 lastLocalMovementDirection;
+	private Vector3 lastGlobalMovementDirection;
 
 	private Vector3 lastDesiredHeading;
 
+	private Vector3 lastDesiredAimDirection;
+
 	private float speed = 2;
 	private float speedLadder = 1.5f;
+
+	private float angVelRope = 0.5f;
+
 
 	private float jumpSpeed = 5;
 
@@ -47,25 +70,120 @@ public partial class CharacterScene : Node3D
 	private Func<ClimbInfo> getClimbInfo;
 	private ClimbInfo latestClimbInfo;
 
-	private Vector3 directionFacingLadder;
+	private Vector3 lastIntoLadderDirection;
+	private Action<Item, Vector3, Vector3> spawnProjectileAction;
 
-	public void setup(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
+	private InteractableDetectorComponent3D interactableDetectorComponent3D;
+
+	private Vector3 lastRopeTopPosition;
+	private Vector3 lastRopeBottomPosition;
+
+	public int maxInventoryCapacity = 5;
+	public LimitedSizeInventory<Item> inventory;
+
+	private float headHeight = 1.7f;
+	private float centerOfBodyHeight = 1.0f;
+
+	public Stat hp;
+
+	public int currentSelectedSlot = 0;
+
+	public enum MovementMode {Player, Npc}
+
+	public void setup(Transform3D transform3D, Node3D scene, MovementMode movementMode, 
+		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
+		Action<Item, Vector3, Vector3> spawnProjectileAction)
 	{
+		if (scene != null)
+		{	
+			AddChild(scene);
+		}
+		this.GlobalTransform = transform3D;
+		inventory = new LimitedSizeInventory<Item>(maxInventoryCapacity, (a, b) => a.itemId == b.itemId, (x) => x.canBeStacked, (x) => int.MaxValue);
+		
+		setupHp();
+		this.spawnProjectileAction = spawnProjectileAction;
 		this.getClimbInfo = getClimbInfo;
 		characterBody3D.TopLevel = true;
+		if (movementMode == MovementMode.Player)
+		{
+			setupMovementHsm(getClimbInfo, isNearLadder, isFacingObstacle, getDirectionIntoLadder);
+		}
+		else
+		{
+			setupMovementHsmNpc();
+		}
+		setupModeHsm();
+		interactableDetectorComponent3D = new InteractableDetectorComponent3D(this,
 
+			Definitions.Layers.interactableLayer,
+
+			InteractableDetectorComponent3D.InteractableDetectionMode.Raycast, 0,
+
+			() => (getHeadPosition(), lastDesiredAimDirection), 1.5f);
+	}
+
+	private void setupHp()
+	{
+		hp = new Stat(100, 100);
+		hitBox.OnHit += (x) =>
+		{
+			var data = x as Definitions.DamageInfo;
+			hp.increase(-data.damage);
+		};
+		hp.OnChanged += (val) =>
+		{
+			if (val <= 0)
+			{
+				modeHsm.handleEvent(deadEvent);
+			}
+		};
+	}
+
+	private void setupModeHsm()
+	{
+		var aliveState = new AtomicState("Alive", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				movementHsm.onProcess(delta);
+				interactableDetectorComponent3D.Detect();
+			}
+		});
+		var deadState = new AtomicState("Dead");
+		modeHsm = new CompoundState("Mode", [aliveState, deadState])
+			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
+	}
+
+	
+	private void setupCrouchHsm()
+	{
+		var aliveState = new AtomicState("Alive", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				movementHsm.onProcess(delta);
+				interactableDetectorComponent3D.Detect();
+			}
+		});
+		var deadState = new AtomicState("Dead");
+		modeHsm = new CompoundState("Mode", [aliveState, deadState])
+			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
+	}
+
+	private void setupMovementHsm(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
+	{
 		var groundedState = new AtomicState("Grounded", new StateCallbacks
 		{
 			onProcessAction = (delta) =>
 			{
-				this.LookAt(this.GlobalPosition  + lastDesiredHeading);
+				this.LookAt(this.GlobalPosition + lastDesiredHeading);
 				if (!characterBody3D.IsOnFloor())
 				{
 					if (isNearLadder())
 					{
-						directionFacingLadder = getDirectionIntoLadder(this.Position);
 						movementHsm.handleEvent(ladderEnterEvent);
-						return;	
+						return;
 					}
 					movementHsm.handleEvent(fellEvent);
 					return;
@@ -75,9 +193,6 @@ public partial class CharacterScene : Node3D
 					var facingObstacle = isFacingObstacle(getHeadPosition(), getHeading());
 					if (facingObstacle && convertToGlobal(lastLocalMovementDirection).Dot(getHeading()) > 0)
 					{
-						var currentHeading = getHeading();
-						var snappedxz = MathUtils.Funtions.GetRotationSnappedDirection(new Vector2(currentHeading.X, currentHeading.Z), MathF.PI/4);
-						directionFacingLadder = new Vector3(snappedxz.X, 0, snappedxz.Y);
 						movementHsm.handleEvent(ladderEnterEvent);
 					}
 				}
@@ -103,11 +218,13 @@ public partial class CharacterScene : Node3D
 				}
 				if (isNearLadder())
 				{
-					if (isFacingObstacle(getHeadPosition(), getHeading()) && convertToGlobal(lastLocalMovementDirection).Dot(getHeading()) > 0)
+					var facingObstacle = isFacingObstacle(getHeadPosition(), getHeading());
+					if (facingObstacle)
 					{
 						movementHsm.handleEvent(ladderEnterEvent);
 					}
 				}
+
 				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed, gravity, accellAir);
 			}
 		});
@@ -116,20 +233,66 @@ public partial class CharacterScene : Node3D
 		{
 			onEnterAction = () =>
 			{
-				this.LookAt(this.Position + directionFacingLadder);				
+				lastIntoLadderDirection = getDirectionIntoLadder(this.Position);
+				this.LookAt(this.Position + lastIntoLadderDirection);
 			},
 			onProcessAction = (delta) =>
 			{
-				if (lastLocalMovementDirection.Y > 0 && characterBody3D.IsOnFloor())
+				if (converToDesiredHeadingGlobal(lastLocalMovementDirection).Dot(getHeading()) < 0 && characterBody3D.IsOnFloor())
 				{
 					movementHsm.handleEvent(ladderExitEvent);
 					return;
 				}
 				if (!isNearLadder())
 				{
+					applyImpulseVelocity(lastIntoLadderDirection * 1);
 					movementHsm.handleEvent(ladderFallEvent);
 				}
 				applyVelocityCharacterBodyOnLadder(delta, lastLocalMovementDirection * speedLadder, accellLadder);
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(jumpRequestEvent))
+				{
+					applyImpulseVelocity((lastDesiredHeading * new Vector3(1, 0, 1) + Vector3.Up).Normalized() * jumpSpeed);
+				}
+			}
+		});
+
+		var ropeState = new AtomicState("Rope", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				var directionToRope = (this.GlobalPosition.DirectionTo(lastRopeTopPosition) * new Vector3(1, 0, 1)).Normalized();
+				var positionY = GlobalPosition.Y;
+				if(positionY > lastRopeTopPosition.Y - headHeight)
+				{
+					positionY = lastRopeTopPosition.Y - headHeight;
+				}
+				if (positionY < lastRopeBottomPosition.Y)
+				{
+					positionY = lastRopeBottomPosition.Y;
+				}
+				this.GlobalPosition = new Vector3(0, positionY, 0) + (lastRopeTopPosition - directionToRope * 0.2f) * new Vector3(1, 0, 1);
+				characterBody3D.Position = this.GlobalPosition;
+				this.LookAt(this.GlobalPosition + directionToRope);
+			},
+			onProcessAction = (delta) =>
+			{
+				this.LookAt(this.GlobalPosition + (this.GlobalPosition.DirectionTo(lastRopeTopPosition) * new Vector3(1, 0, 1)).Normalized());
+				if(lastLocalMovementDirection.Y > 0 && characterBody3D.IsOnFloor())
+				{
+					movementHsm.handleEvent(ropeExitEvent);
+					return;
+				}
+				applyVelocityCharacterBodyOnRope(delta, -speedLadder * lastLocalMovementDirection.Y, angVelRope * lastLocalMovementDirection.X, accellLadder);
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(jumpRequestEvent))
+				{
+					applyImpulseVelocity((lastDesiredHeading * new Vector3(1, 0, 1) + Vector3.Up).Normalized() * jumpSpeed);
+				}
 			}
 		});
 
@@ -140,7 +303,7 @@ public partial class CharacterScene : Node3D
 				this.GlobalPosition = this.GlobalPosition.MoveToward(latestClimbInfo.endPostition, delta * accellClimb);
 				if (this.GlobalPosition.DistanceTo(latestClimbInfo.endPostition) < 0.1)
 				{
-					movementHsm.handleEvent(climbEndedEvent);		
+					movementHsm.handleEvent(climbEndedEvent);
 				}
 			},
 			onExitAction = () =>
@@ -149,9 +312,10 @@ public partial class CharacterScene : Node3D
 			}
 		});
 
-		var controlledState = new CompoundState("Controlled", [groundedState, airborneState, ladderState], new StateCallbacks
+		var controlledState = new CompoundState("Controlled", [groundedState, airborneState, ladderState, ropeState], new StateCallbacks
 		{
-			onProcessAction = (delta) => {
+			onProcessAction = (delta) =>
+			{
 				this.GlobalPosition = characterBody3D.GlobalPosition;
 			}
 		})
@@ -161,17 +325,44 @@ public partial class CharacterScene : Node3D
 			.addTransition(groundedState.getId(), ladderState.getId(), ladderEnterEvent)
 			.addTransition(airborneState.getId(), ladderState.getId(), ladderEnterEvent)
 			.addTransition(ladderState.getId(), groundedState.getId(), ladderExitEvent)
-			.addTransition(ladderState.getId(), airborneState.getId(), ladderFallEvent);
+			.addTransition(ladderState.getId(), airborneState.getId(), ladderFallEvent)
+			.addTransition(ladderState.getId(), airborneState.getId(), jumpRequestEvent)
+			
+			.addTransition(groundedState.getId(), ropeState.getId(), ropeEnterEvent)
+			.addTransition(airborneState.getId(), ropeState.getId(), ropeEnterEvent)
+			.addTransition(ropeState.getId(), airborneState.getId(), jumpRequestEvent)
+			.addTransition(ropeState.getId(), groundedState.getId(), ropeExitEvent)
+			;
 
-		
+
 		movementHsm = new CompoundState("Movement", [controlledState, climbingState])
 			.addTransition(controlledState.getId(), climbingState.getId(), climbRequestEvent, true, () =>
 			{
 				latestClimbInfo = getClimbInfo();
-				return latestClimbInfo.canClimb;			
+				return latestClimbInfo.canClimb;
 			})
 			.addTransition(climbingState.getId(), controlledState.getId(), climbEndedEvent);
 	}
+
+	private int currentVelocity;
+
+	public void setupMovementHsmNpc()
+	{
+		var groundedState = new AtomicState("Grounded", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				if (!lastDesiredHeading.IsZeroApprox())
+				{
+					this.LookAt(this.GlobalPosition + lastDesiredHeading);
+				}
+				this.GlobalPosition += lastGlobalMovementDirection * speed * delta; 
+			}
+		});
+
+		movementHsm = new CompoundState("Mode", [groundedState]);
+	}
+
 
 	public void applyImpulseVelocity(Vector3 velocity)
 	{
@@ -200,10 +391,20 @@ public partial class CharacterScene : Node3D
 		return this.GlobalBasis * new Vector3(direction.X, 0, direction.Y);
 	}
 
+	private Vector3 converToDesiredHeadingGlobal(Vector2 direction)
+	{
+		var z = (lastDesiredHeading * new Vector3(1, 0, 1)).Normalized();
+		var desiredHeadingBasis = new Basis(Vector3.Up.Cross(z),Vector3.Up, z);
+		return desiredHeadingBasis * new Vector3(-direction.X, 0, -direction.Y);
+		
+	}
+
 	public void applyVelocityCharacterBodyOnLadder(float delta, Vector2 localVelocity, float acell)
 	{
-		var currentVelocity = characterBody3D.Velocity;
-		var velocityGlobal = - this.GlobalBasis.Y * localVelocity.Y - characterBody3D.GlobalBasis.Y.Cross(getHeading()) * localVelocity.X; 
+		var currentVelocity = characterBody3D.Velocity; 
+
+		var velocityGlobal = converToDesiredHeadingGlobal(localVelocity); 
+		velocityGlobal = velocityGlobal.Rotated(getHeading().Cross(Vector3.Up).Normalized(), Mathf.Pi /2);			 
 
 		currentVelocity = currentVelocity.MoveToward(velocityGlobal, delta * acell);
 
@@ -211,9 +412,41 @@ public partial class CharacterScene : Node3D
 		characterBody3D.MoveAndSlide();
 	}
 
+	public void applyVelocityCharacterBodyOnRope(float delta, float velocityY, float angularVelocity, float acell)
+	{
+		var currentVelocity = characterBody3D.Velocity;			 
+		var lateralVelocity = angularVelocity * getHeading().Cross(Vector3.Up);
+
+		var finalVelocityY = velocityY;
+
+		if((getHeadPosition().Y + finalVelocityY*delta*acell) > lastRopeTopPosition.Y)
+		{
+			finalVelocityY = 0;
+		}
+		if((GlobalPosition.Y + finalVelocityY*delta*acell) < lastRopeBottomPosition.Y)
+		{
+			finalVelocityY = 0;
+		}
+
+		currentVelocity = currentVelocity.MoveToward(Vector3.Up * finalVelocityY + lateralVelocity, delta * acell);
+
+		characterBody3D.Velocity = currentVelocity;
+		characterBody3D.MoveAndSlide();
+	}
+
 	public void process(float delta)
 	{
-		movementHsm.onProcess(delta);
+		modeHsm.onProcess(delta);
+	}
+
+	public void requestShoot()
+	{
+		if (!inventory.isSlotUsed(currentSelectedSlot))
+		{
+			return;
+		}
+		inventory.removeItem(currentSelectedSlot);
+		spawnProjectileAction(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
 	}
 
 	public void requestJump()
@@ -226,9 +459,21 @@ public partial class CharacterScene : Node3D
 		movementHsm.handleEvent(climbRequestEvent);	
 	}
 
+	public void requestClimbRope(Vector3 ropeTop, Vector3 ropeBottom)
+	{
+		lastRopeTopPosition = ropeTop;
+		lastRopeBottomPosition = ropeBottom;
+		movementHsm.handleEvent(ropeEnterEvent);	
+	}
+
 	public void setLocalMovementDirection(Vector2 direction)
 	{
 		lastLocalMovementDirection = direction;
+	}
+
+	public void setGlobalMovementDirection(Vector3 direction)
+	{
+		lastGlobalMovementDirection = direction;
 	}
 
 	public void setDesiredHeading(Vector3 heading)
@@ -236,13 +481,40 @@ public partial class CharacterScene : Node3D
 		lastDesiredHeading = heading;
 	}
 
+	public void setDesiredAimDirection(Vector3 aimDirection)
+	{
+		lastDesiredAimDirection = aimDirection;
+	}
+
 	public Vector3 getHeadPosition()
 	{
-		return this.GlobalPosition + Vector3.Up * 1.7f;
+		return this.GlobalPosition + Vector3.Up * headHeight;
+	}
+
+	public Vector3 getDetectPosition()
+	{
+		return this.GlobalPosition + Vector3.Up * centerOfBodyHeight;
 	}
 
 	public Vector3 getHeading()
 	{
 		return -this.GlobalBasis.Z;
+	}
+
+	public void requestSelectSlot(int idx)
+	{
+		currentSelectedSlot = idx;
+		OnInventorySlotChaged?.Invoke();
+	}
+
+	public void requestSelectNextSlot(int dir)
+	{
+		var next = inventory.getFirstUsedSlot(currentSelectedSlot, dir);
+		if (next == -1)
+		{
+			return;
+		}
+		currentSelectedSlot = next;
+		OnInventorySlotChaged?.Invoke();
 	}
 }

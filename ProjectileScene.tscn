@@ -1,0 +1,16 @@
+[gd_scene format=3 uid="uid://cibmqd8j2psv2"]
+
+[ext_resource type="Script" uid="uid://cc3b4ab2oxq3k" path="res://ProjectileScene.cs" id="1_pwb47"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
+size = Vector3(0.1, 0.1, 1)
+
+[node name="ProjectileScene" type="Node3D" unique_id=226244780 node_paths=PackedStringArray("characterBody3D")]
+script = ExtResource("1_pwb47")
+characterBody3D = NodePath("CharacterBody3D")
+
+[node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=172561016]
+collision_layer = 0
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=431200316]
+shape = SubResource("BoxShape3D_8lruo")

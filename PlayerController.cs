@@ -32,5 +32,30 @@ public class PlayerController
 		{
 			characterScene.requestClimb();
 		}
+
+		if (e.IsActionPressed("inventory_next"))
+		{
+			characterScene.requestSelectNextSlot(1);
+		}
+
+		if (e.IsActionPressed("inventory_prev"))
+		{
+			characterScene.requestSelectNextSlot(-1);
+		}
+
+		if (e.IsActionPressed("select_slot_1"))
+		{
+			characterScene.requestSelectSlot(0);
+		}
+
+		if (e.IsActionPressed("select_slot_2"))
+		{
+			characterScene.requestSelectSlot(1);
+		}
+
+		if (e.IsActionPressed("select_slot_3"))
+		{
+			characterScene.requestSelectSlot(2);
+		}
 	}
 }
