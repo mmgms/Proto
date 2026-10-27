@@ -9,7 +9,7 @@ size = Vector3(0.1, 0.1, 1)
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_8lruo"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
-size = Vector3(1, 2, 1)
+size = Vector3(0.5, 2, 0.5)
 
 [node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D", "hitBox")]
 script = ExtResource("1_ejn3r")

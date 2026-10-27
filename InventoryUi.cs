@@ -40,7 +40,7 @@ public partial class InventoryUi : PanelContainer
 			var item = limitedSizeInventory.getItem(i);
 			if (isUsed)
 			{
-				instance.setup(item.itemId.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), i==selectedSlot);
+				instance.setup(item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), i==selectedSlot);
 			}
 			else
 			{

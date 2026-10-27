@@ -1,6 +1,7 @@
 using Godot;
 
-public enum ItemId {None, RegularArrow, RopeArrow, } 
+public enum ItemId {None, RegularArrow, RopeArrow, Knife } 
+public enum ItemType {None, Projectile, Melee}
 
 public class ItemSlot
 {
@@ -12,7 +13,10 @@ public class ItemSlot
 public partial class Item: Resource
 {
 	[Export]
-	public ItemId itemId;
+	public ItemId id;
+	
+	[Export]
+	public ItemType type;
 	[Export]
 	public bool canBeStacked;
 	[Export]

@@ -19,6 +19,7 @@ public partial class CharacterScene : Node3D
 	public CompoundState movementHsm;
 
 	public CompoundState crouchHsm;
+	public CompoundState combatHsm;
 	public CompoundState modeHsm;
 
 	private Event landedEvent = new Event("Landed");
@@ -36,6 +37,10 @@ public partial class CharacterScene : Node3D
 	private Event fellEvent = new Event("Fell");
 
 	private Event deadEvent = new Event("Dead");
+
+	private Event crouchRequestEvent = new Event("Crouch");
+	private Event unCrouchRequestEvent = new Event("UnCrouch");
+	private Event crouchToggleRequestEvent = new Event("CrouchToggle");
 
 	private Vector2 lastLocalMovementDirection;
 	private Vector3 lastGlobalMovementDirection;
@@ -72,7 +77,7 @@ public partial class CharacterScene : Node3D
 
 	private Vector3 lastIntoLadderDirection;
 	private Action<Item, Vector3, Vector3> spawnProjectileAction;
-
+	private Action<Item, Vector3, Vector3> meleeAttack;
 	private InteractableDetectorComponent3D interactableDetectorComponent3D;
 
 	private Vector3 lastRopeTopPosition;
@@ -80,9 +85,14 @@ public partial class CharacterScene : Node3D
 
 	public int maxInventoryCapacity = 5;
 	public LimitedSizeInventory<Item> inventory;
+	private float headHeightStanding = 1.7f;
+	private float centerOfBodyHeightStanding = 1.5f;
 
-	private float headHeight = 1.7f;
-	private float centerOfBodyHeight = 1.0f;
+	private float headHeightCrouching = 1.2f;
+	private float centerOfBodyHeightCrouching = 0.7f;
+
+	private float headHeight;
+	private float centerOfBodyHeight;
 
 	public Stat hp;
 
@@ -92,19 +102,23 @@ public partial class CharacterScene : Node3D
 
 	public void setup(Transform3D transform3D, Node3D scene, MovementMode movementMode, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
-		Action<Item, Vector3, Vector3> spawnProjectileAction)
+		Action<Item, Vector3, Vector3> spawnProjectileAction,
+		Action<Item, Vector3, Vector3> meleeAttack
+		)
 	{
 		if (scene != null)
 		{	
 			AddChild(scene);
 		}
 		this.GlobalTransform = transform3D;
-		inventory = new LimitedSizeInventory<Item>(maxInventoryCapacity, (a, b) => a.itemId == b.itemId, (x) => x.canBeStacked, (x) => int.MaxValue);
+		inventory = new LimitedSizeInventory<Item>(maxInventoryCapacity, (a, b) => a.id == b.id, (x) => x.canBeStacked, (x) => int.MaxValue);
 		
 		setupHp();
 		this.spawnProjectileAction = spawnProjectileAction;
+		this.meleeAttack = meleeAttack;
 		this.getClimbInfo = getClimbInfo;
 		characterBody3D.TopLevel = true;
+		setupCrouchHsm();
 		if (movementMode == MovementMode.Player)
 		{
 			setupMovementHsm(getClimbInfo, isNearLadder, isFacingObstacle, getDirectionIntoLadder);
@@ -113,6 +127,7 @@ public partial class CharacterScene : Node3D
 		{
 			setupMovementHsmNpc();
 		}
+		setupCombatHsm();
 		setupModeHsm();
 		interactableDetectorComponent3D = new InteractableDetectorComponent3D(this,
 
@@ -128,6 +143,7 @@ public partial class CharacterScene : Node3D
 		hp = new Stat(100, 100);
 		hitBox.OnHit += (x) =>
 		{
+			return;
 			var data = x as Definitions.DamageInfo;
 			hp.increase(-data.damage);
 		};
@@ -140,35 +156,107 @@ public partial class CharacterScene : Node3D
 		};
 	}
 
+	public bool isDead;
 	private void setupModeHsm()
 	{
 		var aliveState = new AtomicState("Alive", new StateCallbacks
 		{
 			onProcessAction = (delta) =>
 			{
+				combatHsm.onProcess(delta);
 				movementHsm.onProcess(delta);
+				crouchHsm.onProcess(delta);
 				interactableDetectorComponent3D.Detect();
 			}
 		});
-		var deadState = new AtomicState("Dead");
+		var deadState = new AtomicState("Dead", new StateCallbacks
+		{
+			onEnterAction = () => {isDead = true;}
+		});
 		modeHsm = new CompoundState("Mode", [aliveState, deadState])
 			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
+	}
+
+	private Event attackRequestedEvent = new Event("AttackRequested");
+	private Event shootingEnterEvent = new Event("ShootingEnter");
+	private Event meleeAttackEnterEvent = new Event("MeleeEnter");
+	private Event reloadEnterEvent = new Event("ReloadEnter");
+	private float meleeAttackDuration = 1.0f;
+	private float shootDuration = 0.1f;
+	private float reloadDuration = 1.0f;
+
+	private void setupCombatHsm()
+	{
+		var idle = new AtomicState("Idle");
+		var attackMelee = new AtomicState("Attacking", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				combatHsm.handleEvent(meleeAttackEnterEvent);
+				performMeleeAttack();
+			}
+		});
+		var shootProjectile = new AtomicState("Shooting", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				combatHsm.handleEvent(shootingEnterEvent);
+				shootEquippedProjectile();
+			}
+		});
+		var reloadProjectile = new AtomicState("Reload", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				combatHsm.handleEvent(reloadEnterEvent);
+			}
+		});
+
+		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootProjectile, reloadProjectile])
+			.addTransition(idle.getId(), shootProjectile.getId(), attackRequestedEvent, true, () =>
+			{
+				var item = inventory.getItem(currentSelectedSlot);
+				var stackedAmount = inventory.getStackAmountPerSlot(currentSelectedSlot);
+				if (item.type != ItemType.Projectile)
+				{
+					return false;
+				}
+				return stackedAmount > 0;
+			})
+			.addTransition(shootProjectile.getId(), reloadProjectile.getId(), shootingEnterEvent, true, null, shootDuration)
+			.addTransition(reloadProjectile.getId(), idle.getId(), reloadEnterEvent, true, null, reloadDuration)
+
+			.addTransition(idle.getId(), attackMelee.getId(), attackRequestedEvent, true, () => inventory.getItem(currentSelectedSlot).type == ItemType.Melee)
+			.addTransition(attackMelee.getId(), idle.getId(), meleeAttackEnterEvent, true, null, meleeAttackDuration)
+			;
+
 	}
 
 	
 	private void setupCrouchHsm()
 	{
-		var aliveState = new AtomicState("Alive", new StateCallbacks
+		var standing = new AtomicState("Standing", new StateCallbacks
 		{
-			onProcessAction = (delta) =>
+			onEnterAction = () =>
 			{
-				movementHsm.onProcess(delta);
-				interactableDetectorComponent3D.Detect();
+				headHeight = headHeightStanding;
+				centerOfBodyHeight = centerOfBodyHeightStanding;
 			}
 		});
-		var deadState = new AtomicState("Dead");
-		modeHsm = new CompoundState("Mode", [aliveState, deadState])
-			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
+		var crouching = new AtomicState("Crouching", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				headHeight = headHeightCrouching;
+				centerOfBodyHeight = centerOfBodyHeightCrouching;
+			}
+		});
+		crouchHsm = new CompoundState("Crouch", [standing, crouching])
+			.addTransition(standing.getId(), crouching.getId(), crouchRequestEvent)
+			.addTransition(crouching.getId(), standing.getId(), unCrouchRequestEvent)
+			.addTransition(standing.getId(), crouching.getId(), crouchToggleRequestEvent)
+			.addTransition(crouching.getId(), standing.getId(), crouchToggleRequestEvent);
+		crouchHsm.enterInitial();
 	}
 
 	private void setupMovementHsm(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
@@ -204,7 +292,12 @@ public partial class CharacterScene : Node3D
 				{
 					applyImpulseVelocity(Vector3.Up * jumpSpeed);
 				}
-			}
+				if (e.Equals(unCrouchRequestEvent) || e.Equals(crouchRequestEvent) || e.Equals(crouchToggleRequestEvent))
+				{
+					crouchHsm.handleEvent(e);
+				}
+			},
+			onExitAction = () => {crouchHsm.handleEvent(unCrouchRequestEvent);}
 		});
 
 		var airborneState = new AtomicState("Airborne", new StateCallbacks
@@ -437,17 +530,30 @@ public partial class CharacterScene : Node3D
 	public void process(float delta)
 	{
 		modeHsm.onProcess(delta);
+		DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
 	}
 
-	public void requestShoot()
+	public void requestAttack()
 	{
 		if (!inventory.isSlotUsed(currentSelectedSlot))
 		{
 			return;
 		}
+		combatHsm.handleEvent(attackRequestedEvent);
+	}
+
+	private void shootEquippedProjectile()
+	{
 		inventory.removeItem(currentSelectedSlot);
 		spawnProjectileAction(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
 	}
+
+	private void performMeleeAttack()
+	{
+		inventory.increaseTimesUsed(currentSelectedSlot);
+		meleeAttack(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
+	}
+
 
 	public void requestJump()
 	{
@@ -505,6 +611,21 @@ public partial class CharacterScene : Node3D
 	{
 		currentSelectedSlot = idx;
 		OnInventorySlotChaged?.Invoke();
+	}
+
+	public void requestCrouch()
+	{
+		movementHsm.handleEvent(crouchRequestEvent);
+	}
+
+	public void requestUnCrouch()
+	{
+		movementHsm.handleEvent(unCrouchRequestEvent);
+	}
+
+	public void requestCrouchToggle()
+	{
+		movementHsm.handleEvent(crouchToggleRequestEvent);
 	}
 
 	public void requestSelectNextSlot(int dir)

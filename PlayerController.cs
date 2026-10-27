@@ -57,5 +57,20 @@ public class PlayerController
 		{
 			characterScene.requestSelectSlot(2);
 		}
+
+		if (e.IsActionPressed("crouch"))
+		{
+			characterScene.requestCrouchToggle();
+		}
+
+		// if (e.IsActionPressed("crouch"))
+		// {
+		// 	characterScene.requestCrouch();
+		// }
+
+		// if (e.IsActionReleased("crouch"))
+		// {
+		// 	characterScene.requestUnCrouch();
+		// }
 	}
 }

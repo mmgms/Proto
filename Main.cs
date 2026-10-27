@@ -1,6 +1,8 @@
+using GenericUtils;
 using Godot;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 
 public partial class Main : Node3D
@@ -57,6 +59,8 @@ public partial class Main : Node3D
 	public PackedScene characterModelScene;
 	[Export]
 	public PackedScene viewModelScene;
+	[Export]
+	public ProgressBar hpProgressBar;
 
 	public CharacterScene playerCharacterScene;
 
@@ -65,6 +69,10 @@ public partial class Main : Node3D
 	private FPSCameraController3D fPSCameraController3D;
 	private PlayerController playerController;
 	private float detectObstacleOffset = 0.7f;
+	private float meleeRange = 1.2f;
+
+	private float damageMelee = 50;
+	private float damageProjectile = 10;
 
 	private float projectileSpeed = 6;
 
@@ -76,6 +84,7 @@ public partial class Main : Node3D
 	private World world;
 
 	private AiController aiToDebug;
+	private CharacterScene aiCharacter;
 
 	public override void _Ready()
 	{
@@ -87,9 +96,11 @@ public partial class Main : Node3D
 
 		characters = [];
 
-		
+
+
 		this.fPSCameraController3D = new FPSCameraController3D(
-			cameraYaw.GetChild(0).GetChild(0) as Camera3D, 
+			cameraYaw.GetChild(0).GetChild(0) as Camera3D,
+
 			cameraYaw.GetChild(0) as Node3D, cameraYaw).SetMouseInputCallback();
 
 		viewModel = viewModelScene.Instantiate() as Node3D;
@@ -100,7 +111,7 @@ public partial class Main : Node3D
 		{
 			var ladderBlock = child as Node3D;
 			var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(ladderBlock.GlobalPosition, Vector3.One);
-			world.setTile(gridIdx, new Tile{isLadder= true, facingDirection = -ladderBlock.GlobalBasis.Z});
+			world.setTile(gridIdx, new Tile { isLadder = true, facingDirection = -ladderBlock.GlobalBasis.Z });
 		}
 
 		foreach (var child in solidBlocksParent.GetChildren())
@@ -124,51 +135,79 @@ public partial class Main : Node3D
 			{
 				material = Tile.Material.Stone;
 			}
-			
+
+
 			foreach (int x in Enumerable.Range(0, (int)csg.Size.X))
 			{
 				foreach (int y in Enumerable.Range(0, (int)csg.Size.Y))
 				{
 					foreach (int z in Enumerable.Range(0, (int)csg.Size.Z))
 					{
-						
-						var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(csg.GlobalPosition - csg.Size/2 + new Vector3(x, y, z) + Vector3.One / 2, Vector3.One);
+
+
+						var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(csg.GlobalPosition - csg.Size / 2 + new Vector3(x, y, z) + Vector3.One / 2, Vector3.One);
 						var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
 						//DebugDraw3D.DrawBox(pos, Quaternion.Identity, Vector3.One *1.1f, Colors.Red, true, 10);
 						//GD.Print(pos);
-						world.setTile(gridIdx, new Tile{type = Tile.Type.Solid, material = material});
+
+
+						world.setTile(gridIdx, new Tile { type = Tile.Type.Solid, material = material });
 					}
 				}
 			}
 		}
-		
-		
-		playerCharacterScene = spawnCharacter(new Transform3D(Basis.Identity, Vector3.Zero), true);
 
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.itemId == ItemId.RopeArrow), 0, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.itemId == ItemId.RegularArrow), 1, 3);
+		setupPlayer();
+		setupDebugAiCharacter();
 
-		playerController = new PlayerController(playerCharacterScene, cameraYaw );
-
-		characters.Add(playerCharacterScene);
-
-		aiControllers = [];
-
-		var transform = new Transform3D(Basis.Identity, Vector3.Zero + Vector3.Forward * 3).LookingAt(Vector3.Zero);
-		var aiCharacter = spawnCharacter(transform, false);
-
-		characters.Add(aiCharacter);
-
-		var aiController = new AiController(aiCharacter, (x) => x == playerCharacterScene, getPath);
-		aiControllers.Add(aiController);
-
-		aiToDebug = aiController;
 
 		projectiles = [];
 
+	}
+
+	private void setupDebugAiCharacter()
+	{
+		aiControllers = [];
+
+		var transform = new Transform3D(Basis.Identity, Vector3.Zero + Vector3.Forward * 3).LookingAt(Vector3.Zero);
+		aiCharacter = spawnCharacter(transform, false);
+
+		characters.Add(aiCharacter);
+		aiCharacter.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0);
+		aiCharacter.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 1, 100);
+
+		var aiController = new AiController(aiCharacter, AiController.Mode.Ranged, (x) => x == playerCharacterScene, getPath, getTargetingPosition);
+		aiControllers.Add(aiController);
+
+		aiToDebug = aiController;
+	}
+
+
+	private void setupPlayer()
+	{
+		playerCharacterScene = spawnCharacter(new Transform3D(Basis.Identity, Vector3.Zero), true);
+
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 2, 3);
+
+		playerController = new PlayerController(playerCharacterScene, cameraYaw);
+
+		characters.Add(playerCharacterScene);
+
 		inventoryUi.setup(playerCharacterScene.inventory, () => playerCharacterScene.currentSelectedSlot);
 		playerCharacterScene.OnInventorySlotChaged += () => inventoryUi.update();
+
+		playerCharacterScene.hp.OnChanged += (val) => updateHpProgressBar(playerCharacterScene.hp);
+		updateHpProgressBar(playerCharacterScene.hp);
 	}
+
+	private void updateHpProgressBar(Stat hp)
+	{
+		hpProgressBar.Value = hp.value/hp.maxValue * 100;
+	}
+
+
 
 	public CharacterScene spawnCharacter(Transform3D transform, bool isPlayer)
 	{
@@ -180,10 +219,11 @@ public partial class Main : Node3D
 			transform,
 			characterModelInstance,
 			isPlayer ? CharacterScene.MovementMode.Player : CharacterScene.MovementMode.Npc,
-			() => getClimbInfo(playerCharacterScene), 
-			() => getIsInLadderTile(playerCharacterScene.Position), 
+			() => getClimbInfo(instance), 
+			() => getIsInLadderTile(instance.Position), 
 			isFacingObstacle, getDirectionIntoLadder, 
-			(i, p, d) => spawnProjectile(playerCharacterScene, i, p, d));
+			(i, p, d) => spawnProjectile(instance, i, p, d),
+			(i, p, d) => performMeleeAttack(instance, i, p, d));
 		
 		return instance;
 	}
@@ -227,9 +267,22 @@ public partial class Main : Node3D
 		return res != null;
 	}
 
+	public void performMeleeAttack(CharacterScene character, Item item, Vector3 position, Vector3 direction)
+	{
+		var area = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(character.GetWorld3D().DirectSpaceState, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer,
+			position, position + direction * meleeRange);
+		DebugDraw3D.DrawLine(position, position + direction * meleeRange, Godot.Colors.Red, 0.1f);
+		if (area == null)
+		{
+			return;
+		}
+
+		(area as HitBox3D).Hit( new Definitions.DamageInfo{damage = damageMelee});
+	}
+
 	public void spawnProjectile(CharacterScene character, Item item, Vector3 position, Vector3 direction)
 	{
-		switch (item.itemId)
+		switch (item.id)
 		{
 			case ItemId.RegularArrow:
 			{
@@ -261,7 +314,7 @@ public partial class Main : Node3D
 				}
 				instance.enabled = false;
 				instance.destroyed = true;
-				hb.Hit(new Definitions.DamageInfo{damage = 10});
+				hb.Hit(new Definitions.DamageInfo{damage = damageProjectile});
 
 			}
 		);
@@ -326,7 +379,78 @@ public partial class Main : Node3D
 				.Where((x) => world.getTile(x + Vector3I.Down).type == Tile.Type.Solid);
 	}
 
+	public bool checkCanShoot(Vector3 posA, Vector3 posB)
+	{
+		foreach (var point in getTilesBetweenPositions(posA, posB))
+		{
+			if (world.getTile(point).type == Tile.Type.Solid)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
 
+	public IEnumerable<Vector3I> getTilesBetweenPositions(Vector3 start, Vector3 end)
+	{
+		var direction = start.DirectionTo(end);
+		var endIdx = MathUtils.Funtions.GetGridIdxFromPos(end, Vector3.One);
+		var currentPos = start;
+		foreach (var i in Enumerable.Range(0, (int)start.DistanceTo(end) + 5))
+		{
+			var currIdx = MathUtils.Funtions.GetGridIdxFromPos(currentPos, Vector3.One);
+			yield return currIdx;
+			if (currIdx == endIdx)
+			{
+				break;
+			}
+			currentPos = getNeighbourFromPosDir(currentPos, direction); 
+		}
+	}
+
+	public Vector3 getNeighbourFromPosDir(Vector3 pos, Vector3 dir)
+	{
+		var center = MathUtils.Funtions.GetGridSnappedCenteredPosition(pos, Vector3.One);
+		foreach (Vector3 normal in MathUtils.Definitions.SixDirections)
+		{
+			
+			var intersection = new Plane(normal, center + normal * 0.5f).IntersectsRay(pos, dir);
+			if (intersection != null)
+			{
+				return intersection.Value + dir * 0.05f;
+			}
+		}
+		Debug.Assert(false);
+		return Vector3.Zero;
+	}
+
+	private Vector3? getTargetingPosition(Vector3 target, float minRange, float maxRange)
+	{
+		var targetIdx = MathUtils.Funtions.GetGridIdxFromPos(target, Vector3.One);
+
+		var allowedPositions = GraphSearchUtils.FloodFill(targetIdx, (x) =>
+		{
+			return MathUtils.Funtions.getNeighbours6(x)
+				.Where((pos) => world.getTile(pos).type == Tile.Type.Free)
+				.Where((pos) => world.getTile(pos+Vector3I.Down * 2).type == Tile.Type.Solid)
+				.Where((pos) => pos.DistanceTo(targetIdx) <= maxRange);
+
+		}).Where((x) => checkCanShoot(x, target)).ToList();
+		GD.Print($"Allowed conunt {allowedPositions.Count}");
+		if (allowedPositions.Count == 0)
+		{
+			return null;
+		}
+		var posIdx = allowedPositions.MinBy((x) => Math.Abs(x.DistanceTo(targetIdx) - minRange));
+		posIdx = GenericUtils.RandomUtils.PickRandom(Random.Shared, allowedPositions);
+		var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(posIdx, Vector3.One);
+		foreach (var x in allowedPositions)
+		{
+			DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(x, Vector3.One), 0.1f, Godot.Colors.Green, 1 );
+		}
+
+		return pos;
+	}
 
 	public override void _PhysicsProcess(double delta)
 	{
@@ -346,7 +470,9 @@ public partial class Main : Node3D
 		playFootsteps(delta);
 
 		// debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
+		// debugLabel.Text = aiCharacter.combatHsm.getDebugString();
 		debugLabel.Text = aiToDebug.modeHsm.getDebugString();
+
 
 		projectiles.ForEach((x) =>
 		{
@@ -426,7 +552,7 @@ public partial class Main : Node3D
 		}
 		if (e.IsActionPressed("shoot"))
 		{
-			playerCharacterScene.requestShoot();
+			playerCharacterScene.requestAttack();
 		}
 		if (e.IsActionPressed("interact"))
 		{

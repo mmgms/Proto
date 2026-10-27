@@ -5,7 +5,8 @@
 
 [resource]
 script = ExtResource("2_kqlrj")
-itemId = 1
+id = 1
+type = 1
 canBeStacked = true
 packedScene = ExtResource("1_ytig0")
 metadata/_custom_type_script = "uid://b8bnr2ie8r16b"
