@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://cqkyrimw24c6o"]
+
+[ext_resource type="Texture2D" uid="uid://l8p0ppmj2clu" path="res://assets/metal_panels_pt_1_3.png" id="1_xymdk"]
+
+[resource]
+albedo_texture = ExtResource("1_xymdk")
+uv1_triplanar = true

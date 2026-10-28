@@ -7,7 +7,6 @@ using System.Collections.Generic;
 
 public partial class CharacterScene : Node3D
 {
-
 	public delegate void InventorySlotChanged();
 	public event InventorySlotChanged OnInventorySlotChaged;
 
@@ -43,7 +42,7 @@ public partial class CharacterScene : Node3D
 	private Event crouchToggleRequestEvent = new Event("CrouchToggle");
 
 	private Vector2 lastLocalMovementDirection;
-	private Vector3 lastGlobalMovementDirection;
+	public Vector3 lastGlobalMovementDirection;
 
 	private Vector3 lastDesiredHeading;
 
@@ -100,12 +99,15 @@ public partial class CharacterScene : Node3D
 
 	public enum MovementMode {Player, Npc}
 
-	public void setup(Transform3D transform3D, Node3D scene, MovementMode movementMode, 
+	public int id;
+
+	public void setup(int id, Transform3D transform3D, Node3D scene, MovementMode movementMode, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
 		Action<Item, Vector3, Vector3> spawnProjectileAction,
 		Action<Item, Vector3, Vector3> meleeAttack
 		)
 	{
+		this.id = id;
 		if (scene != null)
 		{	
 			AddChild(scene);
@@ -118,6 +120,7 @@ public partial class CharacterScene : Node3D
 		this.meleeAttack = meleeAttack;
 		this.getClimbInfo = getClimbInfo;
 		characterBody3D.TopLevel = true;
+		characterBody3D.Position = transform3D.Origin;
 		setupCrouchHsm();
 		if (movementMode == MovementMode.Player)
 		{

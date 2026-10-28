@@ -14,3 +14,4 @@ collision_layer = 0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=431200316]
 shape = SubResource("BoxShape3D_8lruo")
+disabled = true

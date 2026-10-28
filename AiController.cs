@@ -1,13 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Godot;
 using HSM;
 
 public class AiController
 {
-	
-
 	private CharacterScene characterScene;
 
 	public CompoundState modeHsm;
@@ -15,13 +14,18 @@ public class AiController
 	private Event targetSpotted = new Event("TargetSpotted");
 	private Event targetLost = new Event("TargetLost");
 
+	private Event noiseHeard = new Event("NoiseHeard");
+	private Event investigationOver = new Event("InvestigationOver");
+
 	public AiVision3D aiVision;
 	public float maxVisRange = 10;
 	public float maxVisRangeClose = 1.5f;
-	public float visionConeDeg = 45;
+	public float visionConeDeg = 60;
 	private Func<CharacterScene, bool> isTarget;
-	private Func<Vector3, float, float, Vector3?> getTargetingPosition;
+	private Func<Vector3, Vector3, float, Vector3?> getTargetingPosition;
 	private Func<Vector3, Vector3, IEnumerable<Vector3>> getPath;
+
+	private Func<Vector3, Vector3, bool> checkCanShoot;
 	private CharacterScene currentTarget;
 
 	private List<Vector3> currentPath;
@@ -39,36 +43,44 @@ public class AiController
 	private float timeTargetLost;
 
 	private CompoundState rangedState;
+	private IState investigateState;
 
 	private IState meleeState;
+
+	private IState patrolState;
 
 	private bool lastIsTargetVisible;
 
 	public enum Mode {Melee, Ranged}
 
 	public AiController(CharacterScene characterScene, Mode mode, 
-		Func<CharacterScene, bool> isTarget, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, Func<Vector3, float, float, Vector3?> getTargetingPosition)
+		Func<CharacterScene, bool> isTarget, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, Func<Vector3, Vector3, float, Vector3?> getTargetingPosition,
+		Func<Vector3, Vector3, bool> checkCanShoot,
+		Func<Vector3I, bool> isTileWalkable)
 	{
+		currentPath = [];
 		this.isTarget = isTarget;
 		this.characterScene = characterScene;
 		this.getPath = getPath;
 		this.getTargetingPosition = getTargetingPosition;
+		this.checkCanShoot = checkCanShoot;
 		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPosition());
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRange, visionConeDeg / 2).SetDirectionCallback(() => characterScene.getHeading()));
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeSphere(maxVisRangeClose));
 		aiVision.SetAreaGetEndRaycastPosition((hb) => (hb.GetParent() as CharacterScene).getDetectPosition());
 
-		
+
 		setupMeleeState(characterScene, getPath);
 
 		setupRangedState(characterScene, getPath);
+		setupPatrolState(isTileWalkable);
 
-		var idleState = new AtomicState("Idle", new StateCallbacks
+		var idleState = new CompoundState("Idle", [patrolState], new StateCallbacks
 		{
 			onEnterAction = () => currentTarget = null,
 			onProcessAction = (delta) =>
 			{
-				characterScene.setGlobalMovementDirection(Vector3.Zero);
+				//characterScene.setGlobalMovementDirection(Vector3.Zero);
 				tryToDetectTarget();
 				if (currentTarget != null)
 				{
@@ -82,6 +94,8 @@ public class AiController
 		{
 			aggroChild = rangedState;
 		}
+
+		setupInvestigateState();
 
 		var aggroState = new CompoundState("Aggro", [aggroChild], new StateCallbacks
 		{
@@ -107,10 +121,102 @@ public class AiController
 
 
 
-		modeHsm = new CompoundState("Mode", [idleState, aggroState])
+		modeHsm = new CompoundState("Mode", [idleState, aggroState, investigateState])
 			.addTransition(idleState.getId(), aggroState.getId(), targetSpotted)
-			.addTransition(aggroState.getId(), idleState.getId(), targetLost);
+			.addTransition(aggroState.getId(), idleState.getId(), targetLost)
+			.addTransition(idleState.getId(), investigateState.getId(), noiseHeard)
+			.addTransition(investigateState.getId(), idleState.getId(), investigationOver)
+			;
 
+		modeHsm.enterInitial();
+	}
+
+	public static readonly float[] patrolRotations =
+    {
+        0,
+        Mathf.Pi/2,
+        Mathf.Pi,
+        3/2 * Mathf.Pi,
+    };
+
+	private Vector3 currentPatrolDirection = Vector3I.Forward;
+	private Vector3I targetTile;
+	private void setupPatrolState(Func<Vector3I, bool> isTileWalkable)
+	{
+		patrolState = new AtomicState("Patrol", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				updatePatrolDirection(isTileWalkable);
+			},
+			onProcessAction = (delta) =>
+			{
+				DebugDraw2D.SetText("target dir", currentPatrolDirection.ToString());
+				DebugDraw2D.SetText("target tile", targetTile.ToString());
+				DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One), 0.05f);
+				var targetTilePos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One)+ Vector3.Down/2;
+				if (characterScene.GlobalPosition.DistanceTo(targetTilePos) < 0.2)
+				{
+					updatePatrolDirection(isTileWalkable);
+				}
+				characterScene.setGlobalMovementDirection(characterScene.GlobalPosition.DirectionTo(targetTilePos));
+				faceVelocity();
+			}
+		});
+	}
+	private bool wasFollowingWall;
+
+	private void updatePatrolDirection(Func<Vector3I, bool> isTileWalkable)
+	{
+		var currentTile = MathUtils.Funtions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		var tileToRight = currentTile + MathUtils.Funtions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, 3*Mathf.Pi/2));
+		var tileForward = currentTile + MathUtils.Funtions.toVec3I(currentPatrolDirection);
+		if (!isTileWalkable(tileForward))
+		{
+			targetTile = Enumerable.Range(0, 4)
+					.Select((rotid) => MathUtils.Funtions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, patrolRotations[rotid])))
+					.Where((dir) => isTileWalkable(currentTile + dir)).FirstOrDefault(Vector3I.Zero) + currentTile;
+			Debug.Assert(targetTile != currentTile);
+			currentPatrolDirection = targetTile - currentTile;
+			return;
+		}
+		if (isTileWalkable(tileToRight))
+		{
+			if (wasFollowingWall)
+			{
+				targetTile = tileToRight;
+				wasFollowingWall = false;
+				currentPatrolDirection = tileToRight - currentTile;
+			}
+			else
+			{
+				targetTile = tileForward;
+				wasFollowingWall = true;		
+			}
+			return;
+		}
+		targetTile = tileForward;
+		wasFollowingWall = true;
+	}
+
+	private void setupInvestigateState()
+	{
+		investigateState = new AtomicState("Investigate", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				planPath(lastNoisePos);
+			},
+			onProcessAction = (delta) =>
+			{
+				faceVelocity();
+				var completed = followPath();
+				if (completed)
+				{
+					modeHsm.handleEvent(investigationOver);
+				}
+			}
+		});
 	}
 
 	private void setupMeleeState(CharacterScene characterScene, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath)
@@ -161,8 +267,7 @@ public class AiController
 	private Event targetObstructed = new Event("TargetObstructed");
 	private Event pathCompleted = new Event("PathCompleted");
 
-	private float minRangeToShoot = 4;
-	private float maxRangeToShoot = 5;
+	private float desiredShootingRange = 4;
 
 	private void setupRangedState(CharacterScene characterScene, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath)
 	{
@@ -172,12 +277,15 @@ public class AiController
 			{
 				
 				characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.RegularArrow).First());
-				var targetingPosition = getTargetingPosition(currentTarget.getHeadPosition(), minRangeToShoot, maxRangeToShoot); 
+				var targetingPosition = getTargetingPosition(characterScene.GlobalPosition, currentTarget.GlobalPosition, desiredShootingRange); 
 				var target = currentTarget.GlobalPosition;
 				if (targetingPosition != null)
 				{
-					DebugDraw3D.DrawSphere(targetingPosition.Value, 0.5f, Colors.Red, 10);
-					target = targetingPosition.Value + Vector3.Down;
+					target = targetingPosition.Value;
+				}
+				if (targetingPosition == null)
+				{
+					GD.Print("No target position found");
 				}
 				planPath(target);
 			},
@@ -201,7 +309,7 @@ public class AiController
 				characterScene.setGlobalMovementDirection(Vector3.Zero);
 
 				characterScene.requestAttack();
-				if (!lastIsTargetVisible)
+				if (!checkCanShoot(characterScene.GlobalPosition, currentTarget.getHeadPosition()))
 				{
 					modeHsm.handleEvent(targetObstructed);
 				}
@@ -224,6 +332,13 @@ public class AiController
 		var desiredHeading = (characterScene.GlobalPosition.DirectionTo(currentTarget.GlobalPosition) * new Vector3(1, 0, 1)).Normalized();
 		characterScene.setDesiredHeading(desiredHeading);
 	}
+
+	private void faceVelocity()
+	{
+		var desiredHeading = (characterScene.GlobalPosition.DirectionTo(characterScene.GlobalPosition + characterScene.lastGlobalMovementDirection) * new Vector3(1, 0, 1)).Normalized();
+		characterScene.setDesiredHeading(desiredHeading);
+	}
+
 	private void planPath(Vector3 targetPos)
 	{
 		currentPath = getPath(characterScene.GlobalPosition, targetPos).ToList();
@@ -240,17 +355,26 @@ public class AiController
 		}
 
 		modeHsm.onProcess(delta);
-		 
+		if (currentPath.Count == 0)
+		{
+			return;
+		}
 		foreach (int i in Enumerable.Range(0, currentPath.Count-1))
 		{
 			DebugDraw3D.DrawLine(currentPath[i], currentPath[i+1], Colors.Red);
 		}
 	}
 
+	private Vector3 lastNoisePos;
+	public void processNoise(Vector3 pos)
+	{
+		lastNoisePos = pos;
+		modeHsm.handleEvent(noiseHeard);
+	}
+
 	private bool tryToDetectTarget()
 	{
 		var nearbyCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene);
-		DebugDraw2D.SetText("nearbyCharacters", nearbyCharacters.Count().ToString());
 		if (nearbyCharacters.Count() == 0)
 		{
 			return false;

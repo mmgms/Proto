@@ -1,5 +1,6 @@
 using Godot;
 using System;
+using System.Threading.Tasks;
 
 public partial class ProjectileScene : Node3D
 {
@@ -9,18 +10,27 @@ public partial class ProjectileScene : Node3D
 	private ProjectileComponent3D projectileComponent3D;
 	public bool enabled = true;
 	public bool destroyed;
-	public void setup(Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide)
+	public void setup(Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide)
 	{
-		characterBody3D.TopLevel = true;
 		AddChild(scene);
-		this.Position = position;
-		characterBody3D.Position = position;
+		this.GlobalPosition = position;
+		characterBody3D.TopLevel = true;
+		characterBody3D.GlobalPosition = position;
 		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.1f, true, velocity, 10);
 
-		projectileComponent3D.HitStatic += (b, p, n) => onStaticCollide(p);
+		projectileComponent3D.HitStatic += (b, p, n) => onStaticCollide(p, n);
 		projectileComponent3D.HitHitbox += (a, p) => onHitBoxCollide(a as HitBox3D);
 		//projectileComponent3D.LifetimeOver += (p) => this.QueueFree();
+		_ = enableCollisionShapeAsync();
 
+	}
+
+	public async Task enableCollisionShapeAsync()
+	{
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		(characterBody3D.GetChild(0) as CollisionShape3D).Disabled = false;
 	}
 
 
