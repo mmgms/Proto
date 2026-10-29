@@ -1,6 +1,6 @@
 using Godot;
 
-public enum ItemId {None, RegularArrow, RopeArrow, Knife, NoiseArrow } 
+public enum ItemId {None, RegularArrow, RopeArrow, Knife, NoiseArrow, MossArrow } 
 public enum ItemType {None, Projectile, Melee}
 
 public class ItemSlot

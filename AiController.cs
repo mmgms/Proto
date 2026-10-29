@@ -21,6 +21,11 @@ public class AiController
 	public float maxVisRange = 10;
 	public float maxVisRangeClose = 1.5f;
 	public float visionConeDeg = 60;
+
+	public float speedIdle = 1f;
+	public float speedInvestigate = 2.0f;
+	public float speedAgggro = 2.0f;
+
 	private Func<CharacterScene, bool> isTarget;
 	private Func<Vector3, Vector3, float, Vector3?> getTargetingPosition;
 	private Func<Vector3, Vector3, IEnumerable<Vector3>> getPath;
@@ -77,7 +82,10 @@ public class AiController
 
 		var idleState = new CompoundState("Idle", [patrolState], new StateCallbacks
 		{
-			onEnterAction = () => currentTarget = null,
+			onEnterAction = () => {
+				characterScene.speed = speedIdle;
+				currentTarget = null;
+			},
 			onProcessAction = (delta) =>
 			{
 				//characterScene.setGlobalMovementDirection(Vector3.Zero);
@@ -101,12 +109,17 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
+				characterScene.speed = speedAgggro;
 				timeTargetLost = 0;
 			},
 			onProcessAction = (delta) =>
 			{
 				timeTargetLost += delta;
 				if (timeTargetLost > timeToDeaggro)
+				{
+					modeHsm.handleEvent(targetLost);
+				}
+				if (currentTarget.isDead)
 				{
 					modeHsm.handleEvent(targetLost);
 				}
@@ -205,6 +218,7 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
+				characterScene.speed = speedInvestigate;
 				planPath(lastNoisePos);
 			},
 			onProcessAction = (delta) =>
@@ -374,7 +388,7 @@ public class AiController
 
 	private bool tryToDetectTarget()
 	{
-		var nearbyCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene);
+		var nearbyCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene && ! x.isDead);
 		if (nearbyCharacters.Count() == 0)
 		{
 			return false;

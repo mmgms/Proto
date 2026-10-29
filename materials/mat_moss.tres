@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://dcwmxn32ekq4d"]
+
+[ext_resource type="Texture2D" uid="uid://c1l23pyqrcckb" path="res://assets/grass_1.png" id="1_2y5xl"]
+
+[resource]
+albedo_texture = ExtResource("1_2y5xl")
+uv1_triplanar = true

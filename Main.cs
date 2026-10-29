@@ -64,6 +64,8 @@ public partial class Main : Node3D
 	public PackedScene viewModelScene;
 	[Export]
 	public ProgressBar hpProgressBar;
+	[Export]
+	public PackedScene mossScene;
 
 	public CharacterScene playerCharacterScene;
 
@@ -77,12 +79,14 @@ public partial class Main : Node3D
 	private float damageMelee = 50;
 	private float damageProjectile = 10;
 
-	private float projectileSpeed = 6;
+	private float projectileSpeed = 12;
 
 	private List<ProjectileScene> projectiles;
 
 	private List<AiController> aiControllers;
 	private List<CharacterScene> characters;
+
+	private List<MossScene> mossScenes;
 
 	private World world;
 
@@ -99,7 +103,7 @@ public partial class Main : Node3D
 
 		characters = [];
 
-
+		mossScenes =  [];
 
 		this.fPSCameraController3D = new FPSCameraController3D(
 			cameraYaw.GetChild(0).GetChild(0) as Camera3D,
@@ -195,6 +199,7 @@ public partial class Main : Node3D
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 2, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.NoiseArrow), 3, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.MossArrow), 4, 30);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
@@ -323,7 +328,67 @@ public partial class Main : Node3D
 				spawnNoiseArroWProjectile(position, direction, visual);
 				break;
 			}
+			case ItemId.MossArrow:
+			{
+				var visual = item.packedScene.Instantiate() as Node3D;
+				spawnMossArrowProjectile(position, direction, visual);
+				break;
+			}
 		}	
+	}
+
+	public float mossArrowRange = 3;
+	public float mossLifetime = 5;
+
+	public IEnumerable<Vector3I> collectAllMossAffectedTiles(Vector3 pos, float maxRange)
+	{
+		var posIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
+		var tiles = GenericUtils.GraphSearchUtils.FloodFill(posIdx, (x) =>
+		{
+			return MathUtils.Funtions.getNeighbours6(x)
+				.Where((n) => n.DistanceTo(posIdx) <= maxRange)
+				.Where((n) => isTileWalkable(n));
+		});
+
+		return tiles;
+	}
+
+	public void spawnMoss(Vector3I tilePos)
+	{
+		var instance = mossScene.Instantiate() as MossScene;
+		GetTree().CurrentScene.AddChild(instance);
+		var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(tilePos, Vector3.One) + Vector3.Down/2;
+		mossScenes.Add(instance);
+		world.setTile(tilePos, world.getTile(tilePos) with {isMoss = true});
+		instance.setup(pos, mossLifetime, () =>
+		{
+			instance.destroyed = true;
+			world.setTile(tilePos, world.getTile(tilePos) with {isMoss = false});
+		});
+
+	}
+
+	public void spawnMossArrowProjectile(Vector3 position, Vector3 direction, Node3D scene)
+	{
+		var instance = projectileScene.Instantiate() as ProjectileScene;
+		projectileParent.AddChild(instance);
+		instance.setup(position, direction * projectileSpeed, 
+			scene,
+			(pos, norm) => {
+				instance.enabled = false;
+				instance.destroyed = true;
+				foreach (var tile in collectAllMossAffectedTiles(pos + norm/2, mossArrowRange))
+				{
+					spawnMoss(tile);			
+				}
+
+			},
+			(hb) =>
+			{
+				return;
+			}
+		);
+		projectiles.Add(instance);
 	}
 
 	public void spawnRegularArrowProjectile(Vector3 position, Vector3 direction, Node3D scene, HitBox3D ownHitbox)
@@ -373,7 +438,7 @@ public partial class Main : Node3D
 		projectiles.Add(instance);
 	}
 
-	public float noiseArrowRange = 4;
+	public float noiseArrowRange = 6;
 	public void spawnNoiseArroWProjectile(Vector3 position, Vector3 direction, Node3D scene)
 	{
 		var instance = projectileScene.Instantiate() as ProjectileScene;
@@ -391,11 +456,17 @@ public partial class Main : Node3D
 		projectiles.Add(instance);
 	}
 
+	public IEnumerable<CharacterScene> collectCharactersInRange(Vector3 pos, float range)
+	{
+		var areas = PhysicsUtils.Queries.CollectAreasInRadius3D(this.GetWorld3D().DirectSpaceState, pos, Definitions.Layers.hitboxLayer, range);
+		var affectedCharacters = areas.Select((x) => (x.GetParent()) as CharacterScene);
+		return affectedCharacters.Distinct();
+	}
+
 	public void alertNoise(Vector3 pos, float range)
 	{
 		var posIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
-		var areas = PhysicsUtils.Queries.CollectAreasInRadius3D(this.GetWorld3D().DirectSpaceState, pos, Definitions.Layers.hitboxLayer, range);
-		var affectedCharacters = areas.Select((x) => (x.GetParent()) as CharacterScene);
+		var affectedCharacters = collectCharactersInRange(pos, range);
 		var affectedTiles = GenericUtils.GraphSearchUtils.FloodFill(posIdx, (x) => MathUtils.Funtions.getNeighbours6(x)
 			.Where((p) => world.getTile(p).type != Tile.Type.Solid)
 			.Where((p) => p.DistanceTo(posIdx) < range));
@@ -534,7 +605,6 @@ public partial class Main : Node3D
 		// debugLabel.Text = aiCharacter.combatHsm.getDebugString();
 		debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 
-
 		projectiles.ForEach((x) =>
 		{
 			if (!x.enabled)
@@ -555,11 +625,22 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 		aiControllers.ForEach((x) => x.process(delta));
+
+		mossScenes.ForEach((x) => 
+		{
+			x.process(delta);
+			if (x.destroyed)
+			{
+				x.QueueFree();
+			}	
+		});
+		mossScenes.RemoveAll((x) => x.destroyed);
 		
 	}
 
 	private float timeSinceLastFoostep;
 	private float footstepCooldown = 0.5f;
+	private float noiseFootStepRange = 5;
 	public void playFootsteps(float delta)
 	{
 		if (playerCharacterScene.characterBody3D.Velocity.IsZeroApprox() || !playerCharacterScene.characterBody3D.IsOnFloor())
@@ -571,11 +652,18 @@ public partial class Main : Node3D
 		{
 			timeSinceLastFoostep = 0;
 			var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.Position, Vector3.One);
+
 	
 			var blockUnder = world.getTile(gridIdx + Vector3I.Down);
 			if(blockUnder.type == Tile.Type.Free || blockUnder.material == Tile.Material.None)
 			{
+				return;
+			}
+			var tile = world.getTile(gridIdx);
 
+			if (tile.isMoss)
+			{
+				playStream(grassFootstep);
 				return;
 			}
 
@@ -591,6 +679,7 @@ public partial class Main : Node3D
 					playStream(woodFootstep);
 					break;
 				case Tile.Material.Metal:
+					alertNoise(playerCharacterScene.Position, noiseFootStepRange);
 					playStream(metalFootStep);
 					break;
 				

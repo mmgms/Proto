@@ -7,7 +7,8 @@ public struct Tile
 	public enum Material {None, Grass, Wood, Stone, Metal}
 	public Type type;
 	public Material material;
-	public bool isLadder; 
+	public bool isLadder;
+	public bool isMoss; 
 	public Vector3 facingDirection;
 }
 public class World

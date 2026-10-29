@@ -48,7 +48,7 @@ public partial class CharacterScene : Node3D
 
 	private Vector3 lastDesiredAimDirection;
 
-	private float speed = 2;
+	public float speed = 2;
 	private float speedLadder = 1.5f;
 
 	private float angVelRope = 0.5f;
@@ -146,7 +146,6 @@ public partial class CharacterScene : Node3D
 		hp = new Stat(100, 100);
 		hitBox.OnHit += (x) =>
 		{
-			return;
 			var data = x as Definitions.DamageInfo;
 			hp.increase(-data.damage);
 		};
@@ -262,6 +261,10 @@ public partial class CharacterScene : Node3D
 		crouchHsm.enterInitial();
 	}
 
+	private Vector3 positionStartAirborne;
+	private float minDistancePerFallDamage = 3;
+	private float hpLossPerDistance = 10;
+
 	private void setupMovementHsm(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
 	{
 		var groundedState = new AtomicState("Grounded", new StateCallbacks
@@ -305,6 +308,10 @@ public partial class CharacterScene : Node3D
 
 		var airborneState = new AtomicState("Airborne", new StateCallbacks
 		{
+			onEnterAction = () =>
+			{
+				positionStartAirborne = this.GlobalPosition;
+			},
 			onProcessAction = (delta) =>
 			{
 				if (characterBody3D.IsOnFloor())
@@ -322,6 +329,15 @@ public partial class CharacterScene : Node3D
 				}
 
 				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed, gravity, accellAir);
+			},
+			onExitAction = () =>
+			{
+				var distanceFell = Math.Abs(positionStartAirborne.Y - this.GlobalPosition.Y);
+				if(distanceFell > minDistancePerFallDamage)
+				{
+					
+					hp.increase(-distanceFell*hpLossPerDistance);
+				}
 			}
 		});
 

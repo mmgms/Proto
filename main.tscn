@@ -20,7 +20,9 @@
 [ext_resource type="PackedScene" uid="uid://b5apmdjg7u5bc" path="res://scenes/ViewModel.tscn" id="11_074og"]
 [ext_resource type="PackedScene" uid="uid://cje0qdh2g0brl" path="res://scenes/CharacterModel.tscn" id="11_cegan"]
 [ext_resource type="Resource" uid="uid://c0nywv8aoudjd" path="res://resources/noise_arrow.tres" id="11_getpj"]
+[ext_resource type="Resource" uid="uid://bu5ditojbw6i2" path="res://resources/moss_arrow.tres" id="12_ryguw"]
 [ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
+[ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -64,12 +66,13 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf"), ExtResource("10_82xsv"), ExtResource("11_getpj")])
+allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf"), ExtResource("10_82xsv"), ExtResource("11_getpj"), ExtResource("12_ryguw")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 characterScene = ExtResource("4_lquwl")
 characterModelScene = ExtResource("11_cegan")
 viewModelScene = ExtResource("11_074og")
 hpProgressBar = NodePath("CanvasLayer/ProgressBar")
+mossScene = ExtResource("16_d13ii")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
 environment = SubResource("Environment_7mycd")
@@ -246,8 +249,8 @@ anchor_bottom = 1.0
 offset_top = -27.0
 offset_right = 155.0
 grow_vertical = 0
+theme_override_fonts/font = ExtResource("5_kek77")
 theme_override_styles/fill = SubResource("StyleBoxFlat_8lruo")
-show_percentage = false
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=424820303]
 pitch_scale = 1.2
