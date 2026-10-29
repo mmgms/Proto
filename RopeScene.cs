@@ -6,6 +6,8 @@ public partial class RopeScene : Node3D
 	[Export]
 	public Interactable3D interactable3D;
 
+	public bool destroyed;
+
 	public void setup(Vector3 position)
 	{
 		this.Position = position;

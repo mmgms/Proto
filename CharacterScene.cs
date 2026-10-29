@@ -13,7 +13,9 @@ public partial class CharacterScene : Node3D
 	[Export]
 	public CharacterBody3D characterBody3D;
 	[Export]
-	public HitBox3D hitBox;
+	public HitBox3D hitBoxHead;
+	[Export]
+	public HitBox3D hitBoxBody;
 
 	public CompoundState movementHsm;
 
@@ -46,7 +48,7 @@ public partial class CharacterScene : Node3D
 
 	private Vector3 lastDesiredHeading;
 
-	private Vector3 lastDesiredAimDirection;
+	public Vector3 lastDesiredAimDirection;
 
 	public float speed = 2;
 	private float speedLadder = 1.5f;
@@ -77,7 +79,6 @@ public partial class CharacterScene : Node3D
 	private Vector3 lastIntoLadderDirection;
 	private Action<Item, Vector3, Vector3> spawnProjectileAction;
 	private Action<Item, Vector3, Vector3> meleeAttack;
-	private InteractableDetectorComponent3D interactableDetectorComponent3D;
 
 	private Vector3 lastRopeTopPosition;
 	private Vector3 lastRopeBottomPosition;
@@ -101,7 +102,9 @@ public partial class CharacterScene : Node3D
 
 	public int id;
 
-	public void setup(int id, Transform3D transform3D, Node3D scene, MovementMode movementMode, 
+	public CharacterModel characterModel;
+
+	public void setup(int id, Transform3D transform3D, CharacterModel scene, MovementMode movementMode, bool enableHeadHitbox, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
 		Action<Item, Vector3, Vector3> spawnProjectileAction,
 		Action<Item, Vector3, Vector3> meleeAttack
@@ -112,10 +115,11 @@ public partial class CharacterScene : Node3D
 		{	
 			AddChild(scene);
 		}
+		this.characterModel = scene;
 		this.GlobalTransform = transform3D;
 		inventory = new LimitedSizeInventory<Item>(maxInventoryCapacity, (a, b) => a.id == b.id, (x) => x.canBeStacked, (x) => int.MaxValue);
 		
-		setupHp();
+		setupHp(enableHeadHitbox);
 		this.spawnProjectileAction = spawnProjectileAction;
 		this.meleeAttack = meleeAttack;
 		this.getClimbInfo = getClimbInfo;
@@ -132,23 +136,28 @@ public partial class CharacterScene : Node3D
 		}
 		setupCombatHsm();
 		setupModeHsm();
-		interactableDetectorComponent3D = new InteractableDetectorComponent3D(this,
-
-			Definitions.Layers.interactableLayer,
-
-			InteractableDetectorComponent3D.InteractableDetectionMode.Raycast, 0,
-
-			() => (getHeadPosition(), lastDesiredAimDirection), 1.5f);
 	}
 
-	private void setupHp()
+	private void setupHp(bool enableHeadHitbox)
 	{
 		hp = new Stat(100, 100);
-		hitBox.OnHit += (x) =>
+		hitBoxBody.OnHit += (x) =>
 		{
 			var data = x as Definitions.DamageInfo;
 			hp.increase(-data.damage);
 		};
+		if (enableHeadHitbox)
+		{
+			hitBoxHead.OnHit += (x) =>
+			{
+				var data = x as Definitions.DamageInfo;
+				if (data.isLethal)
+				{
+					hp.increase(-hp.value);
+				}
+			};
+			
+		}
 		hp.OnChanged += (val) =>
 		{
 			if (val <= 0)
@@ -168,7 +177,6 @@ public partial class CharacterScene : Node3D
 				combatHsm.onProcess(delta);
 				movementHsm.onProcess(delta);
 				crouchHsm.onProcess(delta);
-				interactableDetectorComponent3D.Detect();
 			}
 		});
 		var deadState = new AtomicState("Dead", new StateCallbacks

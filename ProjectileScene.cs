@@ -7,8 +7,11 @@ public partial class ProjectileScene : Node3D
 	[Export]
 	public CharacterBody3D characterBody3D;
 
+	[Export]
+	public Interactable3D interactable3D;
+
 	private ProjectileComponent3D projectileComponent3D;
-	public bool enabled = true;
+	public bool enabled;
 	public bool destroyed;
 	public void setup(Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide)
 	{
@@ -22,6 +25,7 @@ public partial class ProjectileScene : Node3D
 		projectileComponent3D.HitHitbox += (a, p) => onHitBoxCollide(a as HitBox3D);
 		//projectileComponent3D.LifetimeOver += (p) => this.QueueFree();
 		_ = enableCollisionShapeAsync();
+		interactable3D.SetEnabled(false);
 
 	}
 
@@ -31,6 +35,7 @@ public partial class ProjectileScene : Node3D
 		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 		(characterBody3D.GetChild(0) as CollisionShape3D).Disabled = false;
+		enabled = true;
 	}
 
 
@@ -46,6 +51,10 @@ public partial class ProjectileScene : Node3D
 
 	public void process(float delta)
 	{
+		if (!enabled)
+		{
+			return;
+		}
 		projectileComponent3D.Move(delta);
 		characterBody3D.LookAt(characterBody3D.Position + characterBody3D.Velocity);
 		this.Position = characterBody3D.Position;

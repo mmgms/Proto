@@ -11,4 +11,5 @@ public static class Layers
 public class DamageInfo: HitBox3D.HitData
 {
 	public float damage;
+	public bool isLethal;
 }

@@ -23,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://bu5ditojbw6i2" path="res://resources/moss_arrow.tres" id="12_ryguw"]
 [ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
+[ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -48,7 +49,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -56,6 +57,7 @@ labelInteractionHint = NodePath("CanvasLayer/InteractionHint")
 ladderBlocksParent = NodePath("Ladders")
 solidBlocksParent = NodePath("Solid")
 charactersParent = NodePath("Characters")
+charactersSpawnerParent = NodePath("StartingPositions")
 projectileParent = NodePath("Projectiles")
 spawnPositionParent = NodePath("StartingPositions")
 ropeParent = NodePath("Ropes")
@@ -83,11 +85,16 @@ shadow_enabled = true
 
 [node name="StartingPositions" type="Node3D" parent="." unique_id=1230086562]
 
-[node name="Player" type="Marker3D" parent="StartingPositions" unique_id=1704683900]
-transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.45000002, 4, -0.35)
+[node name="CharacterSpawner" parent="StartingPositions" unique_id=544738089 instance=ExtResource("17_1u8w0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4936341, 3.9999998, -0.5324955)
+isPlayer = true
 
-[node name="Marker3D2" type="Marker3D" parent="StartingPositions" unique_id=1815867856]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 5.5)
+[node name="CharacterSpawner2" parent="StartingPositions" unique_id=984972099 instance=ExtResource("17_1u8w0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.551275, 0, 3.494534)
+idleMode = 1
+
+[node name="CharacterSpawner3" parent="StartingPositions" unique_id=1414550207 instance=ExtResource("17_1u8w0")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.937708, 0, -1.9473362)
 
 [node name="Yaw" type="Node3D" parent="." unique_id=647245050]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)

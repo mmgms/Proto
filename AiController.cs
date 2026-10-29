@@ -52,13 +52,17 @@ public class AiController
 
 	private IState meleeState;
 
-	private IState patrolState;
+	private IState followWallState;
 
 	private bool lastIsTargetVisible;
 
-	public enum Mode {Melee, Ranged}
+	public enum AggroMode {Melee, Ranged}
+	
+	public enum IdleMode {PatrolPosition, FollowWall}
 
-	public AiController(CharacterScene characterScene, Mode mode, 
+	public Transform3D patrolTransform;
+
+	public AiController(CharacterScene characterScene, AggroMode mode, IdleMode idleMode, 
 		Func<CharacterScene, bool> isTarget, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, Func<Vector3, Vector3, float, Vector3?> getTargetingPosition,
 		Func<Vector3, Vector3, bool> checkCanShoot,
 		Func<Vector3I, bool> isTileWalkable)
@@ -78,9 +82,21 @@ public class AiController
 		setupMeleeState(characterScene, getPath);
 
 		setupRangedState(characterScene, getPath);
-		setupPatrolState(isTileWalkable);
+		setupFollowWallState(isTileWalkable);
+		setupPatrolPositionState();
 
-		var idleState = new CompoundState("Idle", [patrolState], new StateCallbacks
+		if (idleMode == IdleMode.PatrolPosition)
+		{
+			patrolTransform = characterScene.Transform;
+		}
+
+		var idleChild = patrolPositionState;
+		if (idleMode == IdleMode.FollowWall)
+		{
+			idleChild = followWallState;
+		}
+
+		var idleState = new CompoundState("Idle", [idleChild], new StateCallbacks
 		{
 			onEnterAction = () => {
 				characterScene.speed = speedIdle;
@@ -98,7 +114,7 @@ public class AiController
 		});
 
 		var aggroChild = meleeState;
-		if (mode == Mode.Ranged)
+		if (mode == AggroMode.Ranged)
 		{
 			aggroChild = rangedState;
 		}
@@ -154,9 +170,9 @@ public class AiController
 
 	private Vector3 currentPatrolDirection = Vector3I.Forward;
 	private Vector3I targetTile;
-	private void setupPatrolState(Func<Vector3I, bool> isTileWalkable)
+	private void setupFollowWallState(Func<Vector3I, bool> isTileWalkable)
 	{
-		patrolState = new AtomicState("Patrol", new StateCallbacks
+		followWallState = new AtomicState("Patrol", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
@@ -175,6 +191,28 @@ public class AiController
 				characterScene.setGlobalMovementDirection(characterScene.GlobalPosition.DirectionTo(targetTilePos));
 				faceVelocity();
 			}
+		});
+	}
+
+	private IState patrolPositionState;
+	private void setupPatrolPositionState()
+	{
+		patrolPositionState = new AtomicState("PatrolPosition", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				planPath(patrolTransform.Origin);
+			},
+			onProcessAction = (delta) =>
+			{
+				var completed = followPath();
+				if (completed)
+				{
+					characterScene.setDesiredHeading(patrolTransform.Basis.Z);
+					return;
+				}
+				faceVelocity();
+			} 
 		});
 	}
 	private bool wasFollowingWall;

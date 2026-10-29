@@ -1,13 +1,18 @@
 [gd_scene format=3 uid="uid://cibmqd8j2psv2"]
 
 [ext_resource type="Script" uid="uid://cc3b4ab2oxq3k" path="res://ProjectileScene.cs" id="1_pwb47"]
+[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="2_pwb47"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
 size = Vector3(0.1, 0.1, 1)
 
-[node name="ProjectileScene" type="Node3D" unique_id=226244780 node_paths=PackedStringArray("characterBody3D")]
+[sub_resource type="BoxShape3D" id="BoxShape3D_pwb47"]
+size = Vector3(0.1, 0.1, 1)
+
+[node name="ProjectileScene" type="Node3D" unique_id=226244780 node_paths=PackedStringArray("characterBody3D", "interactable3D")]
 script = ExtResource("1_pwb47")
 characterBody3D = NodePath("CharacterBody3D")
+interactable3D = NodePath("Interactable")
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=172561016]
 collision_layer = 0
@@ -15,3 +20,13 @@ collision_layer = 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=431200316]
 shape = SubResource("BoxShape3D_8lruo")
 disabled = true
+
+[node name="Interactable" type="Area3D" parent="." unique_id=409094140]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_pwb47")
+
+[node name="CollisionShape3D2" type="CollisionShape3D" parent="Interactable" unique_id=1878958683]
+shape = SubResource("BoxShape3D_pwb47")
+debug_color = Color(0.277057, 0.6321094, 1.92523e-07, 0.41960785)

@@ -1,0 +1,44 @@
+[gd_resource type="VisualShader" format=3 uid="uid://beoxghkgp6inv"]
+
+[sub_resource type="VisualShaderNodeTexture2DParameter" id="VisualShaderNodeTexture2DParameter_klakv"]
+parameter_name = "moss"
+texture_type = 1
+
+[sub_resource type="VisualShaderNodeTexture" id="VisualShaderNodeTexture_c66yw"]
+expanded_output_ports = [0]
+source = 5
+
+[sub_resource type="Gradient" id="Gradient_xpko3"]
+offsets = PackedFloat32Array(0, 0.72813237)
+colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xpko3"]
+gradient = SubResource("Gradient_xpko3")
+fill = 1
+fill_from = Vector2(0.517094, 0.5)
+fill_to = Vector2(0.93162394, 0.02991453)
+
+[sub_resource type="VisualShaderNodeTexture" id="VisualShaderNodeTexture_fqlfk"]
+texture = SubResource("GradientTexture2D_xpko3")
+
+[sub_resource type="VisualShaderNodeFloatOp" id="VisualShaderNodeFloatOp_mi375"]
+output_port_for_preview = 0
+operator = 2
+
+[sub_resource type="VisualShaderNodeFloatConstant" id="VisualShaderNodeFloatConstant_klakv"]
+constant = 1.0
+
+[resource]
+nodes/vertex/0/position = Vector2(700, 140)
+nodes/fragment/0/position = Vector2(620, 240)
+nodes/fragment/2/node = SubResource("VisualShaderNodeTexture2DParameter_klakv")
+nodes/fragment/2/position = Vector2(-440, 280)
+nodes/fragment/3/node = SubResource("VisualShaderNodeTexture_c66yw")
+nodes/fragment/3/position = Vector2(-20, 180)
+nodes/fragment/5/node = SubResource("VisualShaderNodeTexture_fqlfk")
+nodes/fragment/5/position = Vector2(-20, 780)
+nodes/fragment/7/node = SubResource("VisualShaderNodeFloatOp_mi375")
+nodes/fragment/7/position = Vector2(320, 500)
+nodes/fragment/8/node = SubResource("VisualShaderNodeFloatConstant_klakv")
+nodes/fragment/8/position = Vector2(100, 440)
+nodes/fragment/connections = PackedInt32Array(2, 0, 3, 2, 3, 0, 0, 0, 5, 0, 7, 1, 7, 0, 0, 1, 8, 0, 7, 0)

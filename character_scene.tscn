@@ -9,12 +9,16 @@ size = Vector3(0.1, 0.1, 1)
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_8lruo"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
-size = Vector3(0.5, 2, 0.5)
+size = Vector3(0.5, 1.5985107, 0.5)
 
-[node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D", "hitBox")]
+[sub_resource type="BoxShape3D" id="BoxShape3D_ss6tk"]
+size = Vector3(0.2915039, 0.303833, 0.25830078)
+
+[node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D", "hitBoxHead", "hitBoxBody")]
 script = ExtResource("1_ejn3r")
 characterBody3D = NodePath("CharacterBody3D")
-hitBox = NodePath("Hitbox")
+hitBoxHead = NodePath("HitboxHead")
+hitBoxBody = NodePath("HitboxBody")
 
 [node name="Head" type="Node3D" parent="." unique_id=917023029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
@@ -32,13 +36,24 @@ collision_layer = 2
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 shape = SubResource("CapsuleShape3D_8lruo")
 
-[node name="Hitbox" type="Area3D" parent="." unique_id=1112726758]
+[node name="HitboxBody" type="Area3D" parent="." unique_id=1112726758]
 collision_layer = 4
 collision_mask = 0
 monitoring = false
 script = ExtResource("2_ss6tk")
 
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox" unique_id=40406615]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HitboxBody" unique_id=40406615]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7992554, 0)
 shape = SubResource("BoxShape3D_8lruo")
+debug_color = Color(0.98923653, 0, 0.29820228, 0.41960785)
+
+[node name="HitboxHead" type="Area3D" parent="." unique_id=1324649579]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_ss6tk")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="HitboxHead" unique_id=729981894]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.013427734, 1.8263857, -0.0036621094)
+shape = SubResource("BoxShape3D_ss6tk")
 debug_color = Color(0.98923653, 0, 0.29820228, 0.41960785)
