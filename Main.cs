@@ -860,7 +860,9 @@ public partial class Main : Node3D
 	{
 		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
 		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
-		debugLabel.Text = aiToDebug.modeHsm.getDebugString();
+		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
+		debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
+
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 	}
 

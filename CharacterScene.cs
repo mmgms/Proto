@@ -335,7 +335,7 @@ public partial class CharacterScene : Node3D
 				}
 				if (isNearLadder())
 				{
-					var facingObstacle = isFacingObstacle(getHeadPosition(), getHeading());
+					var facingObstacle = isFacingObstacle(this.Position, lastDesiredHeading);
 					if (facingObstacle)
 					{
 						movementHsm.handleEvent(ladderEnterEvent);
@@ -380,7 +380,7 @@ public partial class CharacterScene : Node3D
 			{
 				if (e.Equals(jumpRequestEvent))
 				{
-					applyImpulseVelocity((lastDesiredHeading * new Vector3(1, 0, 1) + Vector3.Up).Normalized() * jumpSpeed);
+					applyImpulseVelocity((-lastIntoLadderDirection * new Vector3(1, 0, 1) + Vector3.Up).Normalized() * jumpSpeed);
 				}
 			}
 		});
