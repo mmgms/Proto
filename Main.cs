@@ -501,6 +501,11 @@ public partial class Main : Node3D
 				instance.enabled = false;
 				//instance.destroyed = true;
 				hb.Hit(new Definitions.DamageInfo{damage = damageProjectile, isLethal=true});
+				if (hb.GetParent() == playerCharacterScene)
+				{
+					instance.destroyed = true;
+					return;
+				}
 
 				instance.interactable3D.SetEnabled(true);
 
@@ -731,14 +736,20 @@ public partial class Main : Node3D
 		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPosition();
 
 		playFootsteps(delta);
+		processObjects(delta);
+		processDebug();
 
-		// debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		// debugLabel.Text = aiCharacter.combatHsm.getDebugString();
-		debugLabel.Text = aiToDebug.modeHsm.getDebugString();
+		aiControllers.ForEach((x) => x.process(delta));
 
+		processSeeThroughMode();
+	}
+
+	private void processObjects(float delta)
+	{
 		projectiles.ForEach((x) =>
 		{
-			x.process(delta);	
+			x.process(delta);
+
 		});
 		projectiles.ForEach((x) =>
 		{
@@ -749,34 +760,38 @@ public partial class Main : Node3D
 		});
 		projectiles.RemoveAll((x) => x.destroyed);
 
-		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
-		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
-		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
-		aiControllers.ForEach((x) => x.process(delta));
+		mossScenes.ForEach((x) =>
 
-		mossScenes.ForEach((x) => 
 		{
 			x.process(delta);
 			if (x.destroyed)
 			{
 				x.QueueFree();
-			}	
+			}
+
 		});
 		mossScenes.RemoveAll((x) => x.destroyed);
 
-		ropeScenes.ForEach((x) => 
+		ropeScenes.ForEach((x) =>
+
 		{
 			if (x.destroyed)
 			{
 				x.QueueFree();
-			}	
+			}
+
 		});
 		ropeScenes.RemoveAll((x) => x.destroyed);
-
-		
-		processSeeThroughMode();
 	}
 
+
+	private void processDebug()
+	{
+		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
+		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
+		debugLabel.Text = aiToDebug.modeHsm.getDebugString();
+		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
+	}
 
 	private void processSeeThroughMode()
 	{

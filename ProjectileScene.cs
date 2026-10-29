@@ -17,6 +17,7 @@ public partial class ProjectileScene : Node3D
 	{
 		AddChild(scene);
 		this.GlobalPosition = position;
+		LookAt(position + velocity);
 		characterBody3D.TopLevel = true;
 		characterBody3D.GlobalPosition = position;
 		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.1f, true, velocity, 10);
