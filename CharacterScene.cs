@@ -181,7 +181,10 @@ public partial class CharacterScene : Node3D
 		});
 		var deadState = new AtomicState("Dead", new StateCallbacks
 		{
-			onEnterAction = () => {isDead = true;}
+			onEnterAction = () => 
+			{
+				isDead = true;
+			}
 		});
 		modeHsm = new CompoundState("Mode", [aliveState, deadState])
 			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
@@ -279,7 +282,10 @@ public partial class CharacterScene : Node3D
 		{
 			onProcessAction = (delta) =>
 			{
-				this.LookAt(this.GlobalPosition + lastDesiredHeading);
+				if (!lastDesiredHeading.IsZeroApprox())
+				{
+					this.LookAt(this.GlobalPosition + lastDesiredHeading);
+				}
 				if (!characterBody3D.IsOnFloor())
 				{
 					if (isNearLadder())

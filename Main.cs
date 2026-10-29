@@ -99,6 +99,8 @@ public partial class Main : Node3D
 
 	private CompoundState interactionHsm;
 
+	private CompoundState gameHsm;
+
 	public override void _Ready()
 	{
 		Engine.MaxFps = 60;
@@ -191,6 +193,9 @@ public partial class Main : Node3D
 
 		setupInteractionHsm();
 
+		setupGameHsm();
+
+
 	}
 
 	private void setupAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
@@ -279,6 +284,75 @@ public partial class Main : Node3D
 		interactionHsm = new CompoundState("Interactions", [noInteractableFocused, interactableFocused])
 			.addTransition(noInteractableFocused.getId(), interactableFocused.getId(), interactableFocusedEvent)
 			.addTransition(interactableFocused.getId(), noInteractableFocused.getId(), interactableLostFocusEvent);
+	}
+
+	private Event gameOverEvent = new Event("GameOver");
+	private Event seeThroughRequest = new Event("SeeThroughRequest");
+
+	private void setupGameHsm()
+	{
+
+		var seeNormal = new AtomicState("SeeNormal");
+		var seeThrough = new AtomicState("SeeThrough", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				foreach (var character in characters)
+				{
+					if (character == playerCharacterScene)
+					{
+						continue;
+					}
+					character.characterModel.setSeeThrough(character.Position.DistanceTo(playerCharacterScene.Position) < seeThroughRange);
+				}
+			},
+			onExitAction = () =>
+			{
+				foreach (var character in characters)
+				{
+					if (character == playerCharacterScene)
+					{
+						continue;
+					}
+					character.characterModel.setSeeThrough(false);
+				}
+			}
+		});
+
+		var seeHsm = new CompoundState("SeeMode", [seeNormal, seeThrough])
+			.addTransition(seeNormal.getId(), seeThrough.getId(), seeThroughRequest)
+			.addTransition(seeThrough.getId(), seeNormal.getId(), seeThroughRequest);
+
+		var playingState = new CompoundState("Playing", [seeHsm], new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				processPlayerInput(delta);
+				playFootsteps(delta);
+				if (playerCharacterScene.isDead)
+				{
+					gameHsm.handleEvent(gameOverEvent);
+				}
+			}
+		});
+
+		var gameOver = new AtomicState("GameOver", new StateCallbacks
+		{
+			
+		});
+		gameHsm = new CompoundState("Game", [playingState, gameOver], new StateCallbacks
+			{
+				onProcessAction = (delta) =>
+				{
+					aiControllers.ForEach((x) => x.process(delta));
+					characters.ForEach((x) => x.process(delta));
+					processObjects(delta);
+					processDebug();
+					
+				}
+			})
+			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
+			
 	}
 
 	private void collectInteractable()
@@ -726,23 +800,20 @@ public partial class Main : Node3D
 
 	private void process(float delta)
 	{
+
+		gameHsm.onProcess(delta);
+	}
+
+	private void processPlayerInput(float delta)
+	{
+
 		fPSCameraController3D.updateCamera(delta);
 		playerController.process(delta);
 		interactionHsm.onProcess(delta);
-
-		characters.ForEach((x) => x.process(delta));
-
 		playerCharacterScene.setDesiredAimDirection(-getCamera().GlobalBasis.Z);
 		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPosition();
-
-		playFootsteps(delta);
-		processObjects(delta);
-		processDebug();
-
-		aiControllers.ForEach((x) => x.process(delta));
-
-		processSeeThroughMode();
 	}
+
 
 	private void processObjects(float delta)
 	{
@@ -793,21 +864,7 @@ public partial class Main : Node3D
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 	}
 
-	private void processSeeThroughMode()
-	{
-		if (!seeTroughModeActive)
-		{
-			return;
-		}
-		foreach (var character in characters)
-		{
-			if (character == playerCharacterScene)
-			{
-				continue;
-			}
-			character.characterModel.setSeeThrough(character.Position.DistanceTo(playerCharacterScene.Position) < seeThroughRange);
-		}
-	}
+
 
 	private float timeSinceLastFoostep;
 	private float footstepCooldown = 0.5f;
@@ -868,7 +925,6 @@ public partial class Main : Node3D
 	}
 
 	public float seeThroughRange = 7; 
-	public bool seeTroughModeActive;
 
 	public override void _UnhandledInput(InputEvent e)
 	{
@@ -890,19 +946,11 @@ public partial class Main : Node3D
 		}
 		if (e.IsActionPressed("see_through_mode"))
 		{
-			seeTroughModeActive = true;
+			gameHsm.handleEvent(seeThroughRequest);
 		}
 		if (e.IsActionReleased("see_through_mode"))
 		{
-			foreach (var character in characters)
-			{
-				if (character == playerCharacterScene)
-				{
-					continue;
-				}
-				character.characterModel.setSeeThrough(false);
-			}
-			seeTroughModeActive = false;
+			gameHsm.handleEvent(seeThroughRequest);
 		}
 		fPSCameraController3D.handleInput(e);
 		playerController.handleInput(e);
