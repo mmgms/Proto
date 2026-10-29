@@ -444,6 +444,10 @@ public partial class Main : Node3D
 		info.canClimb = true;
 		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(targetPosition, Vector3.One);
 		var emptyIdx = gridIdx + Vector3I.Up;
+		if(world.getTile(emptyIdx).type != Tile.Type.Free)
+		{
+			info.canClimb = false;
+		}
 		info.endPostition = MathUtils.Funtions.GetCenteredPositionFromGridIdx(emptyIdx, Vector3.One)+Vector3.Down * 0.5f;
 
 		return info;
