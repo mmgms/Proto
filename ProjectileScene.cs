@@ -19,6 +19,13 @@ public partial class ProjectileScene : Node3D
 	public void setup(Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide)
 	{
 		AddChild(scene);
+		var overrideCollisionScenes = GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
+		if (overrideCollisionScenes.Count > 0)
+		{
+			var shape3d = (overrideCollisionScenes[0] as CollisionShape3D).Shape;
+			var ownCollsionShapes =  GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
+			ownCollsionShapes.ForEach ((x) => (x as CollisionShape3D).Shape = shape3d);
+		}
 		this.GlobalPosition = position;
 		LookAt(position + velocity);
 		characterBody3D.TopLevel = true;

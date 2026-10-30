@@ -22,6 +22,7 @@
 [ext_resource type="Resource" uid="uid://c0nywv8aoudjd" path="res://resources/noise_arrow.tres" id="11_getpj"]
 [ext_resource type="Resource" uid="uid://bu5ditojbw6i2" path="res://resources/moss_arrow.tres" id="12_ryguw"]
 [ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
+[ext_resource type="Resource" uid="uid://dwi715iia5rcf" path="res://resources/brick.tres" id="13_lswn8"]
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
 [ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
@@ -50,12 +51,13 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "disguiseLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "disguiseLabel", "disguiseStatusLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
 labelInteractionHint = NodePath("CanvasLayer/InteractionHint")
-disguiseLabel = NodePath("CanvasLayer/Disguise")
+disguiseLabel = NodePath("CanvasLayer/HBoxContainer/Disguise")
+disguiseStatusLabel = NodePath("CanvasLayer/HBoxContainer/DisguiseStatus")
 ladderBlocksParent = NodePath("Ladders")
 solidBlocksParent = NodePath("Solid")
 charactersParent = NodePath("Characters")
@@ -70,7 +72,7 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf"), ExtResource("10_82xsv"), ExtResource("11_getpj"), ExtResource("12_ryguw")])
+allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf"), ExtResource("10_82xsv"), ExtResource("11_getpj"), ExtResource("12_ryguw"), ExtResource("13_lswn8")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 characterScene = ExtResource("4_lquwl")
 characterModelScene = ExtResource("11_cegan")
@@ -98,6 +100,9 @@ idleMode = 1
 
 [node name="CharacterSpawner3" parent="StartingPositions" unique_id=1414550207 instance=ExtResource("17_1u8w0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.937708, 0, -1.9473362)
+
+[node name="CharacterSpawner4" parent="StartingPositions" unique_id=1926259529 instance=ExtResource("17_1u8w0")]
+transform = Transform3D(-0.03951612, 0, -0.99921894, 0, 1, 0, 0.99921894, 0, -0.03951612, 0.45414734, 0, 1.4571526)
 
 [node name="Yaw" type="Node3D" parent="." unique_id=647245050]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)
@@ -262,11 +267,19 @@ grow_vertical = 0
 theme_override_fonts/font = ExtResource("5_kek77")
 theme_override_styles/fill = SubResource("StyleBoxFlat_8lruo")
 
-[node name="Disguise" type="Label" parent="CanvasLayer" unique_id=189477593]
-offset_left = 18.0
-offset_top = 584.0
-offset_right = 58.0
-offset_bottom = 607.0
+[node name="HBoxContainer" type="HBoxContainer" parent="CanvasLayer" unique_id=121225288]
+offset_left = 13.0
+offset_top = 573.0
+offset_right = 53.0
+offset_bottom = 613.0
+
+[node name="Disguise" type="Label" parent="CanvasLayer/HBoxContainer" unique_id=189477593]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("5_kek77")
+
+[node name="DisguiseStatus" type="Label" parent="CanvasLayer/HBoxContainer" unique_id=1171958723]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.62, 0, 0, 1)
 theme_override_fonts/font = ExtResource("5_kek77")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=424820303]

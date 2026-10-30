@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://dwi715iia5rcf"]
+
+[ext_resource type="PackedScene" uid="uid://chnfw4f4m8s3g" path="res://scenes/Brick.tscn" id="1_q3uwu"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_j2wul"]
+
+[resource]
+script = ExtResource("2_j2wul")
+id = 6
+type = 1
+canBeStacked = true
+packedScene = ExtResource("1_q3uwu")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

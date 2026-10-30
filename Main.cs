@@ -20,6 +20,8 @@ public partial class Main : Node3D
 	[Export]
 	public Label disguiseLabel;
 	[Export]
+	public Label disguiseStatusLabel;
+	[Export]
 	public Node3D ladderBlocksParent;
 
 	[Export]
@@ -200,8 +202,6 @@ public partial class Main : Node3D
 		setupInteractionHsm();
 
 		setupGameHsm();
-
-
 	}
 
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
@@ -218,6 +218,14 @@ public partial class Main : Node3D
 
 		aiToDebug = aiController;
 		aiCharacterToDebug = character;
+		aiController.OnBodyWokenUp += () =>
+		{
+			var info = bodySituationsInfo.FirstOrDefault((x) => x.characterHandling == character.id);	
+			if (info != null)
+			{
+				bodySituationsInfo.Remove(info);
+			}
+		};
 	}
 
 	private bool isTargetEnemy(CharacterScene me, CharacterScene who)
@@ -226,8 +234,13 @@ public partial class Main : Node3D
 		{
 			return false;
 		}
-		if (who.disguiseWearing != null && who.disguiseWearing.Value == me.groundCharacterType.Value)
+
+		if (who.disguiseWearing != null)
 		{
+			if (me.isDisguiseCompromised(who.disguiseWearing.Value))
+			{
+				return true;
+			}
 			return false;
 		}
 
@@ -239,7 +252,7 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 0, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 2, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.NoiseArrow), 3, 30);
@@ -377,12 +390,37 @@ public partial class Main : Node3D
 					characters.ForEach((x) => x.process(delta));
 					processObjects(delta);
 					processDebug();
-					
+					processBodies();
+
 				}
 			})
 			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
-			
 	}
+
+	
+	private void processBodies()
+	{
+		foreach (var info in bodySituationsInfo)
+		{
+			if (info.characterHandling != -1)
+			{
+				continue;
+			}
+			var body = characters[info.characterId];
+			var controllerToAlert = aiControllers
+				.Where((x) => x.characterScene != body && !x.characterScene.isDead && !x.characterScene.isUnconcious)
+				.Where((x) => x.checkCanSeeCharacter(body))
+				.MinBy((x) => x.characterScene.GlobalPosition.DistanceTo(body.GlobalPosition));
+
+			if (controllerToAlert == null)
+			{
+				continue;
+			}
+			controllerToAlert.alertBody(body);
+			info.characterHandling = controllerToAlert.characterScene.id;
+		}
+	}
+
 	
 	private float maxInteractDistance = 1.5f;
 
@@ -409,7 +447,32 @@ public partial class Main : Node3D
 		hpProgressBar.Value = hp.value/hp.maxValue * 100;
 	}
 
+	public class BodySituationInfo
+	{
+		public int characterId;
+		public int characterHandling = -1;
+		public BodySituationInfo(){}
+	}
 
+	private Dictionary<CharacterScene.DisguiseType, List<int>> charactersCompromisingDisguises = [];
+	private List<BodySituationInfo> bodySituationsInfo = [];
+
+	private void addBodyFoundInfo(int bodyId)
+	{
+		bodySituationsInfo.Add( new BodySituationInfo {characterId = bodyId});
+	}
+
+	private void removeCharacterHandlingBody(int characterId)
+	{
+
+		var info = bodySituationsInfo.FirstOrDefault((x) => x.characterHandling == characterId);
+		if (info == null)
+		{
+			return;
+		}
+		info.characterHandling = -1;
+
+	}
 
 	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer)
 	{
@@ -433,7 +496,22 @@ public partial class Main : Node3D
 		instance.OnDead += () =>
 		{
 			instance.interactable3D.SetEnabled(true);
+			foreach (var (x, characterIds) in charactersCompromisingDisguises)
+			{
+				characterIds.Remove(instance.id);
+			}
+			updatDisguiseStatusLabel();
+			addBodyFoundInfo(instance.id);
+
+			removeCharacterHandlingBody(instance.id);
 		};
+		instance.OnUnconcious += () =>
+		{
+			addBodyFoundInfo(instance.id);
+	
+			removeCharacterHandlingBody(instance.id);
+		};
+
 		instance.interactable3D.SetCanInteractCallback((x) =>
 		{
 			return instance.disguiseWearing != null;
@@ -452,8 +530,36 @@ public partial class Main : Node3D
 
 			instance.setDisguise(null);
 		});
+
+		instance.OnDisguiseCompromisedAdded += (disguise) =>
+		{
+			if (!charactersCompromisingDisguises.TryGetValue(disguise, out List<int> val))
+			{
+				charactersCompromisingDisguises.Add(disguise, [instance.id]);
+				updatDisguiseStatusLabel();
+				return;
+			}
+			val.Add(instance.id);
+			updatDisguiseStatusLabel();
+		};
 		
 		return instance;
+	}
+
+	private void updatDisguiseStatusLabel()
+	{
+		if (!charactersCompromisingDisguises.TryGetValue(playerCharacterScene.disguiseWearing.Value, out List<int> val))
+		{
+			disguiseStatusLabel.Text = "";
+			return;
+		}
+		if (val.Count == 0)
+		{
+			disguiseStatusLabel.Text = "";
+			return;
+		}
+		disguiseStatusLabel.Text = "Compromised";
+		return;
 	}
 
 	public Vector3 getDirectionIntoLadder(Vector3 positionInLadderTile)
@@ -534,6 +640,10 @@ public partial class Main : Node3D
 			case ItemId.RegularArrow:
 			{
 				var visual = item.packedScene.Instantiate() as Node3D;
+				if (character == playerCharacterScene)
+				{
+					aiControllers.ForEach((x) => x.alertIllegalAction(playerCharacterScene));
+				}
 				spawnRegularArrowProjectile(position, direction, visual, character.hitBoxBody);
 				break;
 			}
@@ -553,6 +663,13 @@ public partial class Main : Node3D
 			{
 				var visual = item.packedScene.Instantiate() as Node3D;
 				spawnMossArrowProjectile(position, direction, visual);
+				break;
+			}
+
+			case ItemId.Brick:
+			{
+				var visual = item.packedScene.Instantiate() as Node3D;
+				spawnBrickProjectile(position, direction, visual, character.hitBoxBody);
 				break;
 			}
 		}	
@@ -648,7 +765,7 @@ public partial class Main : Node3D
 			scene,
 			(pos, norm) => {
 				instance.setAsRigidBody();
-				setupProjectileInteractable(instance);
+				setupProjectileInteractable(instance, ItemId.RegularArrow);
 			},
 			(hb) =>
 			{
@@ -666,21 +783,54 @@ public partial class Main : Node3D
 					return;
 				}
 
-				setupProjectileInteractable(instance);
+				setupProjectileInteractable(instance, ItemId.RegularArrow);
 
 			}
 		);
 		projectiles.Add(instance);
 	}
 
-	private void setupProjectileInteractable(ProjectileScene instance)
+	public void spawnBrickProjectile(Vector3 position, Vector3 direction, Node3D scene, HitBox3D ownHitbox)
+	{
+		var instance = projectileScene.Instantiate() as ProjectileScene;
+		projectileParent.AddChild(instance);
+		instance.setup(position, direction * projectileSpeed, 
+			scene,
+			(pos, norm) => {
+				instance.setAsRigidBody();
+				setupProjectileInteractable(instance, ItemId.Brick);
+			},
+			(hb) =>
+			{
+				if (hb == ownHitbox)
+				{
+					return;
+				}
+				instance.enabled = false;
+				//instance.destroyed = true;
+
+				hb.Hit(new Definitions.DamageInfo { isLethal = false });
+				if (hb.GetParent() == playerCharacterScene)
+				{
+					instance.destroyed = true;
+					return;
+				}
+				instance.setAsRigidBody();
+				setupProjectileInteractable(instance, ItemId.Brick);
+
+			}
+		);
+		projectiles.Add(instance);
+	}
+
+	private void setupProjectileInteractable(ProjectileScene instance, ItemId itemId)
 	{
 		instance.interactable3D.SetEnabled(true);
 
 		instance.interactable3D.SetInteractionCallback((x) =>
 		{
 			instance.destroyed = true;
-			var item = allItems.First((x) => x.id == ItemId.RegularArrow);
+			var item = allItems.First((x) => x.id == itemId);
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
 			if (slot != -1)
 			{
@@ -774,7 +924,7 @@ public partial class Main : Node3D
 		{
 			return;
 		}
-		aiControllers[characterToAlert.id-1].processNoise(pos);
+		aiControllers[characterToAlert.id-1].alertNoise(pos);
 
 	}
 
@@ -891,7 +1041,6 @@ public partial class Main : Node3D
 
 	private void process(float delta)
 	{
-
 		gameHsm.onProcess(delta);
 	}
 

@@ -8,7 +8,9 @@ using HSM;
 
 public class AiController
 {
-	private CharacterScene characterScene;
+	public delegate void BodyWokenUp();
+	public BodyWokenUp OnBodyWokenUp; 
+	public CharacterScene characterScene;
 
 	public CompoundState modeHsm;
 
@@ -16,6 +18,9 @@ public class AiController
 	private Event targetLost = new Event("TargetLost");
 
 	private Event noiseHeard = new Event("NoiseHeard");
+
+	private Event bodySeen = new Event("BodySeen");
+	private Event bodyWokenUp = new Event("BodyWokenUp");
 	private Event investigationOver = new Event("InvestigationOver");
 
 	public AiVision3D aiVision;
@@ -116,6 +121,28 @@ public class AiController
 			}
 		});
 
+		var checkUpOnBodyState = new AtomicState("CheckUpOnBody", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				characterScene.speed = speedInvestigate;
+				planPath(lastBody.Position);
+			}, 
+			onProcessAction = (delta) =>
+			{
+				var completed = followPath();
+				if (completed)
+				{
+					if (lastBody.isUnconcious)
+					{
+						lastBody.wakeUp();
+						modeHsm.handleEvent(bodyWokenUp);
+						OnBodyWokenUp?.Invoke();
+					}
+				}
+			}
+		});
+
 		var aggroChild = meleeState;
 		if (mode == AggroMode.Ranged)
 		{
@@ -153,11 +180,14 @@ public class AiController
 
 
 
-		modeHsm = new CompoundState("Mode", [idleState, aggroState, investigateState])
+		modeHsm = new CompoundState("Mode", [idleState, aggroState, investigateState, checkUpOnBodyState])
 			.addTransition(idleState.getId(), aggroState.getId(), targetSpotted)
 			.addTransition(aggroState.getId(), idleState.getId(), targetLost)
 			.addTransition(idleState.getId(), investigateState.getId(), noiseHeard)
 			.addTransition(investigateState.getId(), idleState.getId(), investigationOver)
+			.addTransition(investigateState.getId(), aggroState.getId(), targetSpotted)
+			.addTransition(idleState.getId(), checkUpOnBodyState.getId(), bodySeen)
+			.addTransition(checkUpOnBodyState.getId(), idleState.getId(), bodyWokenUp)
 			;
 
 		modeHsm.enterInitial();
@@ -277,13 +307,21 @@ public class AiController
 				characterScene.speed = speedInvestigate;
 				planPath(lastNoisePos);
 			},
+			onExitAction = () =>
+			{
+				btInvestigate.abort();
+			},
 			onProcessAction = (delta) =>
 			{
+				tryToDetectTarget();
+				if (currentTarget != null)
+				{
+					modeHsm.handleEvent(targetSpotted);
+				}
 				faceVelocity();
 				var res = btInvestigate.tick(delta);
 				if (res == Status.Success)
 				{
-					btInvestigate.abort();
 					modeHsm.handleEvent(investigationOver);
 				}
 			}
@@ -420,7 +458,7 @@ public class AiController
 
 	public void process(float delta)
 	{
-		if (characterScene.isDead)
+		if (characterScene.isDead || characterScene.isUnconcious)
 		{
 			return;
 		}
@@ -437,23 +475,45 @@ public class AiController
 	}
 
 	private Vector3 lastNoisePos;
-	public void processNoise(Vector3 pos)
+	public void alertNoise(Vector3 pos)
 	{
 		lastNoisePos = pos;
 		modeHsm.handleEvent(noiseHeard);
 	}
 
+	private CharacterScene lastBody;
+	public void alertBody(CharacterScene characterScene)
+	{
+		lastBody = characterScene;
+		modeHsm.handleEvent(bodySeen);
+	}
+
+	private List<CharacterScene> visibleCharacters;
 	private bool tryToDetectTarget()
 	{
-		var nearbyCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene && ! x.isDead);
-		if (nearbyCharacters.Count() == 0)
+		visibleCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene && ! x.isDead).ToList();
+		if (visibleCharacters.Count == 0)
 		{
 			return false;
 		}
-		var targets = nearbyCharacters.Where((x) => isTarget(characterScene, x));
+		var targets = visibleCharacters.Where((x) => isTarget(characterScene, x));
 		currentTarget = targets.FirstOrDefault();
 		return true;
 	}
+
+	public void alertIllegalAction(CharacterScene who)
+	{
+		if (visibleCharacters.Contains(who))
+		{
+			characterScene.addDisguiseCompromised(who.disguiseWearing.Value);
+		}
+	}
+
+	public bool checkCanSeeCharacter(CharacterScene characterScene)
+	{
+		return visibleCharacters.Contains(characterScene);
+	}
+
 
 	private bool isTargetVisible()
 	{

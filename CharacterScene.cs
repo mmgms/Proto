@@ -13,8 +13,14 @@ public partial class CharacterScene : Node3D
 	public delegate void DisguiseChanged();
 	public event DisguiseChanged OnDisguiseChanged;
 
+	public delegate void DisguiseCompromisedAdded(DisguiseType disguiseType);
+	public event DisguiseCompromisedAdded OnDisguiseCompromisedAdded;
+
 	public delegate void Dead();
 	public event Dead OnDead;
+
+	public delegate void Unconcious();
+	public event Unconcious OnUnconcious;
 
 	[Export]
 	public CharacterBody3D characterBody3D;
@@ -47,6 +53,8 @@ public partial class CharacterScene : Node3D
 	private Event fellEvent = new Event("Fell");
 
 	private Event deadEvent = new Event("Dead");
+	private Event knockedOutEvent = new Event("Ko");
+	private Event wokenUpEvent = new Event("WokenUp");
 
 	private Event crouchRequestEvent = new Event("Crouch");
 	private Event unCrouchRequestEvent = new Event("UnCrouch");
@@ -117,6 +125,22 @@ public partial class CharacterScene : Node3D
 	public DisguiseType? disguiseWearing {get; private set;} = null;
 	public DisguiseType? groundCharacterType;
 
+	private HashSet<DisguiseType> disguisedCompromised = [];
+
+	public bool isDisguiseCompromised(DisguiseType disguiseType)
+	{
+		return disguisedCompromised.Contains(disguiseType);
+	}
+
+	public void addDisguiseCompromised(DisguiseType disguiseType)
+	{
+		var added = disguisedCompromised.Add(disguiseType);
+		if (added)
+		{
+			OnDisguiseCompromisedAdded?.Invoke(disguiseType);
+		}
+	}
+
 	public void setDisguise(DisguiseType? disguiseType)
 	{
 		disguiseWearing = disguiseType;
@@ -177,6 +201,10 @@ public partial class CharacterScene : Node3D
 				{
 					hp.increase(-hp.value);
 				}
+				else
+				{
+					knockOut();
+				}
 			};
 			
 		}
@@ -190,6 +218,7 @@ public partial class CharacterScene : Node3D
 	}
 
 	public bool isDead;
+	public bool isUnconcious;
 	private void setupModeHsm()
 	{
 		var aliveState = new AtomicState("Alive", new StateCallbacks
@@ -209,8 +238,34 @@ public partial class CharacterScene : Node3D
 				OnDead?.Invoke();
 			}
 		});
-		modeHsm = new CompoundState("Mode", [aliveState, deadState])
-			.addTransition(aliveState.getId(), deadState.getId(), deadEvent);
+		var unconciousState = new AtomicState("Unconcious", new StateCallbacks
+		{
+			onEnterAction = () => 
+			{
+				isUnconcious = true;
+				OnUnconcious?.Invoke();
+			},
+			onExitAction = () =>
+			{
+				isUnconcious = false;
+			}
+		});
+		modeHsm = new CompoundState("Mode", [aliveState, deadState, unconciousState])
+			.addTransition(aliveState.getId(), deadState.getId(), deadEvent)
+			.addTransition(aliveState.getId(), unconciousState.getId(), knockedOutEvent)
+			.addTransition(unconciousState.getId(), aliveState.getId(), wokenUpEvent)
+			.addTransition(unconciousState.getId(), deadState.getId(), deadEvent)
+			;
+	}
+
+	public void knockOut()
+	{
+		modeHsm.handleEvent(knockedOutEvent);
+	}
+
+	public void wakeUp()
+	{
+		modeHsm.handleEvent(wokenUpEvent);
 	}
 
 	private Event attackRequestedEvent = new Event("AttackRequested");
