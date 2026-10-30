@@ -18,6 +18,8 @@ public partial class Main : Node3D
 	[Export]
 	public Label labelInteractionHint;
 	[Export]
+	public Label disguiseLabel;
+	[Export]
 	public Node3D ladderBlocksParent;
 
 	[Export]
@@ -132,6 +134,10 @@ public partial class Main : Node3D
 
 		foreach (var child in solidBlocksParent.GetChildren())
 		{
+			if(!(child is CsgBox3D))
+			{
+				continue;
+			}
 			var csg = child as CsgBox3D;
 			var material = Tile.Material.None;
 			if (csg.Material.ResourcePath.Contains("wood"))
@@ -182,10 +188,10 @@ public partial class Main : Node3D
 			}
 			if (spawner.isPlayer)
 			{
-				setupPlayer(spawner.Transform);
+				spawnPlayer(spawner.Transform);
 				continue;
 			}
-			setupAiCharacter(spawner, spawner.GetIndex());
+			spawnAiCharacter(spawner, spawner.GetIndex());
 		}
 
 
@@ -198,7 +204,7 @@ public partial class Main : Node3D
 
 	}
 
-	private void setupAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
+	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
 	{
 		var transform = characterSpawnerScene.Transform;
 		var character = spawnCharacter(id, transform, false);
@@ -207,15 +213,29 @@ public partial class Main : Node3D
 		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0);
 		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 1, 100);
 
-		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode, (x) => x == playerCharacterScene, getPath, getTargetingPosition, checkCanShoot, isTileWalkable);
+		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode, isTargetEnemy, getPath, getTargetingPosition, checkCanShoot, isTileWalkable);
 		aiControllers.Add(aiController);
 
 		aiToDebug = aiController;
 		aiCharacterToDebug = character;
 	}
 
+	private bool isTargetEnemy(CharacterScene me, CharacterScene who)
+	{
+		if (who != playerCharacterScene)
+		{
+			return false;
+		}
+		if (who.disguiseWearing != null && who.disguiseWearing.Value == me.groundCharacterType.Value)
+		{
+			return false;
+		}
 
-	private void setupPlayer(Transform3D transform)
+		return true;
+	}
+
+
+	private void spawnPlayer(Transform3D transform)
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
@@ -234,7 +254,16 @@ public partial class Main : Node3D
 
 		playerCharacterScene.hp.OnChanged += (val) => updateHpProgressBar(playerCharacterScene.hp);
 		updateHpProgressBar(playerCharacterScene.hp);
+
+		playerCharacterScene.OnDisguiseChanged += () => updatDisguiseLabel();
+		updatDisguiseLabel();
 	}
+
+	private void updatDisguiseLabel()
+	{
+		disguiseLabel.Text = playerCharacterScene.disguiseWearing.ToString();
+	}
+
 
 	private Event interactableFocusedEvent = new Event("InteractableFocused");
 	private Event interactableLostFocusEvent = new Event("InteractableLostFocus");
@@ -354,15 +383,17 @@ public partial class Main : Node3D
 			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
 			
 	}
+	
+	private float maxInteractDistance = 1.5f;
 
 	private void collectInteractable()
 	{
 		var area = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(GetWorld3D().DirectSpaceState, Definitions.Layers.staticLayer, Definitions.Layers.interactableLayer, 
-			playerCharacterScene.getHeadPosition(), playerCharacterScene.getHeadPosition() + playerCharacterScene.lastDesiredAimDirection);
+			playerCharacterScene.getHeadPosition(), playerCharacterScene.getHeadPosition() + playerCharacterScene.lastDesiredAimDirection * maxInteractDistance);
 		if (area != null)
 		{
 			lastInteractable = area as Interactable3D;
-			if (!lastInteractable.IsEnabled())
+			if (!lastInteractable.IsEnabled() || !lastInteractable.CanInteract(null))
 			{
 				lastInteractable = null;
 			}
@@ -388,6 +419,7 @@ public partial class Main : Node3D
 
 		instance.setup(
 			id,
+			isPlayer ? CharacterScene.DisguiseType.Civilian : CharacterScene.DisguiseType.Guard,
 			transform,
 			characterModelInstance,
 			isPlayer ? CharacterScene.MovementMode.Player : CharacterScene.MovementMode.Npc,
@@ -397,6 +429,29 @@ public partial class Main : Node3D
 			isFacingObstacle, getDirectionIntoLadder, 
 			(i, p, d) => spawnProjectile(instance, i, p, d),
 			(i, p, d) => performMeleeAttack(instance, i, p, d));
+
+		instance.OnDead += () =>
+		{
+			instance.interactable3D.SetEnabled(true);
+		};
+		instance.interactable3D.SetCanInteractCallback((x) =>
+		{
+			return instance.disguiseWearing != null;
+		});
+		instance.interactable3D.SetInteractionCallback((x) =>
+		{
+			if (instance.disguiseWearing == null)
+			{
+				return;
+			}
+			if (playerCharacterScene.disguiseWearing != null)
+			{
+				spawnDisguise(playerCharacterScene.Position, playerCharacterScene.disguiseWearing.Value);
+			}
+			playerCharacterScene.setDisguise(instance.disguiseWearing); 
+
+			instance.setDisguise(null);
+		});
 		
 		return instance;
 	}
@@ -535,6 +590,30 @@ public partial class Main : Node3D
 			instance.destroyed = true;
 			world.setTile(tilePos, world.getTile(tilePos) with {isMoss = false});
 		});
+	}
+
+	[Export]
+	public PackedScene disguiseScene;
+
+
+	public void spawnDisguise(Vector3 position, CharacterScene.DisguiseType disguiseType)
+	{
+		var instance = disguiseScene.Instantiate() as DisguiseScene;	
+		GetTree().CurrentScene.AddChild(instance);
+		instance.setup(position + Vector3.Up, disguiseType);
+		instance.interactable3D.SetCanInteractCallback((x) =>
+		{
+			return instance.disguiseType != playerCharacterScene.disguiseWearing;
+		});
+		instance.interactable3D.SetInteractionCallback((x) =>
+		{
+			if (playerCharacterScene.disguiseWearing != null)
+			{
+				spawnDisguise(instance.Position, playerCharacterScene.disguiseWearing.Value);
+			}
+			playerCharacterScene.setDisguise(instance.disguiseType);
+			instance.QueueFree();
+		});
 
 	}
 
@@ -568,7 +647,8 @@ public partial class Main : Node3D
 		instance.setup(position, direction * projectileSpeed, 
 			scene,
 			(pos, norm) => {
-				instance.enabled = false;
+				instance.setAsRigidBody();
+				setupProjectileInteractable(instance);
 			},
 			(hb) =>
 			{
@@ -578,30 +658,37 @@ public partial class Main : Node3D
 				}
 				instance.enabled = false;
 				//instance.destroyed = true;
-				hb.Hit(new Definitions.DamageInfo{damage = damageProjectile, isLethal=true});
+
+				hb.Hit(new Definitions.DamageInfo { damage = damageProjectile, isLethal = true });
 				if (hb.GetParent() == playerCharacterScene)
 				{
 					instance.destroyed = true;
 					return;
 				}
 
-				instance.interactable3D.SetEnabled(true);
-
-				instance.interactable3D.SetInteractionCallback((x) =>
-				{
-					instance.destroyed = true;
-					var item = allItems.First((x) => x.id == ItemId.RegularArrow);
-					var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
-					if (slot != -1)
-					{						
-						playerCharacterScene.inventory.addItem(item, slot);
-					}
-				});
+				setupProjectileInteractable(instance);
 
 			}
 		);
 		projectiles.Add(instance);
 	}
+
+	private void setupProjectileInteractable(ProjectileScene instance)
+	{
+		instance.interactable3D.SetEnabled(true);
+
+		instance.interactable3D.SetInteractionCallback((x) =>
+		{
+			instance.destroyed = true;
+			var item = allItems.First((x) => x.id == ItemId.RegularArrow);
+			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
+			if (slot != -1)
+			{
+				playerCharacterScene.inventory.addItem(item, slot);
+			}
+		});
+	}
+
 
 	public void spawnRopeArrowProjectile(Vector3 position, Vector3 direction, Node3D scene)
 	{

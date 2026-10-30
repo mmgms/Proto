@@ -23,6 +23,7 @@
 [ext_resource type="Resource" uid="uid://bu5ditojbw6i2" path="res://resources/moss_arrow.tres" id="12_ryguw"]
 [ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
+[ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
@@ -49,11 +50,12 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "disguiseLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
 labelInteractionHint = NodePath("CanvasLayer/InteractionHint")
+disguiseLabel = NodePath("CanvasLayer/Disguise")
 ladderBlocksParent = NodePath("Ladders")
 solidBlocksParent = NodePath("Solid")
 charactersParent = NodePath("Characters")
@@ -75,6 +77,7 @@ characterModelScene = ExtResource("11_cegan")
 viewModelScene = ExtResource("11_074og")
 hpProgressBar = NodePath("CanvasLayer/ProgressBar")
 mossScene = ExtResource("16_d13ii")
+disguiseScene = ExtResource("17_0odxb")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
 environment = SubResource("Environment_7mycd")
@@ -258,6 +261,13 @@ offset_right = 155.0
 grow_vertical = 0
 theme_override_fonts/font = ExtResource("5_kek77")
 theme_override_styles/fill = SubResource("StyleBoxFlat_8lruo")
+
+[node name="Disguise" type="Label" parent="CanvasLayer" unique_id=189477593]
+offset_left = 18.0
+offset_top = 584.0
+offset_right = 58.0
+offset_bottom = 607.0
+theme_override_fonts/font = ExtResource("5_kek77")
 
 [node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=424820303]
 pitch_scale = 1.2

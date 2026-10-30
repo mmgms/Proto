@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using BT;
 using Godot;
 using HSM;
 
@@ -26,7 +27,7 @@ public class AiController
 	public float speedInvestigate = 2.0f;
 	public float speedAgggro = 2.0f;
 
-	private Func<CharacterScene, bool> isTarget;
+	private Func<CharacterScene, CharacterScene, bool> isTarget;
 	private Func<Vector3, Vector3, float, Vector3?> getTargetingPosition;
 	private Func<Vector3, Vector3, IEnumerable<Vector3>> getPath;
 
@@ -63,7 +64,9 @@ public class AiController
 	public Transform3D patrolTransform;
 
 	public AiController(CharacterScene characterScene, AggroMode mode, IdleMode idleMode, 
-		Func<CharacterScene, bool> isTarget, Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, Func<Vector3, Vector3, float, Vector3?> getTargetingPosition,
+		Func<CharacterScene, CharacterScene, bool> isTarget, 
+		Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, 
+		Func<Vector3, Vector3, float, Vector3?> getTargetingPosition,
 		Func<Vector3, Vector3, bool> checkCanShoot,
 		Func<Vector3I, bool> isTileWalkable)
 	{
@@ -250,8 +253,23 @@ public class AiController
 		wasFollowingWall = true;
 	}
 
+	public float timeToWaitOnInvestigate = 2f;
+	public INode btInvestigate;
+
 	private void setupInvestigateState()
 	{
+		btInvestigate = BT.NonReactive.Sequence([
+			new BT.Task((delta) => {
+				var completed = followPath();
+				if (completed)
+				{
+					return BT.Status.Success;
+				}
+				return BT.Status.Running;
+			}, "FollowPath"),
+			BT.Wait.Constant(timeToWaitOnInvestigate)
+		]);
+
 		investigateState = new AtomicState("Investigate", new StateCallbacks
 		{
 			onEnterAction = () =>
@@ -262,9 +280,10 @@ public class AiController
 			onProcessAction = (delta) =>
 			{
 				faceVelocity();
-				var completed = followPath();
-				if (completed)
+				var res = btInvestigate.tick(delta);
+				if (res == Status.Success)
 				{
+					btInvestigate.abort();
 					modeHsm.handleEvent(investigationOver);
 				}
 			}
@@ -431,7 +450,7 @@ public class AiController
 		{
 			return false;
 		}
-		var targets = nearbyCharacters.Where((x) => isTarget(x));
+		var targets = nearbyCharacters.Where((x) => isTarget(characterScene, x));
 		currentTarget = targets.FirstOrDefault();
 		return true;
 	}

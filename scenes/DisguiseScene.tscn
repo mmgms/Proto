@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://u38d3sh3h1as"]
+
+[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="1_cir76"]
+[ext_resource type="Script" uid="uid://frp27vdwd73x" path="res://scenes/DisguiseScene.cs" id="1_ebjt0"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.5, 0.1, 0.7)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g6k2k"]
+size = Vector3(0.5, 0.1, 0.7)
+
+[sub_resource type="SphereShape3D" id="SphereShape3D_ebjt0"]
+radius = 0.47488725
+
+[node name="DisguiseScene" type="Node3D" unique_id=1124388674 node_paths=PackedStringArray("rigidBody3D", "interactable3D")]
+script = ExtResource("1_ebjt0")
+rigidBody3D = NodePath("RigidBody3D")
+interactable3D = NodePath("Interactable")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=555729558]
+mesh = SubResource("BoxMesh_8lruo")
+
+[node name="RigidBody3D" type="RigidBody3D" parent="." unique_id=456109965]
+top_level = true
+collision_layer = 16
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RigidBody3D" unique_id=115750321]
+shape = SubResource("BoxShape3D_g6k2k")
+
+[node name="Interactable" type="Area3D" parent="." unique_id=848647829]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("1_cir76")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interactable" unique_id=236143088]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.019744992, 0)
+shape = SubResource("SphereShape3D_ebjt0")
+debug_color = Color(0.37671715, 0.61439395, 0, 0.41960785)

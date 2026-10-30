@@ -6,6 +6,9 @@ public partial class ProjectileScene : Node3D
 {
 	[Export]
 	public CharacterBody3D characterBody3D;
+	[Export]
+	public RigidBody3D rigidBody3D;
+
 
 	[Export]
 	public Interactable3D interactable3D;
@@ -19,6 +22,9 @@ public partial class ProjectileScene : Node3D
 		this.GlobalPosition = position;
 		LookAt(position + velocity);
 		characterBody3D.TopLevel = true;
+		rigidBody3D.TopLevel = true;
+		rigidBody3D.Freeze = true;
+
 		characterBody3D.GlobalPosition = position;
 		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.1f, true, velocity, 10);
 
@@ -50,10 +56,24 @@ public partial class ProjectileScene : Node3D
 		return this.Position + this.GlobalBasis.Z * 0.5f; 
 	}
 
+	public bool isRigidBody;
+	public void setAsRigidBody()
+	{
+		rigidBody3D.GlobalTransform = this.GlobalTransform;
+		rigidBody3D.Freeze = false;
+		//rigidBody3D.LinearVelocity = characterBody3D.Velocity;
+		isRigidBody = true;
+	}
+
 	public void process(float delta)
 	{
 		if (!enabled)
 		{
+			return;
+		}
+		if (isRigidBody)
+		{
+			this.GlobalTransform = rigidBody3D.GlobalTransform;	
 			return;
 		}
 		projectileComponent3D.Move(delta);

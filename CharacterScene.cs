@@ -10,12 +10,21 @@ public partial class CharacterScene : Node3D
 	public delegate void InventorySlotChanged();
 	public event InventorySlotChanged OnInventorySlotChaged;
 
+	public delegate void DisguiseChanged();
+	public event DisguiseChanged OnDisguiseChanged;
+
+	public delegate void Dead();
+	public event Dead OnDead;
+
 	[Export]
 	public CharacterBody3D characterBody3D;
 	[Export]
 	public HitBox3D hitBoxHead;
 	[Export]
 	public HitBox3D hitBoxBody;
+
+	[Export]
+	public Interactable3D interactable3D;
 
 	public CompoundState movementHsm;
 
@@ -104,13 +113,26 @@ public partial class CharacterScene : Node3D
 
 	public CharacterModel characterModel;
 
-	public void setup(int id, Transform3D transform3D, CharacterModel scene, MovementMode movementMode, bool enableHeadHitbox, 
+	public enum DisguiseType {Civilian, Guard}
+	public DisguiseType? disguiseWearing {get; private set;} = null;
+	public DisguiseType? groundCharacterType;
+
+	public void setDisguise(DisguiseType? disguiseType)
+	{
+		disguiseWearing = disguiseType;
+		OnDisguiseChanged?.Invoke();
+	}
+
+	public void setup(int id, DisguiseType disguise, Transform3D transform3D, CharacterModel scene, MovementMode movementMode, bool enableHeadHitbox, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
 		Action<Item, Vector3, Vector3> spawnProjectileAction,
 		Action<Item, Vector3, Vector3> meleeAttack
 		)
 	{
 		this.id = id;
+		interactable3D.SetEnabled(false);
+		this.disguiseWearing = disguise;
+		this.groundCharacterType = disguise;
 		if (scene != null)
 		{	
 			AddChild(scene);
@@ -184,6 +206,7 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isDead = true;
+				OnDead?.Invoke();
 			}
 		});
 		modeHsm = new CompoundState("Mode", [aliveState, deadState])

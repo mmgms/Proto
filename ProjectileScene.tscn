@@ -6,12 +6,16 @@
 [sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
 size = Vector3(0.1, 0.1, 1)
 
+[sub_resource type="BoxShape3D" id="BoxShape3D_rljaq"]
+size = Vector3(0.1, 0.1, 1)
+
 [sub_resource type="BoxShape3D" id="BoxShape3D_pwb47"]
 size = Vector3(0.1, 0.1, 1)
 
-[node name="ProjectileScene" type="Node3D" unique_id=226244780 node_paths=PackedStringArray("characterBody3D", "interactable3D")]
+[node name="ProjectileScene" type="Node3D" unique_id=226244780 node_paths=PackedStringArray("characterBody3D", "rigidBody3D", "interactable3D")]
 script = ExtResource("1_pwb47")
 characterBody3D = NodePath("CharacterBody3D")
+rigidBody3D = NodePath("RigidBody")
 interactable3D = NodePath("Interactable")
 
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=172561016]
@@ -20,6 +24,13 @@ collision_layer = 0
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=431200316]
 shape = SubResource("BoxShape3D_8lruo")
 disabled = true
+
+[node name="RigidBody" type="RigidBody3D" parent="." unique_id=964737463]
+collision_layer = 16
+continuous_cd = true
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="RigidBody" unique_id=1132739921]
+shape = SubResource("BoxShape3D_rljaq")
 
 [node name="Interactable" type="Area3D" parent="." unique_id=409094140]
 collision_layer = 8

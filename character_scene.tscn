@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" uid="uid://dfmmam8g6t0fe" path="res://CharacterScene.cs" id="1_ejn3r"]
 [ext_resource type="Script" uid="uid://b6ys2y1usj60c" path="res://GodotModulesDotNet/dotnetclasses/hitboxes/HitBox3D.cs" id="2_ss6tk"]
+[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="3_ewn66"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
 size = Vector3(0.1, 0.1, 1)
@@ -12,13 +13,17 @@ size = Vector3(0.1, 0.1, 1)
 size = Vector3(0.5, 1.5985107, 0.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ss6tk"]
-size = Vector3(0.2915039, 0.303833, 0.25830078)
+size = Vector3(0.3, 0.3, 0.3)
 
-[node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D", "hitBoxHead", "hitBoxBody")]
+[sub_resource type="SphereShape3D" id="SphereShape3D_8lruo"]
+radius = 0.55868983
+
+[node name="CharacterScene" type="Node3D" unique_id=486577285 node_paths=PackedStringArray("characterBody3D", "hitBoxHead", "hitBoxBody", "interactable3D")]
 script = ExtResource("1_ejn3r")
 characterBody3D = NodePath("CharacterBody3D")
 hitBoxHead = NodePath("HitboxHead")
 hitBoxBody = NodePath("HitboxBody")
+interactable3D = NodePath("Interactable")
 
 [node name="Head" type="Node3D" parent="." unique_id=917023029]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
@@ -54,6 +59,17 @@ monitoring = false
 script = ExtResource("2_ss6tk")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="HitboxHead" unique_id=729981894]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.013427734, 1.8263857, -0.0036621094)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.826, 0)
 shape = SubResource("BoxShape3D_ss6tk")
 debug_color = Color(0.98923653, 0, 0.29820228, 0.41960785)
+
+[node name="Interactable" type="Area3D" parent="." unique_id=1787374569]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_ewn66")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Interactable" unique_id=214223544]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1867963, 0)
+shape = SubResource("SphereShape3D_8lruo")
+debug_color = Color(0.37671715, 0.61439395, 0, 0.41960785)
