@@ -187,6 +187,7 @@ public class AiController
 			.addTransition(investigateState.getId(), idleState.getId(), investigationOver)
 			.addTransition(investigateState.getId(), aggroState.getId(), targetSpotted)
 			.addTransition(idleState.getId(), checkUpOnBodyState.getId(), bodySeen)
+			.addTransition(investigateState.getId(), checkUpOnBodyState.getId(), bodySeen)
 			.addTransition(checkUpOnBodyState.getId(), idleState.getId(), bodyWokenUp)
 			;
 

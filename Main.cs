@@ -900,10 +900,16 @@ public partial class Main : Node3D
 		return affectedCharacters.Distinct();
 	}
 
+	private AiController getAiController(int characterid)
+	{
+		return aiControllers[characterid-1];
+	}
+
 	public void alertNoise(Vector3 pos, float range)
 	{
 		var posIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
-		var affectedCharacters = collectCharactersInRange(pos, range).Where((x) => x != playerCharacterScene);
+		var affectedCharacters = collectCharactersInRange(pos, range)
+			.Where((x) => x != playerCharacterScene && !x.isDead && !x.isUnconcious);
 		
 		CharacterScene characterToAlert = null;
 		var minPathLen = int.MaxValue;
@@ -924,7 +930,7 @@ public partial class Main : Node3D
 		{
 			return;
 		}
-		aiControllers[characterToAlert.id-1].alertNoise(pos);
+		getAiController(characterToAlert.id).alertNoise(pos);
 
 	}
 
@@ -1149,8 +1155,15 @@ public partial class Main : Node3D
 					playStream(woodFootstep);
 					break;
 				case Tile.Material.Metal:
-					alertNoise(playerCharacterScene.Position, noiseFootStepRange);
 					playStream(metalFootStep);
+					foreach (var ai in aiControllers)
+					{
+						if (ai.checkCanSeeCharacter(playerCharacterScene))
+						{
+							return;
+						}
+					}
+					alertNoise(playerCharacterScene.Position, noiseFootStepRange);
 					break;
 				
 				default:
