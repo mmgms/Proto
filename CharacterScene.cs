@@ -641,7 +641,7 @@ public partial class CharacterScene : Node3D
 	public void process(float delta)
 	{
 		modeHsm.onProcess(delta);
-		DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
+		//DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
 	}
 
 	public void requestAttack()

@@ -1,0 +1,38 @@
+[gd_scene format=3 uid="uid://cvnvixdjaf1gg"]
+
+[ext_resource type="Script" uid="uid://ceylnxmbhoi1x" path="res://scenes/AggroWaypointUiScene.cs" id="1_fkl05"]
+[ext_resource type="Shader" uid="uid://2dulolyf0moe" path="res://materials/mat_aggro_waypoint.tres" id="2_en6hr"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_3qhtw"]
+shader = ExtResource("2_en6hr")
+shader_parameter/Color = Color(0.7764706, 0.5647059, 0, 1)
+shader_parameter/Percentage = 1.0
+
+[sub_resource type="PlaceholderTexture2D" id="PlaceholderTexture2D_flgsj"]
+
+[node name="AggroWaypointUiScene" type="Control" unique_id=661681926 node_paths=PackedStringArray("progressBar", "icon")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_fkl05")
+progressBar = NodePath("ProgressBar")
+icon = NodePath("Icon")
+
+[node name="ProgressBar" type="ProgressBar" parent="." unique_id=1045835129]
+visible = false
+layout_mode = 0
+offset_right = 66.0
+offset_bottom = 27.0
+
+[node name="Icon" type="TextureRect" parent="." unique_id=457927073]
+material = SubResource("ShaderMaterial_3qhtw")
+layout_mode = 0
+offset_left = -17.0
+offset_top = -34.0
+offset_right = 16.515625
+offset_bottom = -1.0
+pivot_offset = Vector2(17, 34)
+texture = SubResource("PlaceholderTexture2D_flgsj")

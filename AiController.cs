@@ -10,6 +10,11 @@ public class AiController
 {
 	public delegate void BodyWokenUp();
 	public BodyWokenUp OnBodyWokenUp; 
+
+	public delegate void PercVisibleTargetChanged(int targetId, float perc);
+	public PercVisibleTargetChanged OnPercVisibleTargetChanged; 
+
+
 	public CharacterScene characterScene;
 
 	public CompoundState modeHsm;
@@ -83,7 +88,8 @@ public class AiController
 		this.checkCanShoot = checkCanShoot;
 		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPosition());
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRange, visionConeDeg / 2).SetDirectionCallback(() => characterScene.getHeading()));
-		aiVision.AddShape(new AiVision3D.AiVision3DShapeSphere(maxVisRangeClose));
+		//aiVision.AddShape(new AiVision3D.AiVision3DShapeSphere(maxVisRangeClose));
+		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRangeClose, 90).SetDirectionCallback(() => characterScene.getHeading()));
 		aiVision.SetAreaGetEndRaycastPosition((hb) => (hb.GetParent() as CharacterScene).getDetectPosition());
 
 
@@ -113,7 +119,7 @@ public class AiController
 			onProcessAction = (delta) =>
 			{
 				//characterScene.setGlobalMovementDirection(Vector3.Zero);
-				tryToDetectTarget();
+				tryToDetectTarget(delta);
 				if (currentTarget != null)
 				{
 					modeHsm.handleEvent(targetSpotted);
@@ -314,7 +320,7 @@ public class AiController
 			},
 			onProcessAction = (delta) =>
 			{
-				tryToDetectTarget();
+				tryToDetectTarget(delta);
 				if (currentTarget != null)
 				{
 					modeHsm.handleEvent(targetSpotted);
@@ -490,16 +496,55 @@ public class AiController
 	}
 
 	private List<CharacterScene> visibleCharacters;
-	private bool tryToDetectTarget()
+
+	private Dictionary<int, float> charactersVisibleTime = [];
+
+	private float maxPercToSetTarget = 1;
+	private float maxPercIncreaseSpeed = 1.0f;
+	private bool tryToDetectTarget(float delta)
 	{
 		visibleCharacters = aiVision.CollectVisibleTargets().Select((x) => (x as HitBox3D).GetParent() as CharacterScene).Where((x) => x != characterScene && ! x.isDead).ToList();
 		if (visibleCharacters.Count == 0)
 		{
+			foreach (var (id, val) in charactersVisibleTime)
+			{
+				resetTimeVisible(id);
+			}
 			return false;
 		}
 		var targets = visibleCharacters.Where((x) => isTarget(characterScene, x));
-		currentTarget = targets.FirstOrDefault();
-		return true;
+
+		foreach (var target in targets)
+		{
+			var distanceToTarget = target.GlobalPosition.DistanceTo(characterScene.GlobalPosition);
+			var percIncreaseSpeed = (1 - distanceToTarget/maxVisRange) * maxPercIncreaseSpeed;
+			addTimeVisible(target.id, delta * percIncreaseSpeed);
+			if (charactersVisibleTime[target.id] > maxPercToSetTarget)
+			{
+				currentTarget = target;
+				resetTimeVisible(target.id);
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	private void addTimeVisible(int characterid, float delta)
+	{
+		if (!charactersVisibleTime.TryGetValue(characterid, out var val))
+		{
+			charactersVisibleTime[characterid] = delta;
+			return;	
+		}
+		charactersVisibleTime[characterid] += delta;
+		OnPercVisibleTargetChanged?.Invoke(characterid, charactersVisibleTime[characterid]/maxPercToSetTarget);
+	}
+
+	private void resetTimeVisible(int characterid)
+	{
+		charactersVisibleTime[characterid] = 0;
+		OnPercVisibleTargetChanged?.Invoke(characterid, 0);
 	}
 
 	public void alertIllegalAction(CharacterScene who)
@@ -507,6 +552,7 @@ public class AiController
 		if (visibleCharacters.Contains(who))
 		{
 			characterScene.addDisguiseCompromised(who.disguiseWearing.Value);
+			currentTarget = who;
 		}
 	}
 

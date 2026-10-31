@@ -26,6 +26,8 @@
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
 [ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
+[ext_resource type="PackedScene" uid="uid://cvnvixdjaf1gg" path="res://scenes/AggroWaypointUiScene.tscn" id="18_a6jrf"]
+[ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -51,7 +53,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "disguiseLabel", "disguiseStatusLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "audioStreamPlayer", "inventoryUi", "hpProgressBar")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "disguiseLabel", "disguiseStatusLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "hpProgressBar")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -67,7 +69,8 @@ spawnPositionParent = NodePath("StartingPositions")
 ropeParent = NodePath("Ropes")
 projectileScene = ExtResource("2_7mycd")
 ropeScene = ExtResource("3_5vw27")
-audioStreamPlayer = NodePath("AudioStreamPlayer")
+footStepsAudioPlayer = NodePath("FootSteps")
+aggroAudioPlayer = NodePath("Aggro")
 grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
@@ -79,6 +82,7 @@ characterModelScene = ExtResource("11_cegan")
 viewModelScene = ExtResource("11_074og")
 hpProgressBar = NodePath("CanvasLayer/ProgressBar")
 mossScene = ExtResource("16_d13ii")
+aggroWaypointUiScene = ExtResource("18_a6jrf")
 disguiseScene = ExtResource("17_0odxb")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
@@ -194,6 +198,12 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.5,
 use_collision = true
 material = ExtResource("4_1bvp3")
 
+[node name="CSGBox3D11" type="CSGBox3D" parent="Solid" unique_id=818029163]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.5, 0.5, 3.5)
+use_collision = true
+size = Vector3(1, 1, 3)
+material = ExtResource("4_1bvp3")
+
 [node name="CSGBox3D6" type="CSGBox3D" parent="Solid" unique_id=1463760966]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.5, 3.5, 2.5)
 use_collision = true
@@ -282,5 +292,7 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.62, 0, 0, 1)
 theme_override_fonts/font = ExtResource("5_kek77")
 
-[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=424820303]
-pitch_scale = 1.2
+[node name="FootSteps" type="AudioStreamPlayer" parent="." unique_id=424820303]
+
+[node name="Aggro" type="AudioStreamPlayer" parent="." unique_id=532154254]
+stream = ExtResource("28_xuqvo")

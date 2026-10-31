@@ -46,7 +46,9 @@ public partial class Main : Node3D
 	[Export]
 	public PackedScene ropeScene;
 	[Export]
-	public AudioStreamPlayer audioStreamPlayer;
+	public AudioStreamPlayer footStepsAudioPlayer;
+	[Export]
+	public AudioStreamPlayer aggroAudioPlayer;
 
 	[Export]
 	public AudioStream grassFootstep;
@@ -73,6 +75,8 @@ public partial class Main : Node3D
 	public ProgressBar hpProgressBar;
 	[Export]
 	public PackedScene mossScene;
+	[Export]
+	public PackedScene aggroWaypointUiScene;
 
 	public CharacterScene playerCharacterScene;
 
@@ -104,6 +108,10 @@ public partial class Main : Node3D
 	private CompoundState interactionHsm;
 
 	private CompoundState gameHsm;
+
+	private AggroWaypointsManager aggroWaypointsManager;
+
+	private float detectWaypointMaxRange = 10;
 
 	public override void _Ready()
 	{
@@ -181,6 +189,11 @@ public partial class Main : Node3D
 			}
 		}
 
+		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene,  aggroWaypointUiScene, 
+			(id) => characters[id].GlobalPosition + Vector3.Up * 2.2f,
+			() => playerCharacterScene.GlobalPosition,
+			detectWaypointMaxRange);
+		var currentIdx = 0;
 		foreach (var child in charactersSpawnerParent.GetChildren())
 		{
 			var spawner = child as CharacterSpawnerScene;
@@ -191,9 +204,11 @@ public partial class Main : Node3D
 			if (spawner.isPlayer)
 			{
 				spawnPlayer(spawner.Transform);
+				currentIdx += 1;
 				continue;
 			}
-			spawnAiCharacter(spawner, spawner.GetIndex());
+			spawnAiCharacter(spawner, currentIdx);
+			currentIdx += 1;
 		}
 
 
@@ -202,6 +217,7 @@ public partial class Main : Node3D
 		setupInteractionHsm();
 
 		setupGameHsm();
+
 	}
 
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
@@ -226,6 +242,17 @@ public partial class Main : Node3D
 				bodySituationsInfo.Remove(info);
 			}
 		};
+		aggroWaypointsManager.addWaypointPerCharacterId(id);
+
+		aiController.OnPercVisibleTargetChanged += (x, perc) =>
+		{
+			if (x == playerCharacterScene.id)
+			{
+				
+				aggroWaypointsManager.setWaypointPercentage(id, perc);
+			}
+		};
+		character.addDisguiseCompromised(CharacterScene.DisguiseType.Civilian);
 	}
 
 	private bool isTargetEnemy(CharacterScene me, CharacterScene who)
@@ -371,6 +398,7 @@ public partial class Main : Node3D
 			{
 				processPlayerInput(delta);
 				playFootsteps(delta);
+				aggroWaypointsManager.process();
 				if (playerCharacterScene.isDead)
 				{
 					gameHsm.handleEvent(gameOverEvent);
@@ -1175,8 +1203,8 @@ public partial class Main : Node3D
 
 	private void playStream(AudioStream stream)
 	{
-		audioStreamPlayer.Stream = stream;
-		audioStreamPlayer.Play();
+		footStepsAudioPlayer.Stream = stream;
+		footStepsAudioPlayer.Play();
 	}
 
 	public float seeThroughRange = 7; 
