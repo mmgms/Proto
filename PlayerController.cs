@@ -75,11 +75,13 @@ public class PlayerController
 
 		if (e.IsActionPressed("throw"))
 		{
+			characterScene.requestAim();
 			characterScene.requestChargeThrow();
 		}
 
 		if (e.IsActionReleased("throw"))
 		{
+			characterScene.requestUnAim();
 			characterScene.requestUnChargeThrow();
 		}
 

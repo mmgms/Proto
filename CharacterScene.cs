@@ -21,6 +21,11 @@ public partial class CharacterScene : Node3D
 	public delegate void UnchargeThrow();
 	public event UnchargeThrow OnUnChargeThrow;
 
+	public delegate void Aim(Item item);
+	public event Aim OnAim;
+	public delegate void UnAim();
+	public event UnAim OnUnAim;
+
 	public delegate void Dead();
 	public event Dead OnDead;
 
@@ -290,6 +295,9 @@ public partial class CharacterScene : Node3D
 	private Event throwReleasedEnterEvent = new Event("ThrowReleasedEnter");
 	private Event throwCompleted = new Event("ThrowCompleted");
 
+	private Event aimRrequest = new Event("AimRequest");
+	private Event unAimRrequest = new Event("UnAimrequest");
+
 	private float meleeAttackDuration = 1.0f;
 	private float shootDuration = 0.1f;
 	private float reloadDuration = 1.0f;
@@ -343,6 +351,7 @@ public partial class CharacterScene : Node3D
 				
 			}
 		});
+
 		var throwReleased = new AtomicState("ThrowReleased", new StateCallbacks
 		{
 			onEnterAction = () => 
@@ -352,10 +361,25 @@ public partial class CharacterScene : Node3D
 				combatHsm.handleEvent(throwReleasedEnterEvent);
 			}
 		});
+
+
 		var throwing = new CompoundState("Throwing", [throwCharging, throwReleased])
 			.addTransition(throwCharging.getId(), throwReleased.getId(), throwReleaseRequestEvent);
 
-		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootingProjectile, reloadProjectile, throwing])
+		var aiming = new AtomicState("Aiming", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				OnAim?.Invoke(getCurrentlyUsedItem());
+			},
+
+			onExitAction = () =>
+			{
+				OnUnAim?.Invoke();
+			}
+		});
+
+		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootingProjectile, reloadProjectile, throwing, aiming])
 			.addTransition(idle.getId(), shootingProjectile.getId(), attackRequestedEvent, true, () =>
 			{
 				var item = inventory.getItem(currentSelectedSlot);
@@ -378,11 +402,17 @@ public partial class CharacterScene : Node3D
 			})
 			.addTransition(throwing.getId(), idle.getId(), throwReleasedEnterEvent, true, null, throwDuration)
 			.addTransition(throwing.getId(), idle.getId(), throwUnChargeRequestEvent)
+			.addTransition(idle.getId(), aiming.getId(), aimRrequest, true, () =>
+			{
+				var item = getCurrentlyUsedItem();
+				return item != null && item.canAim;
+			})
+			.addTransition(aiming.getId(), idle.getId(), unAimRrequest)
 			;
 
 	}
 
-	private Item? getCurrentlyUsedItem()
+	private Item getCurrentlyUsedItem()
 	{
 		if (!inventory.isSlotUsed(currentSelectedSlot))
 		{
@@ -825,6 +855,16 @@ public partial class CharacterScene : Node3D
 	public void requestUnChargeThrow()
 	{
 		combatHsm.handleEvent(throwUnChargeRequestEvent);
+	}
+
+	public void requestAim()
+	{
+		combatHsm.handleEvent(aimRrequest);
+	}
+
+	public void requestUnAim()
+	{
+		combatHsm.handleEvent(unAimRrequest);
 	}
 
 	public void reuestReleaseThrow()

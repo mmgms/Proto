@@ -120,6 +120,8 @@ public partial class Main : Node3D
 
 	private float detectWaypointMaxRange = 10;
 
+	private float regularCameraFov = 75;
+
 	public override void _Ready()
 	{
 		Engine.MaxFps = 60;
@@ -243,6 +245,8 @@ public partial class Main : Node3D
 			(id) => characters[id].getHeadPosition()
 			);
 
+		getCamera().Fov = regularCameraFov;
+
 	}
 
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
@@ -306,7 +310,7 @@ public partial class Main : Node3D
 
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 2, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Gun), 2);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.NoiseArrow), 3, 30);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 4, 30);
 
@@ -534,6 +538,8 @@ public partial class Main : Node3D
 
 	}
 
+	private float zoomedInCameraFov = 60;
+
 	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer)
 	{
 		var instance = characterScene.Instantiate() as CharacterScene;
@@ -614,6 +620,16 @@ public partial class Main : Node3D
 		instance.OnUnChargeThrow += () =>
 		{
 			throwActionPreview.setEnabled(false);
+		};
+
+		instance.OnAim += (item) =>
+		{
+			getCamera().Fov = zoomedInCameraFov;
+		};
+
+		instance.OnUnAim += () =>
+		{
+			getCamera().Fov = regularCameraFov;
 		};
 		
 		return instance;

@@ -10,10 +10,10 @@ public partial class InventorySlotUi : PanelContainer
 	[Export]
 	public Control controlSelected;
 	
-	public void setup(string name, int stackedAmount, bool selected)
+	public void setup(string name, int stackedAmount, bool selected, bool canBeStacked)
 	{
 		nameLabel.Text = name;
-		stackedAmountLabel.Visible = stackedAmount > 0;
+		stackedAmountLabel.Visible = stackedAmount > 0 && canBeStacked;
 		controlSelected.Visible = selected;
 		stackedAmountLabel.Text = $"{stackedAmount}";
 	}

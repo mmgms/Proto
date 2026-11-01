@@ -1,6 +1,6 @@
 using Godot;
 
-public enum ItemId {None, RegularArrow, RopeArrow, Knife, NoiseArrow, MossArrow, Brick } 
+public enum ItemId {None, RegularArrow, RopeArrow, Knife, NoiseArrow, MossArrow, Brick, Gun } 
 public enum ItemType {None, Projectile, Melee}
 
 public class ItemSlot
@@ -21,6 +21,8 @@ public partial class Item: Resource
 	public bool canBeStacked;
 	[Export]
 	public bool canBeThrown;
+	[Export]
+	public bool canAim;
 	[Export]
 	public PackedScene packedScene;
 }
