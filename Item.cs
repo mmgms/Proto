@@ -20,5 +20,7 @@ public partial class Item: Resource
 	[Export]
 	public bool canBeStacked;
 	[Export]
+	public bool canBeThrown;
+	[Export]
 	public PackedScene packedScene;
 }

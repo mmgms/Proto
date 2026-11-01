@@ -16,6 +16,11 @@ public partial class CharacterScene : Node3D
 	public delegate void DisguiseCompromisedAdded(DisguiseType disguiseType);
 	public event DisguiseCompromisedAdded OnDisguiseCompromisedAdded;
 
+	public delegate void ChargingThrow();
+	public event ChargingThrow OnChargingThrow;
+	public delegate void UnchargeThrow();
+	public event UnchargeThrow OnUnChargeThrow;
+
 	public delegate void Dead();
 	public event Dead OnDead;
 
@@ -95,7 +100,9 @@ public partial class CharacterScene : Node3D
 
 	private Vector3 lastIntoLadderDirection;
 	private Action<Item, Vector3, Vector3> spawnProjectileAction;
+	private Action<Item, Vector3, Vector3, CharacterScene> throwAction;
 	private Action<Item, Vector3, Vector3> meleeAttack;
+	Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon;
 
 	private Vector3 lastRopeTopPosition;
 	private Vector3 lastRopeBottomPosition;
@@ -150,13 +157,16 @@ public partial class CharacterScene : Node3D
 	public void setup(int id, DisguiseType disguise, Transform3D transform3D, CharacterModel scene, MovementMode movementMode, bool enableHeadHitbox, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
 		Action<Item, Vector3, Vector3> spawnProjectileAction,
-		Action<Item, Vector3, Vector3> meleeAttack
+		Action<Item, Vector3, Vector3, CharacterScene> throwAction,
+		Action<Item, Vector3, Vector3> meleeAttack,
+		Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon
 		)
 	{
 		this.id = id;
 		interactable3D.SetEnabled(false);
 		this.disguiseWearing = disguise;
 		this.groundCharacterType = disguise;
+		this.getCharacterThrowLockon = getCharacterThrowLockon;
 		if (scene != null)
 		{	
 			AddChild(scene);
@@ -167,6 +177,7 @@ public partial class CharacterScene : Node3D
 		
 		setupHp(enableHeadHitbox);
 		this.spawnProjectileAction = spawnProjectileAction;
+		this.throwAction = throwAction;
 		this.meleeAttack = meleeAttack;
 		this.getClimbInfo = getClimbInfo;
 		characterBody3D.TopLevel = true;
@@ -272,9 +283,22 @@ public partial class CharacterScene : Node3D
 	private Event shootingEnterEvent = new Event("ShootingEnter");
 	private Event meleeAttackEnterEvent = new Event("MeleeEnter");
 	private Event reloadEnterEvent = new Event("ReloadEnter");
+
+	private Event throwChargeRequestEvent = new Event("ThrowCharge");
+	private Event throwUnChargeRequestEvent = new Event("ThrowUncharge");
+	private Event throwReleaseRequestEvent = new Event("ThrowReleased");
+	private Event throwReleasedEnterEvent = new Event("ThrowReleasedEnter");
+	private Event throwCompleted = new Event("ThrowCompleted");
+
 	private float meleeAttackDuration = 1.0f;
 	private float shootDuration = 0.1f;
 	private float reloadDuration = 1.0f;
+
+	private float throwDuration = 1.0f;
+
+	private float throwMaxRange = 5;
+
+	public CharacterScene characterLockedOn;
 
 	private void setupCombatHsm()
 	{
@@ -287,7 +311,7 @@ public partial class CharacterScene : Node3D
 				performMeleeAttack();
 			}
 		});
-		var shootProjectile = new AtomicState("Shooting", new StateCallbacks
+		var shootingProjectile = new AtomicState("Shooting", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
@@ -303,8 +327,36 @@ public partial class CharacterScene : Node3D
 			}
 		});
 
-		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootProjectile, reloadProjectile])
-			.addTransition(idle.getId(), shootProjectile.getId(), attackRequestedEvent, true, () =>
+		var throwCharging = new AtomicState("ThrowCharging", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				OnChargingThrow?.Invoke();
+			},
+			onProcessAction = (delta) =>
+			{
+				characterLockedOn = getCharacterThrowLockon(getHeadPosition(), lastDesiredAimDirection, throwMaxRange);	
+			},
+			onExitAction = () =>
+			{
+				OnUnChargeThrow?.Invoke();
+				
+			}
+		});
+		var throwReleased = new AtomicState("ThrowReleased", new StateCallbacks
+		{
+			onEnterAction = () => 
+			{
+				throwAction(getCurrentlyUsedItem(), getThrowPosition(), getThrowDirection(), characterLockedOn);
+				inventory.removeItem(currentSelectedSlot);
+				combatHsm.handleEvent(throwReleasedEnterEvent);
+			}
+		});
+		var throwing = new CompoundState("Throwing", [throwCharging, throwReleased])
+			.addTransition(throwCharging.getId(), throwReleased.getId(), throwReleaseRequestEvent);
+
+		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootingProjectile, reloadProjectile, throwing])
+			.addTransition(idle.getId(), shootingProjectile.getId(), attackRequestedEvent, true, () =>
 			{
 				var item = inventory.getItem(currentSelectedSlot);
 				var stackedAmount = inventory.getStackAmountPerSlot(currentSelectedSlot);
@@ -314,13 +366,29 @@ public partial class CharacterScene : Node3D
 				}
 				return stackedAmount > 0;
 			})
-			.addTransition(shootProjectile.getId(), reloadProjectile.getId(), shootingEnterEvent, true, null, shootDuration)
+			.addTransition(shootingProjectile.getId(), reloadProjectile.getId(), shootingEnterEvent, true, null, shootDuration)
 			.addTransition(reloadProjectile.getId(), idle.getId(), reloadEnterEvent, true, null, reloadDuration)
 
 			.addTransition(idle.getId(), attackMelee.getId(), attackRequestedEvent, true, () => inventory.getItem(currentSelectedSlot).type == ItemType.Melee)
 			.addTransition(attackMelee.getId(), idle.getId(), meleeAttackEnterEvent, true, null, meleeAttackDuration)
+			.addTransition(idle.getId(), throwing.getId(), throwChargeRequestEvent, true, () =>
+			{
+				var item = getCurrentlyUsedItem();
+				return item != null && item.canBeThrown;
+			})
+			.addTransition(throwing.getId(), idle.getId(), throwReleasedEnterEvent, true, null, throwDuration)
+			.addTransition(throwing.getId(), idle.getId(), throwUnChargeRequestEvent)
 			;
 
+	}
+
+	private Item? getCurrentlyUsedItem()
+	{
+		if (!inventory.isSlotUsed(currentSelectedSlot))
+		{
+			return null;
+		}
+		return inventory.getItem(currentSelectedSlot);
 	}
 
 	
@@ -708,6 +776,16 @@ public partial class CharacterScene : Node3D
 		return this.GlobalPosition + Vector3.Up * headHeight;
 	}
 
+	public Vector3 getThrowPosition()
+	{
+		return getHeadPosition() + this.GlobalBasis.X * 0.2f;
+	}
+
+	public Vector3 getThrowDirection()
+	{
+		return lastDesiredAimDirection.Rotated(this.GlobalBasis.X.Normalized(), Mathf.DegToRad(45));
+	}
+
 	public Vector3 getDetectPosition()
 	{
 		return this.GlobalPosition + Vector3.Up * centerOfBodyHeight;
@@ -738,6 +816,22 @@ public partial class CharacterScene : Node3D
 	{
 		movementHsm.handleEvent(crouchToggleRequestEvent);
 	}
+
+	public void requestChargeThrow()
+	{
+		combatHsm.handleEvent(throwChargeRequestEvent);
+	}
+
+	public void requestUnChargeThrow()
+	{
+		combatHsm.handleEvent(throwUnChargeRequestEvent);
+	}
+
+	public void reuestReleaseThrow()
+	{
+		combatHsm.handleEvent(throwReleaseRequestEvent);
+	}
+
 
 	public void requestSelectNextSlot(int dir)
 	{

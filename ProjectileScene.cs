@@ -23,7 +23,7 @@ public partial class ProjectileScene : Node3D
 		if (overrideCollisionScenes.Count > 0)
 		{
 			var shape3d = (overrideCollisionScenes[0] as CollisionShape3D).Shape;
-			var ownCollsionShapes =  GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
+			var ownCollsionShapes =  GenericUtils.NodeUtilities.FindChildren(this, (x) => x is CollisionShape3D);
 			ownCollsionShapes.ForEach ((x) => (x as CollisionShape3D).Shape = shape3d);
 		}
 		this.GlobalPosition = position;
@@ -35,6 +35,7 @@ public partial class ProjectileScene : Node3D
 		characterBody3D.GlobalPosition = position;
 		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.1f, true, velocity, 10);
 
+		projectileComponent3D.SetGravityUpdateCallback(Definitions.Physics.gravity);
 		projectileComponent3D.HitStatic += (b, p, n) => onStaticCollide(p, n);
 		projectileComponent3D.HitHitbox += (a, p) => onHitBoxCollide(a as HitBox3D);
 		//projectileComponent3D.LifetimeOver += (p) => this.QueueFree();

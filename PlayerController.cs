@@ -72,5 +72,21 @@ public class PlayerController
 		// {
 		// 	characterScene.requestUnCrouch();
 		// }
+
+		if (e.IsActionPressed("throw"))
+		{
+			characterScene.requestChargeThrow();
+		}
+
+		if (e.IsActionReleased("throw"))
+		{
+			characterScene.requestUnChargeThrow();
+		}
+
+		if (e.IsActionPressed("shoot"))
+		{
+			characterScene.requestAttack();
+			characterScene.reuestReleaseThrow();
+		}
 	}
 }

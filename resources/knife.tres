@@ -1,9 +1,13 @@
 [gd_resource type="Resource" script_class="Item" format=3 uid="uid://drbprldm0ut7j"]
 
 [ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="1_kcv04"]
+[ext_resource type="PackedScene" uid="uid://bjtc32ra1ewlf" path="res://scenes/Knife.tscn" id="1_t2pv6"]
 
 [resource]
 script = ExtResource("1_kcv04")
 id = 3
 type = 2
+canBeStacked = true
+canBeThrown = true
+packedScene = ExtResource("1_t2pv6")
 metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

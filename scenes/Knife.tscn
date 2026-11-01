@@ -1,0 +1,29 @@
+[gd_scene format=3 uid="uid://bjtc32ra1ewlf"]
+
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="1_lbx02"]
+[ext_resource type="Material" uid="uid://dp02ixsqjubi0" path="res://materials/mat_wood.tres" id="2_i8sny"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fbdut"]
+size = Vector3(0.1, 0.011, 0.198)
+
+[sub_resource type="BoxMesh" id="BoxMesh_n28j1"]
+size = Vector3(0.032910157, 0.011, 0.10730078)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ybceq"]
+size = Vector3(0.1, 0.07126465, 0.30010375)
+
+[node name="Knife" type="Node3D" unique_id=1336809618]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=279716536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.001538083, 0.000109868124)
+material_override = ExtResource("1_lbx02")
+mesh = SubResource("BoxMesh_fbdut")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=55947303]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.03354492, -0.001538083, -0.14835456)
+material_override = ExtResource("2_i8sny")
+mesh = SubResource("BoxMesh_n28j1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2082804609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.001538083, -0.05071105)
+shape = SubResource("BoxShape3D_ybceq")

@@ -63,6 +63,11 @@ public partial class Main : Node3D
 	public Godot.Collections.Array<Item> allItems;
 	[Export]
 	public InventoryUi inventoryUi;
+	[Export]
+	public Control lockedOnUi;
+
+	[Export]
+	public MeshInstance3D previewThrowMeshinstance;
 
 	[Export]
 	public PackedScene characterScene;
@@ -110,6 +115,8 @@ public partial class Main : Node3D
 	private CompoundState gameHsm;
 
 	private AggroWaypointsManager aggroWaypointsManager;
+
+	private ThrowActionPreview throwActionPreview;
 
 	private float detectWaypointMaxRange = 10;
 
@@ -218,6 +225,24 @@ public partial class Main : Node3D
 
 		setupGameHsm();
 
+
+		throwActionPreview = new ThrowActionPreview(
+			getCamera(),
+			lockedOnUi,
+			previewThrowMeshinstance,
+			(from, to) =>
+			{
+				var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState, 
+					Definitions.Layers.staticLayer, from, to);
+				if (res == null)
+				{
+					return null;
+				}
+				return res.Position;
+			},
+			(id) => characters[id].getHeadPosition()
+			);
+
 	}
 
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
@@ -279,11 +304,11 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 0, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 2, 3);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.NoiseArrow), 3, 30);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.MossArrow), 4, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 4, 30);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
@@ -399,6 +424,13 @@ public partial class Main : Node3D
 				processPlayerInput(delta);
 				playFootsteps(delta);
 				aggroWaypointsManager.process();
+				throwActionPreview.show(
+					playerCharacterScene.getThrowPosition(), 
+					playerCharacterScene.getThrowDirection() * throwVelocity);
+				
+				throwActionPreview.setLockedOn(playerCharacterScene.characterLockedOn != null 
+					? playerCharacterScene.characterLockedOn.id : -1);
+
 				if (playerCharacterScene.isDead)
 				{
 					gameHsm.handleEvent(gameOverEvent);
@@ -519,7 +551,10 @@ public partial class Main : Node3D
 			() => getIsInLadderTile(instance.Position), 
 			isFacingObstacle, getDirectionIntoLadder, 
 			(i, p, d) => spawnProjectile(instance, i, p, d),
-			(i, p, d) => performMeleeAttack(instance, i, p, d));
+			(i, p, d, ch) => throwProjectile(instance, i, p, d, ch),
+			(i, p, d) => performMeleeAttack(instance, i, p, d),
+			getCharacterThrowLockon
+			);
 
 		instance.OnDead += () =>
 		{
@@ -570,8 +605,39 @@ public partial class Main : Node3D
 			val.Add(instance.id);
 			updatDisguiseStatusLabel();
 		};
+
+		instance.OnChargingThrow += () =>
+		{
+			throwActionPreview.setEnabled(true);
+		};
+
+		instance.OnUnChargeThrow += () =>
+		{
+			throwActionPreview.setEnabled(false);
+		};
 		
 		return instance;
+	}
+
+	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
+	{
+		var res = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(GetWorld3D().DirectSpaceState, 
+			Definitions.Layers.staticLayer, 
+			Definitions.Layers.hitboxLayer,
+			from, from + direction * maxRange, false, [playerCharacterScene.hitBoxBody, playerCharacterScene.hitBoxHead]);
+		
+
+		if (res != null)
+		{
+			var character = (res as HitBox3D).GetParent() as CharacterScene;
+			var characterHitboxHead = character.hitBoxHead;
+			if (characterHitboxHead == res)
+			{
+				return character;
+			}
+		}
+
+		return null;
 	}
 
 	private void updatDisguiseStatusLabel()
@@ -701,6 +767,36 @@ public partial class Main : Node3D
 				break;
 			}
 		}	
+	}
+
+	private float throwVelocity = 5;
+	private float throwFastVelocity = 25;
+	public void throwProjectile(CharacterScene character, Item item, Vector3 position, Vector3 direction, CharacterScene lockedOnCharacter)
+	{
+		var instance = projectileScene.Instantiate() as ProjectileScene;
+
+		projectileParent.AddChild(instance);
+
+		var finalVelocity = throwVelocity * direction;
+		if (lockedOnCharacter != null)
+		{
+			finalVelocity = position.DirectionTo(lockedOnCharacter.getHeadPosition()) * throwFastVelocity;
+		}
+
+		instance.setup(position, finalVelocity, item.packedScene.Instantiate() as Node3D, 
+			(p, n) =>
+			{
+				instance.setAsRigidBody();
+			}, 
+			(hb) =>
+			{
+				if ((hb.GetParent() as CharacterScene) == character)
+				{
+					return;
+				}
+				instance.setAsRigidBody();
+			});
+		projectiles.Add(instance);
 	}
 
 	public float mossArrowRange = 3;
@@ -1135,7 +1231,8 @@ public partial class Main : Node3D
 		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
 		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
-		debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
+		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
+		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 	}
@@ -1218,10 +1315,6 @@ public partial class Main : Node3D
 		if (e.IsActionPressed("ui_cancel"))
 		{
 			Input.MouseMode = Input.MouseModeEnum.Visible;
-		}
-		if (e.IsActionPressed("shoot"))
-		{
-			playerCharacterScene.requestAttack();
 		}
 		if (e.IsActionPressed("interact"))
 		{
