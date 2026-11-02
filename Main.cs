@@ -18,6 +18,8 @@ public partial class Main : Node3D
 	[Export]
 	public Label labelInteractionHint;
 	[Export]
+	public Label interactionDescription;
+	[Export]
 	public Label disguiseLabel;
 	[Export]
 	public Label disguiseStatusLabel;
@@ -365,6 +367,7 @@ public partial class Main : Node3D
 			onExitAction = () =>
 			{
 				labelInteractionHint.Hide();
+				interactionDescription.Text = "";
 			},
 			onProcessAction = (delta) =>
 			{
@@ -372,6 +375,11 @@ public partial class Main : Node3D
 				if (lastInteractable == null)
 				{
 					interactionHsm.handleEvent(interactableLostFocusEvent);
+					return;
+				}
+				if (lastInteractable.getActionDescription != null)
+				{
+					interactionDescription.Text = lastInteractable.getActionDescription(true);
 				}
 			},
 			onHandleEventAction = (e) =>
@@ -581,12 +589,21 @@ public partial class Main : Node3D
 		};
 		instance.OnUnconcious += () =>
 		{
+			instance.interactable3D.SetEnabled(true);
 			addBodyFoundInfo(instance.id);
 	
 			removeCharacterHandlingBody(instance.id);
 			aggroWaypointsManager.resetWaypointPerCharacter(instance.id);
 		};
 
+		instance.interactable3D.getActionDescription = (available) =>
+		{
+			if (available)
+			{
+				return "Take Disguise";	
+			}
+			return "Already Wearing Disguise";
+		};
 		instance.interactable3D.SetCanInteractCallback((x) =>
 		{
 			return instance.disguiseWearing != null;
@@ -791,13 +808,13 @@ public partial class Main : Node3D
 				{
 					instance.setAsRigidBody();
 					alertNoise(p, knifeNoiseRange);
-					setupProjectileInteractable(instance, item.id);
+					setupProjectileInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.Arrow)
 				{
 					instance.setAsRigidBody();
-					setupProjectileInteractable(instance, item.id);
+					setupProjectileInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.FireCracker)
@@ -820,7 +837,7 @@ public partial class Main : Node3D
 				{
 					alertNoise(p, brickNoiseRange);
 					instance.setAsRigidBody();
-					setupProjectileInteractable(instance, item.id);
+					setupProjectileInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.GrapplingHook)
@@ -832,13 +849,13 @@ public partial class Main : Node3D
 					if (world.getTile(gridIdx).material != Tile.Material.Wood)
 					{
 						instance.setAsRigidBody();
-						setupProjectileInteractable(instance, item.id);
+						setupProjectileInteractable(instance, item);
 						return;
 					}
 
 					var rope = spawnRope((instance.scene.FindChild("GHTail") as Node3D).GlobalPosition);
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item.id, () => {rope.destroyed = true;});
+					setupProjectileInteractable(instance, item, () => {rope.destroyed = true;});
 				}
 
 			},
@@ -851,7 +868,7 @@ public partial class Main : Node3D
 				if (item.id == ItemId.Knife)
 				{
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item.id);
+					setupProjectileInteractable(instance, item);
 					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
 					return;
 				}
@@ -865,7 +882,7 @@ public partial class Main : Node3D
 						return;
 					}
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item.id);
+					setupProjectileInteractable(instance, item);
 					return;
 				}
 
@@ -876,7 +893,7 @@ public partial class Main : Node3D
 					return;
 				}
 				instance.setAsRigidBody();
-				setupProjectileInteractable(instance, item.id);
+				setupProjectileInteractable(instance, item);
 
 			});
 		projectiles.Add(instance);
@@ -942,13 +959,18 @@ public partial class Main : Node3D
 
 	}
 
-	private void setupProjectileInteractable(ProjectileScene instance, ItemId itemId, Action pickedUpAction = null)
+	private void setupProjectileInteractable(ProjectileScene instance, Item item, Action pickedUpAction = null)
 	{
 		instance.interactable3D.SetEnabled(true);
 
+		instance.interactable3D.SetCanInteractCallback((x) =>
+		{
+			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
+			return slot != -1;
+		});
+
 		instance.interactable3D.SetInteractionCallback((x) =>
 		{
-			var item = allItems.First((x) => x.id == itemId);
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
 			if (slot != -1)
 			{
@@ -960,6 +982,15 @@ public partial class Main : Node3D
 				playerCharacterScene.inventory.addItem(item, slot);
 			}
 		});
+
+		instance.interactable3D.getActionDescription = (available) =>
+		{
+			if (available)
+			{
+				return $"Pick Up {item.id}";
+			}	
+			return $"Invetory Full";
+		};
 	}
 
 	public IEnumerable<CharacterScene> collectCharactersInRange(Vector3 pos, float range)
