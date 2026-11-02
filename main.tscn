@@ -13,17 +13,18 @@
 [ext_resource type="AudioStream" uid="uid://cqhcg0nx8yfue" path="res://assets/STONE_P1_S3_002.wav" id="6_2cqfq"]
 [ext_resource type="Material" uid="uid://dp02ixsqjubi0" path="res://materials/mat_wood.tres" id="7_272bh"]
 [ext_resource type="AudioStream" uid="uid://dfeolgducbw5k" path="res://assets/METAL_P1_S3_002.wav" id="7_yaehf"]
-[ext_resource type="Resource" uid="uid://cl8nmtyyvvy15" path="res://resources/regular_arrow.tres" id="8_2cqfq"]
 [ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="8_4c57u"]
-[ext_resource type="Resource" uid="uid://d1asq0ohgc02y" path="res://resources/rope_arrow.tres" id="9_yaehf"]
+[ext_resource type="Resource" uid="uid://d4j3da08eqj6e" path="res://resources/arrow.tres" id="9_0odxb"]
 [ext_resource type="Resource" uid="uid://drbprldm0ut7j" path="res://resources/knife.tres" id="10_82xsv"]
 [ext_resource type="PackedScene" uid="uid://b5apmdjg7u5bc" path="res://scenes/ViewModel.tscn" id="11_074og"]
 [ext_resource type="PackedScene" uid="uid://cje0qdh2g0brl" path="res://scenes/CharacterModel.tscn" id="11_cegan"]
-[ext_resource type="Resource" uid="uid://c0nywv8aoudjd" path="res://resources/noise_arrow.tres" id="11_getpj"]
-[ext_resource type="Resource" uid="uid://bu5ditojbw6i2" path="res://resources/moss_arrow.tres" id="12_ryguw"]
+[ext_resource type="Resource" uid="uid://d2eipsy437u3p" path="res://resources/grapplingHoock.tres" id="11_xuqvo"]
+[ext_resource type="Resource" uid="uid://bhxlwbuuemn72" path="res://resources/mossSeeds.tres" id="12_qsp4k"]
 [ext_resource type="PackedScene" uid="uid://di8gs25sh5nay" path="res://inventory_ui.tscn" id="12_yaehf"]
+[ext_resource type="Resource" uid="uid://b8pm0em80x6to" path="res://resources/firecracker.tres" id="13_kq58d"]
 [ext_resource type="Resource" uid="uid://dwi715iia5rcf" path="res://resources/brick.tres" id="13_lswn8"]
-[ext_resource type="Resource" uid="uid://dsqr3dvuj6u4r" path="res://resources/gun.tres" id="14_kq58d"]
+[ext_resource type="Resource" uid="uid://cv35q253kmtuj" path="res://resources/thrower.tres" id="14_seu75"]
+[ext_resource type="Resource" uid="uid://cju5x04qwmyw8" path="res://resources/bow.tres" id="15_seu75"]
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
 [ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
@@ -81,7 +82,7 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("8_2cqfq"), ExtResource("9_yaehf"), ExtResource("10_82xsv"), ExtResource("11_getpj"), ExtResource("12_ryguw"), ExtResource("13_lswn8"), ExtResource("14_kq58d")])
+allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 lockedOnUi = NodePath("CanvasLayer/LockedOnUi")
 previewThrowMeshinstance = NodePath("ThrowPreviewMesh")
@@ -107,7 +108,8 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.4936341, 3.9999998, -0.5324
 isPlayer = true
 
 [node name="CharacterSpawner2" parent="StartingPositions" unique_id=984972099 instance=ExtResource("17_1u8w0")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.551275, 0, 3.494534)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.551275, 0, 4.994534)
+visible = false
 idleMode = 1
 
 [node name="CharacterSpawner3" parent="StartingPositions" unique_id=1414550207 instance=ExtResource("17_1u8w0")]
@@ -115,9 +117,11 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.937708, 0, -1.9473362)
 
 [node name="CharacterSpawner5" parent="StartingPositions" unique_id=692294829 instance=ExtResource("17_1u8w0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.937708, 0, -1.9473362)
+visible = false
 
 [node name="CharacterSpawner4" parent="StartingPositions" unique_id=1926259529 instance=ExtResource("17_1u8w0")]
 transform = Transform3D(-0.03951612, 0, -0.99921894, 0, 1, 0, 0.99921894, 0, -0.03951612, 0.45414734, 0, 1.4571526)
+visible = false
 
 [node name="Yaw" type="Node3D" parent="." unique_id=647245050]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0, 0)

@@ -255,8 +255,9 @@ public partial class Main : Node3D
 		var character = spawnCharacter(id, transform, false);
 
 		characters.Add(character);
-		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0);
-		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RegularArrow), 1, 100);
+		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Bow), 0);
+		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Arrow), 1, 100);
+		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 2);
 
 		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode, isTargetEnemy, getPath, getTargetingPosition, checkCanShoot, isTileWalkable);
 		aiControllers.Add(aiController);
@@ -308,17 +309,20 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 0, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RopeArrow), 1, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Gun), 2);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.NoiseArrow), 3, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower),0);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.GrapplingHook), 2, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 3, 30);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 4, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.MossSeeds), 5, 30);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
 		characters.Add(playerCharacterScene);
 
-		inventoryUi.setup(playerCharacterScene.inventory, () => playerCharacterScene.currentSelectedSlot);
+		inventoryUi.setup(playerCharacterScene.inventory, 
+			() => [playerCharacterScene.currentSelectedGunSlot, 
+				playerCharacterScene.currentSelectedItemSlot]);
 		playerCharacterScene.OnInventorySlotChaged += () => inventoryUi.update();
 
 		playerCharacterScene.hp.OnChanged += (val) => updateHpProgressBar(playerCharacterScene.hp);
@@ -556,7 +560,7 @@ public partial class Main : Node3D
 			() => getClimbInfo(instance), 
 			() => getIsInLadderTile(instance.Position), 
 			isFacingObstacle, getDirectionIntoLadder, 
-			(i, p, d) => spawnProjectile(instance, i, p, d),
+			(g, i, p, d) => shootProjectile(instance, g, i, p, d),
 			(i, p, d, ch) => throwProjectile(instance, i, p, d, ch),
 			(i, p, d) => performMeleeAttack(instance, i, p, d),
 			getCharacterThrowLockon
@@ -573,12 +577,14 @@ public partial class Main : Node3D
 			addBodyFoundInfo(instance.id);
 
 			removeCharacterHandlingBody(instance.id);
+			aggroWaypointsManager.resetWaypointPerCharacter(instance.id);
 		};
 		instance.OnUnconcious += () =>
 		{
 			addBodyFoundInfo(instance.id);
 	
 			removeCharacterHandlingBody(instance.id);
+			aggroWaypointsManager.resetWaypointPerCharacter(instance.id);
 		};
 
 		instance.interactable3D.SetCanInteractCallback((x) =>
@@ -743,48 +749,6 @@ public partial class Main : Node3D
 		(area as HitBox3D).Hit( new Definitions.DamageInfo{damage = damageMelee, isLethal=true});
 	}
 
-	public void spawnProjectile(CharacterScene character, Item item, Vector3 position, Vector3 direction)
-	{
-		switch (item.id)
-		{
-			case ItemId.RegularArrow:
-			{
-				var visual = item.packedScene.Instantiate() as Node3D;
-				if (character == playerCharacterScene)
-				{
-					aiControllers.ForEach((x) => x.alertIllegalAction(playerCharacterScene));
-				}
-				spawnRegularArrowProjectile(position, direction, visual, character.hitBoxBody);
-				break;
-			}
-			case ItemId.RopeArrow:
-			{
-				var visual = item.packedScene.Instantiate() as Node3D;
-				spawnRopeArrowProjectile(position, direction, visual);
-				break;
-			}
-			case ItemId.NoiseArrow:
-			{
-				var visual = item.packedScene.Instantiate() as Node3D;
-				spawnNoiseArroWProjectile(position, direction, visual);
-				break;
-			}
-			case ItemId.MossArrow:
-			{
-				var visual = item.packedScene.Instantiate() as Node3D;
-				spawnMossArrowProjectile(position, direction, visual);
-				break;
-			}
-
-			case ItemId.Brick:
-			{
-				var visual = item.packedScene.Instantiate() as Node3D;
-				spawnBrickProjectile(position, direction, visual, character.hitBoxBody);
-				break;
-			}
-		}	
-	}
-
 	private float throwVelocity = 5;
 	private float throwFastVelocity = 25;
 	public void throwProjectile(CharacterScene character, Item item, Vector3 position, Vector3 direction, CharacterScene lockedOnCharacter)
@@ -799,21 +763,125 @@ public partial class Main : Node3D
 			finalVelocity = position.DirectionTo(lockedOnCharacter.getHeadPosition()) * throwFastVelocity;
 		}
 
-		instance.setup(position, finalVelocity, item.packedScene.Instantiate() as Node3D, 
+		setupProjectile(instance, character, item, position, finalVelocity, lockedOnCharacter);
+	}
+
+	private float shootVelocity = 30;
+
+	public void shootProjectile(CharacterScene character, Gun gun, Item item, Vector3 position, Vector3 direction)
+	{
+		var instance = projectileScene.Instantiate() as ProjectileScene;
+
+		projectileParent.AddChild(instance);
+
+		var finalVelocity = shootVelocity * direction;
+
+		setupProjectile(instance, character, item, position, finalVelocity, null);
+	}
+	public float knifeNoiseRange = 4;
+	public float brickNoiseRange = 4;
+	public float fireCrackerNoiseRange = 6;
+
+	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter)
+	{
+		instance.setup(position, velocity, item.packedScene.Instantiate() as Node3D,
 			(p, n) =>
 			{
-				instance.setAsRigidBody();
-			}, 
+				if (item.id == ItemId.Knife)
+				{
+					instance.setAsRigidBody();
+					alertNoise(p, knifeNoiseRange);
+					setupProjectileInteractable(instance, item.id);
+					return;
+				}
+				if (item.id == ItemId.Arrow)
+				{
+					instance.setAsRigidBody();
+					setupProjectileInteractable(instance, item.id);
+					return;
+				}
+				if (item.id == ItemId.FireCracker)
+				{
+					alertNoise(p + n/2, fireCrackerNoiseRange);
+					instance.destroyed = true;
+					return;
+				}
+				if (item.id == ItemId.MossSeeds)
+				{
+				
+					instance.destroyed = true;
+					foreach (var tile in collectAllMossAffectedTiles(p + n/2, mossArrowRange))
+					{
+						spawnMoss(tile);			
+					}
+					return;
+				}
+				if (item.id == ItemId.Brick)
+				{
+					alertNoise(p, brickNoiseRange);
+					instance.setAsRigidBody();
+					setupProjectileInteractable(instance, item.id);
+					return;
+				}
+				if (item.id == ItemId.GrapplingHook)
+				{
+					
+					var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(p, Vector3.One);
+					//var p = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
+					//DebugDraw3D.DrawSphere(p, 0.5f, null, 1);
+					if (world.getTile(gridIdx).material != Tile.Material.Wood)
+					{
+						instance.setAsRigidBody();
+						setupProjectileInteractable(instance, item.id);
+						return;
+					}
+
+					var rope = spawnRope(instance.getTailPosition());
+					instance.enabled = false;
+					setupProjectileInteractable(instance, item.id, () => {rope.destroyed = true;});
+				}
+
+			},
 			(hb) =>
 			{
 				if ((hb.GetParent() as CharacterScene) == character)
 				{
 					return;
 				}
+				if (item.id == ItemId.Knife)
+				{
+					instance.enabled = false;
+					setupProjectileInteractable(instance, item.id);
+					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
+					return;
+				}
+
+				if (item.id == ItemId.Arrow)
+				{
+					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
+					if ((hb.GetParent() as CharacterScene) == playerCharacterScene)
+					{
+						instance.destroyed = true;
+						return;
+					}
+					instance.enabled = false;
+					setupProjectileInteractable(instance, item.id);
+					return;
+				}
+
+				if (item.id == ItemId.Brick)
+				{
+					instance.destroyed = true;
+					hb.Hit(new Definitions.DamageInfo{damage=1, isLethal=false});
+					return;
+				}
 				instance.setAsRigidBody();
+				setupProjectileInteractable(instance, item.id);
+
 			});
 		projectiles.Add(instance);
 	}
+
 
 	public float mossArrowRange = 3;
 	public float mossLifetime = 5;
@@ -874,163 +942,24 @@ public partial class Main : Node3D
 
 	}
 
-	public void spawnMossArrowProjectile(Vector3 position, Vector3 direction, Node3D scene)
-	{
-		var instance = projectileScene.Instantiate() as ProjectileScene;
-		projectileParent.AddChild(instance);
-		instance.setup(position, direction * projectileSpeed, 
-			scene,
-			(pos, norm) => {
-				instance.enabled = false;
-				instance.destroyed = true;
-				foreach (var tile in collectAllMossAffectedTiles(pos + norm/2, mossArrowRange))
-				{
-					spawnMoss(tile);			
-				}
-
-			},
-			(hb) =>
-			{
-				return;
-			}
-		);
-		projectiles.Add(instance);
-	}
-
-	public void spawnRegularArrowProjectile(Vector3 position, Vector3 direction, Node3D scene, HitBox3D ownHitbox)
-	{
-		var instance = projectileScene.Instantiate() as ProjectileScene;
-		projectileParent.AddChild(instance);
-		instance.setup(position, direction * projectileSpeed, 
-			scene,
-			(pos, norm) => {
-				instance.setAsRigidBody();
-				setupProjectileInteractable(instance, ItemId.RegularArrow);
-			},
-			(hb) =>
-			{
-				if (hb == ownHitbox)
-				{
-					return;
-				}
-				instance.enabled = false;
-				//instance.destroyed = true;
-
-				hb.Hit(new Definitions.DamageInfo { damage = damageProjectile, isLethal = true });
-				if (hb.GetParent() == playerCharacterScene)
-				{
-					instance.destroyed = true;
-					return;
-				}
-
-				setupProjectileInteractable(instance, ItemId.RegularArrow);
-
-			}
-		);
-		projectiles.Add(instance);
-	}
-
-	public void spawnBrickProjectile(Vector3 position, Vector3 direction, Node3D scene, HitBox3D ownHitbox)
-	{
-		var instance = projectileScene.Instantiate() as ProjectileScene;
-		projectileParent.AddChild(instance);
-		instance.setup(position, direction * projectileSpeed, 
-			scene,
-			(pos, norm) => {
-				instance.setAsRigidBody();
-				setupProjectileInteractable(instance, ItemId.Brick);
-			},
-			(hb) =>
-			{
-				if (hb == ownHitbox)
-				{
-					return;
-				}
-				instance.enabled = false;
-				//instance.destroyed = true;
-
-				hb.Hit(new Definitions.DamageInfo { isLethal = false });
-				if (hb.GetParent() == playerCharacterScene)
-				{
-					instance.destroyed = true;
-					return;
-				}
-				instance.setAsRigidBody();
-				setupProjectileInteractable(instance, ItemId.Brick);
-
-			}
-		);
-		projectiles.Add(instance);
-	}
-
-	private void setupProjectileInteractable(ProjectileScene instance, ItemId itemId)
+	private void setupProjectileInteractable(ProjectileScene instance, ItemId itemId, Action pickedUpAction = null)
 	{
 		instance.interactable3D.SetEnabled(true);
 
 		instance.interactable3D.SetInteractionCallback((x) =>
 		{
-			instance.destroyed = true;
 			var item = allItems.First((x) => x.id == itemId);
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
 			if (slot != -1)
 			{
+				if (pickedUpAction != null)
+				{
+					pickedUpAction();
+				}
+				instance.destroyed = true;
 				playerCharacterScene.inventory.addItem(item, slot);
 			}
 		});
-	}
-
-
-	public void spawnRopeArrowProjectile(Vector3 position, Vector3 direction, Node3D scene)
-	{
-		var instance = projectileScene.Instantiate() as ProjectileScene;
-		projectileParent.AddChild(instance);
-		instance.setup(position, direction * projectileSpeed,
-			scene,
-			(pos, norm) => {
-				instance.enabled = false;
-				var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
-				var p = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
-				//DebugDraw3D.DrawSphere(p, 0.5f, null, 1);
-				if (world.getTile(gridIdx).material != Tile.Material.Wood)
-				{
-					return;
-				}
-				var rope = spawnRope(instance.getTailPosition());
-				instance.interactable3D.SetEnabled(true);
-				instance.interactable3D.SetInteractionCallback((x) =>
-				{
-					instance.destroyed = true;
-					var item = allItems.First((x) => x.id == ItemId.RopeArrow);
-					var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
-					if (slot != -1)
-					{						
-						playerCharacterScene.inventory.addItem(item, slot);
-					}
-					rope.destroyed = true;
-				});
-			},
-			(hb) => {
-				//instance.destroyed = true;
-			});
-		projectiles.Add(instance);
-	}
-
-	public float noiseArrowRange = 6;
-	public void spawnNoiseArroWProjectile(Vector3 position, Vector3 direction, Node3D scene)
-	{
-		var instance = projectileScene.Instantiate() as ProjectileScene;
-		projectileParent.AddChild(instance);
-		instance.setup(position, direction * projectileSpeed,
-			scene,
-			(pos, norm) =>
-			{
-				alertNoise(pos + norm/2, noiseArrowRange);
-				instance.destroyed = true;
-			},
-			(hb) => {
-				//instance.destroyed = true;
-			});
-		projectiles.Add(instance);
 	}
 
 	public IEnumerable<CharacterScene> collectCharactersInRange(Vector3 pos, float range)

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://cju5x04qwmyw8"]
+
+[ext_resource type="Script" uid="uid://4sfyfmblyujl" path="res://Gun.cs" id="1_tpuc6"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_3vqh4"]
+
+[sub_resource type="Resource" id="Resource_jq2sk"]
+script = ExtResource("1_tpuc6")
+metadata/_custom_type_script = "uid://4sfyfmblyujl"
+
+[resource]
+script = ExtResource("2_3vqh4")
+id = 8
+isGun = true
+gunInfo = SubResource("Resource_jq2sk")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

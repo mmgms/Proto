@@ -1,0 +1,18 @@
+[gd_scene format=3 uid="uid://dtitrsf7y4t3b"]
+
+[ext_resource type="Material" uid="uid://dcwmxn32ekq4d" path="res://materials/mat_moss.tres" id="1_l5jf6"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_l5jf6"]
+size = Vector3(0.1, 0.1, 0.1)
+
+[node name="MossSeeds" type="Node3D" unique_id=1463667387]
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1972196192]
+material_override = ExtResource("1_l5jf6")
+mesh = SubResource("BoxMesh_8lruo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=1770785148]
+shape = SubResource("BoxShape3D_l5jf6")

@@ -10,6 +10,7 @@ public class AggroWaypointsManager
 		public AggroWaypointUiScene scene;
 		public WaypointUiManager waypointUiManager;
 		public float perc;
+		public int characterId;
 	}
 
 	private Dictionary<int, Waypoint> currentWaypoints = [];
@@ -41,8 +42,19 @@ public class AggroWaypointsManager
 	{
 		var instance = waypointScene.Instantiate() as AggroWaypointUiScene;
 		rootNode.AddChild(instance);
-		var waypoint = new Waypoint{scene = instance, waypointUiManager = new WaypointUiManager(camera, instance, () => getWaypointPositionPerCharacter(id), true)};
+		var waypoint = new Waypoint{characterId = id, scene = instance, waypointUiManager = new WaypointUiManager(camera, instance, () => getWaypointPositionPerCharacter(id), true)};
 		currentWaypoints.Add(id, waypoint);
+	}
+
+	public void resetWaypointPerCharacter(int id)
+	{
+		if (!currentWaypoints.TryGetValue(id, out Waypoint value))
+		{
+			return;
+		}
+
+		value.scene.Hide();
+		value.perc = 0;
 	}
 
 	public void setWaypointPercentage(int id, float perc)

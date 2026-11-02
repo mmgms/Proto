@@ -1,0 +1,20 @@
+[gd_scene format=3 uid="uid://d2a6fmiwryi3f"]
+
+[ext_resource type="Material" uid="uid://j0jl3oeavjmi" path="res://materials/mat_brick.tres" id="1_63ne6"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_gls2c"]
+size = Vector3(0.02, 0.02, 0.3710327)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_63ne6"]
+size = Vector3(0.02, 0.02, 0.3710327)
+
+[node name="NoiseArrow" type="Node3D" unique_id=1463667387]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1116221561]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.1552734e-05)
+material_override = ExtResource("1_63ne6")
+mesh = SubResource("BoxMesh_gls2c")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=938878705]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -9.1552734e-05)
+shape = SubResource("BoxShape3D_63ne6")

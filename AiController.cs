@@ -352,7 +352,7 @@ public class AiController
 				}
 				if (characterScene.GlobalPosition.DistanceTo(currentTarget.GlobalPosition) < distanceToAttackMelee)
 				{
-					characterScene.requestAttack();
+					characterScene.requestShoot();
 				}
 
 				aimAtTarget();
@@ -392,7 +392,6 @@ public class AiController
 			onEnterAction = () =>
 			{
 				
-				characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.RegularArrow).First());
 				var targetingPosition = getTargetingPosition(characterScene.GlobalPosition, currentTarget.GlobalPosition, desiredShootingRange); 
 				var target = currentTarget.GlobalPosition;
 				if (targetingPosition != null)
@@ -424,7 +423,7 @@ public class AiController
 
 				characterScene.setGlobalMovementDirection(Vector3.Zero);
 
-				characterScene.requestAttack();
+				characterScene.requestShoot();
 				if (!checkCanShoot(characterScene.GlobalPosition, currentTarget.getHeadPosition()))
 				{
 					modeHsm.handleEvent(targetObstructed);
@@ -432,7 +431,16 @@ public class AiController
 			}
 		});
 
-		rangedState = new CompoundState("Ranged", [moveToNewTargetPosition, shootTarget])
+		rangedState = new CompoundState("Ranged", [moveToNewTargetPosition, shootTarget], new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				// characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.Bow).First());
+				// characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.Arrow).First());
+				characterScene.currentSelectedGunSlot = 0;
+				characterScene.currentSelectedItemSlot = 1;
+			}
+		})
 			.addTransition(moveToNewTargetPosition.getId(), shootTarget.getId(), pathCompleted)
 			.addTransition(shootTarget.getId(), moveToNewTargetPosition.getId(), targetObstructed);
 	}

@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://da3sksgdy6r42"]
+
+[ext_resource type="Material" uid="uid://cqkyrimw24c6o" path="res://materials/mat_metalB.tres" id="1_smrr6"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_gls2c"]
+size = Vector3(0.02, 0.02, 0.34039307)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_smrr6"]
+size = Vector3(0.02, 0.02, 0.27929688)
+
+[sub_resource type="BoxMesh" id="BoxMesh_vkttl"]
+size = Vector3(0.02, 0.02, 0.16017151)
+
+[node name="Grapplinghook" type="Node3D" unique_id=1463667387]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=1116221561]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.04067993)
+material_override = ExtResource("1_smrr6")
+mesh = SubResource("BoxMesh_gls2c")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=592440516]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.07122803)
+shape = SubResource("BoxShape3D_smrr6")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1609310172]
+transform = Transform3D(0.81950617, 0, -0.57307035, 0, 1, 0, 0.57307035, 0, 0.81950617, -0.05045856, 0, -0.073004484)
+material_override = ExtResource("1_smrr6")
+mesh = SubResource("BoxMesh_vkttl")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="." unique_id=1755806431]
+transform = Transform3D(0.758785, 0, 0.6513412, 0, 1, 0, -0.6513412, 0, 0.758785, 0.052232504, 0, -0.072109975)
+material_override = ExtResource("1_smrr6")
+mesh = SubResource("BoxMesh_vkttl")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="." unique_id=1573446152]
+transform = Transform3D(-0.015655227, -0.9998175, 0.010947502, 0.8193566, -0.019103244, -0.57296574, 0.57307035, 0, 0.81950617, 0.0018678374, -0.05133616, -0.073004484)
+material_override = ExtResource("1_smrr6")
+mesh = SubResource("BoxMesh_vkttl")
+
+[node name="MeshInstance3D5" type="MeshInstance3D" parent="." unique_id=926452650]
+transform = Transform3D(-0.014495255, -0.9998175, -0.012442729, 0.75864655, -0.019103244, 0.65122235, -0.6513412, 0, 0.758785, -9.389513e-05, 0.05133616, -0.072109975)
+material_override = ExtResource("1_smrr6")
+mesh = SubResource("BoxMesh_vkttl")

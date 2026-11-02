@@ -1,7 +1,22 @@
+using System;
 using Godot;
 
-public enum ItemId {None, RegularArrow, RopeArrow, Knife, NoiseArrow, MossArrow, Brick, Gun } 
-public enum ItemType {None, Projectile, Melee}
+public enum ItemId {
+None, 
+// change npc state
+Knife,
+Arrow, 
+Brick, 
+// change world
+GrapplingHook, 
+MossSeeds, 
+// change behaviour
+FireCracker, 
+// Guns
+Thrower,
+Bow 
+} 
+
 
 public class ItemSlot
 {
@@ -14,9 +29,9 @@ public partial class Item: Resource
 {
 	[Export]
 	public ItemId id;
-	
 	[Export]
-	public ItemType type;
+	public String name;
+	
 	[Export]
 	public bool canBeStacked;
 	[Export]
@@ -25,4 +40,9 @@ public partial class Item: Resource
 	public bool canAim;
 	[Export]
 	public PackedScene packedScene;
+	[Export]
+	public bool isGun;
+	[Export]
+	public Gun gunInfo;
+
 }

@@ -21,7 +21,7 @@ public partial class CharacterScene : Node3D
 	public delegate void UnchargeThrow();
 	public event UnchargeThrow OnUnChargeThrow;
 
-	public delegate void Aim(Item item);
+	public delegate void Aim(Gun gun);
 	public event Aim OnAim;
 	public delegate void UnAim();
 	public event UnAim OnUnAim;
@@ -104,7 +104,7 @@ public partial class CharacterScene : Node3D
 	private ClimbInfo latestClimbInfo;
 
 	private Vector3 lastIntoLadderDirection;
-	private Action<Item, Vector3, Vector3> spawnProjectileAction;
+	private Action<Gun, Item, Vector3, Vector3> shootProjectileAction;
 	private Action<Item, Vector3, Vector3, CharacterScene> throwAction;
 	private Action<Item, Vector3, Vector3> meleeAttack;
 	Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon;
@@ -112,7 +112,7 @@ public partial class CharacterScene : Node3D
 	private Vector3 lastRopeTopPosition;
 	private Vector3 lastRopeBottomPosition;
 
-	public int maxInventoryCapacity = 5;
+	public int maxInventoryCapacity = 6;
 	public LimitedSizeInventory<Item> inventory;
 	private float headHeightStanding = 1.7f;
 	private float centerOfBodyHeightStanding = 1.5f;
@@ -125,7 +125,8 @@ public partial class CharacterScene : Node3D
 
 	public Stat hp;
 
-	public int currentSelectedSlot = 0;
+	public int currentSelectedGunSlot = -1;
+	public int currentSelectedItemSlot = -1;
 
 	public enum MovementMode {Player, Npc}
 
@@ -161,7 +162,7 @@ public partial class CharacterScene : Node3D
 
 	public void setup(int id, DisguiseType disguise, Transform3D transform3D, CharacterModel scene, MovementMode movementMode, bool enableHeadHitbox, 
 		Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder, 
-		Action<Item, Vector3, Vector3> spawnProjectileAction,
+		Action<Gun, Item, Vector3, Vector3> shootProjectileAction,
 		Action<Item, Vector3, Vector3, CharacterScene> throwAction,
 		Action<Item, Vector3, Vector3> meleeAttack,
 		Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon
@@ -181,7 +182,7 @@ public partial class CharacterScene : Node3D
 		inventory = new LimitedSizeInventory<Item>(maxInventoryCapacity, (a, b) => a.id == b.id, (x) => x.canBeStacked, (x) => int.MaxValue);
 		
 		setupHp(enableHeadHitbox);
-		this.spawnProjectileAction = spawnProjectileAction;
+		this.shootProjectileAction = shootProjectileAction;
 		this.throwAction = throwAction;
 		this.meleeAttack = meleeAttack;
 		this.getClimbInfo = getClimbInfo;
@@ -284,7 +285,7 @@ public partial class CharacterScene : Node3D
 		modeHsm.handleEvent(wokenUpEvent);
 	}
 
-	private Event attackRequestedEvent = new Event("AttackRequested");
+	private Event shootRequestedEvent = new Event("ShootRequest");
 	private Event shootingEnterEvent = new Event("ShootingEnter");
 	private Event meleeAttackEnterEvent = new Event("MeleeEnter");
 	private Event reloadEnterEvent = new Event("ReloadEnter");
@@ -298,6 +299,9 @@ public partial class CharacterScene : Node3D
 	private Event aimRrequest = new Event("AimRequest");
 	private Event unAimRrequest = new Event("UnAimrequest");
 
+	private Event changeEquipmentRequest = new Event("changeEquipmentRequest");
+	private Event equipEnter = new Event("EqipEnter");
+
 	private float meleeAttackDuration = 1.0f;
 	private float shootDuration = 0.1f;
 	private float reloadDuration = 1.0f;
@@ -306,20 +310,27 @@ public partial class CharacterScene : Node3D
 
 	private float throwMaxRange = 5;
 
+	private float equipDuration = 0.5f;
+
 	public CharacterScene characterLockedOn;
+
+	public bool canChangeEquipment;
 
 	private void setupCombatHsm()
 	{
-		var idle = new AtomicState("Idle");
-		var attackMelee = new AtomicState("Attacking", new StateCallbacks
+		var idle = new AtomicState("Idle", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
-				combatHsm.handleEvent(meleeAttackEnterEvent);
-				performMeleeAttack();
+				canChangeEquipment = true;
+			},
+			onExitAction = () =>
+			{
+				canChangeEquipment = false;
 			}
 		});
-		var shootingProjectile = new AtomicState("Shooting", new StateCallbacks
+		
+		var shooting = new AtomicState("Shooting", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
@@ -354,10 +365,11 @@ public partial class CharacterScene : Node3D
 
 		var throwReleased = new AtomicState("ThrowReleased", new StateCallbacks
 		{
-			onEnterAction = () => 
+			onEnterAction = () =>
+
 			{
-				throwAction(getCurrentlyUsedItem(), getThrowPosition(), getThrowDirection(), characterLockedOn);
-				inventory.removeItem(currentSelectedSlot);
+				throwAction(getItemsInSlot(currentSelectedItemSlot), getThrowPosition(), getThrowDirection(), characterLockedOn);
+				reduceCurrentItemAmount();
 				combatHsm.handleEvent(throwReleasedEnterEvent);
 			}
 		});
@@ -370,7 +382,7 @@ public partial class CharacterScene : Node3D
 		{
 			onEnterAction = () =>
 			{
-				OnAim?.Invoke(getCurrentlyUsedItem());
+				OnAim?.Invoke(getItemsInSlot(currentSelectedGunSlot).gunInfo);
 			},
 
 			onExitAction = () =>
@@ -379,49 +391,72 @@ public partial class CharacterScene : Node3D
 			}
 		});
 
-		combatHsm = new CompoundState("Combat", [idle, attackMelee, shootingProjectile, reloadProjectile, throwing, aiming])
-			.addTransition(idle.getId(), shootingProjectile.getId(), attackRequestedEvent, true, () =>
+		var equip = new AtomicState("Equip", new StateCallbacks
+		{
+			onEnterAction = () =>
 			{
-				var item = inventory.getItem(currentSelectedSlot);
-				var stackedAmount = inventory.getStackAmountPerSlot(currentSelectedSlot);
-				if (item.type != ItemType.Projectile)
-				{
-					return false;
-				}
-				return stackedAmount > 0;
-			})
-			.addTransition(shootingProjectile.getId(), reloadProjectile.getId(), shootingEnterEvent, true, null, shootDuration)
+				selectSlot(lastSlotRequestIdx);
+				combatHsm.handleEvent(equipEnter);	
+			}
+		});
+
+		combatHsm = new CompoundState("Combat", [idle, shooting, reloadProjectile, throwing, aiming, equip])
+			.addTransition(idle.getId(), shooting.getId(), shootRequestedEvent, true, canShoot)
+			.addTransition(shooting.getId(), reloadProjectile.getId(), shootingEnterEvent, true, null, shootDuration)
 			.addTransition(reloadProjectile.getId(), idle.getId(), reloadEnterEvent, true, null, reloadDuration)
 
-			.addTransition(idle.getId(), attackMelee.getId(), attackRequestedEvent, true, () => inventory.getItem(currentSelectedSlot).type == ItemType.Melee)
-			.addTransition(attackMelee.getId(), idle.getId(), meleeAttackEnterEvent, true, null, meleeAttackDuration)
 			.addTransition(idle.getId(), throwing.getId(), throwChargeRequestEvent, true, () =>
 			{
-				var item = getCurrentlyUsedItem();
-				return item != null && item.canBeThrown;
+				return !isGunEquipped() && isItemEquipped() && getItemsInSlot(currentSelectedItemSlot).canBeThrown;
 			})
 			.addTransition(throwing.getId(), idle.getId(), throwReleasedEnterEvent, true, null, throwDuration)
 			.addTransition(throwing.getId(), idle.getId(), throwUnChargeRequestEvent)
-			.addTransition(idle.getId(), aiming.getId(), aimRrequest, true, () =>
-			{
-				var item = getCurrentlyUsedItem();
-				return item != null && item.canAim;
-			})
+			.addTransition(idle.getId(), aiming.getId(), aimRrequest, true, canShoot)
+			.addTransition(aiming.getId(), shooting.getId(), shootRequestedEvent)
 			.addTransition(aiming.getId(), idle.getId(), unAimRrequest)
+
+			.addTransition(idle.getId(), equip.getId(), changeEquipmentRequest)
+			.addTransition(equip.getId(), idle.getId(), equipEnter, true, null, equipDuration)
 			;
 
+		combatHsm.enterInitial();
 	}
 
-	private Item getCurrentlyUsedItem()
+	private void reduceCurrentItemAmount()
 	{
-		if (!inventory.isSlotUsed(currentSelectedSlot))
+		inventory.removeItem(currentSelectedItemSlot);
+		if (!inventory.isSlotUsed(currentSelectedItemSlot))
+		{
+			currentSelectedItemSlot = -1;
+			OnInventorySlotChaged?.Invoke();
+		}
+	}
+
+
+	private bool canShoot()
+	{
+		return isGunEquipped() && isItemEquipped();
+	}
+
+	private bool isGunEquipped()
+	{
+		return currentSelectedGunSlot != -1 && getItemsInSlot(currentSelectedGunSlot) != null;
+	}
+
+	private bool isItemEquipped()
+	{
+		return currentSelectedItemSlot != -1 && getItemsInSlot(currentSelectedItemSlot) != null;
+	}
+
+	private Item getItemsInSlot(int slot)
+	{
+		if (!inventory.isSlotUsed(slot))
 		{
 			return null;
 		}
-		return inventory.getItem(currentSelectedSlot);
+		return inventory.getItem(slot);
 	}
 
-	
 	private void setupCrouchHsm()
 	{
 		var standing = new AtomicState("Standing", new StateCallbacks
@@ -742,25 +777,20 @@ public partial class CharacterScene : Node3D
 		//DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
 	}
 
-	public void requestAttack()
+	public void requestShoot()
 	{
-		if (!inventory.isSlotUsed(currentSelectedSlot))
-		{
-			return;
-		}
-		combatHsm.handleEvent(attackRequestedEvent);
+		combatHsm.handleEvent(shootRequestedEvent);
 	}
 
 	private void shootEquippedProjectile()
 	{
-		inventory.removeItem(currentSelectedSlot);
-		spawnProjectileAction(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
+		shootProjectileAction(inventory.getItem(currentSelectedGunSlot).gunInfo, inventory.getItem(currentSelectedItemSlot), getHeadPosition(), lastDesiredAimDirection);
+		reduceCurrentItemAmount();
 	}
 
 	private void performMeleeAttack()
 	{
-		inventory.increaseTimesUsed(currentSelectedSlot);
-		meleeAttack(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
+		//meleeAttack(inventory.getItem(currentSelectedSlot), getHeadPosition(), lastDesiredAimDirection);
 	}
 
 
@@ -826,9 +856,38 @@ public partial class CharacterScene : Node3D
 		return -this.GlobalBasis.Z;
 	}
 
+	private int lastSlotRequestIdx;
 	public void requestSelectSlot(int idx)
 	{
-		currentSelectedSlot = idx;
+		if (idx < 0 || idx > inventory.getCapacity()-1)
+		{
+			return;
+		}
+		lastSlotRequestIdx = idx;
+		combatHsm.handleEvent(changeEquipmentRequest);
+	}
+
+	public void selectSlot(int idx)
+	{
+		var item = getItemsInSlot(idx);
+		if (item == null)
+		{
+			return;
+		}
+		if (item.isGun)
+		{
+			if (currentSelectedGunSlot == idx)
+			{
+				currentSelectedGunSlot = -1;
+				OnInventorySlotChaged?.Invoke();
+				return;
+			}
+			currentSelectedGunSlot = idx;
+			OnInventorySlotChaged?.Invoke();
+			return;
+		}
+
+		currentSelectedItemSlot = idx;
 		OnInventorySlotChaged?.Invoke();
 	}
 
@@ -872,15 +931,4 @@ public partial class CharacterScene : Node3D
 		combatHsm.handleEvent(throwReleaseRequestEvent);
 	}
 
-
-	public void requestSelectNextSlot(int dir)
-	{
-		var next = inventory.getFirstUsedSlot(currentSelectedSlot, dir);
-		if (next == -1)
-		{
-			return;
-		}
-		currentSelectedSlot = next;
-		OnInventorySlotChaged?.Invoke();
-	}
 }

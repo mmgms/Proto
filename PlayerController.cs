@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Godot;
 
 public class PlayerController
@@ -33,29 +34,16 @@ public class PlayerController
 			characterScene.requestClimb();
 		}
 
-		if (e.IsActionPressed("inventory_next"))
+		if (e is InputEventKey)
 		{
-			characterScene.requestSelectNextSlot(1);
-		}
-
-		if (e.IsActionPressed("inventory_prev"))
-		{
-			characterScene.requestSelectNextSlot(-1);
-		}
-
-		if (e.IsActionPressed("select_slot_1"))
-		{
-			characterScene.requestSelectSlot(0);
-		}
-
-		if (e.IsActionPressed("select_slot_2"))
-		{
-			characterScene.requestSelectSlot(1);
-		}
-
-		if (e.IsActionPressed("select_slot_3"))
-		{
-			characterScene.requestSelectSlot(2);
+			var keyPress = e as InputEventKey;
+			foreach (var i in Enumerable.Range((int)Key.Key0, 9))
+			{
+				if (keyPress.Pressed && keyPress.Keycode == (Key)i) 
+				{
+					characterScene.requestSelectSlot(i - (int)Key.Key0-1);				
+				}	
+			}
 		}
 
 		if (e.IsActionPressed("crouch"))
@@ -87,7 +75,7 @@ public class PlayerController
 
 		if (e.IsActionPressed("shoot"))
 		{
-			characterScene.requestAttack();
+			characterScene.requestShoot();
 			characterScene.reuestReleaseThrow();
 		}
 	}

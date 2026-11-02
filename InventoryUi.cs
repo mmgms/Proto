@@ -1,6 +1,7 @@
 using Godot;
 using Inventories;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 
 public partial class InventoryUi : PanelContainer
@@ -10,11 +11,11 @@ public partial class InventoryUi : PanelContainer
 	[Export]
 	public PackedScene itemSlotUi;
 	private LimitedSizeInventory<Item> limitedSizeInventory;
-	private Func<int> getSelectedSlot;
+	private Func<List<int>> getSelectedSlots;
 
-	public void setup(LimitedSizeInventory<Item> limitedSizeInventory, Func<int> getSelectedSlot)
+	public void setup(LimitedSizeInventory<Item> limitedSizeInventory, Func<List<int>> getSelectedSlots)
 	{
-		this.getSelectedSlot = getSelectedSlot;
+		this.getSelectedSlots = getSelectedSlots;
 		foreach (var child in container.GetChildren())
 		{
 			child.QueueFree();
@@ -32,7 +33,7 @@ public partial class InventoryUi : PanelContainer
 
 	public void update()
 	{
-		var selectedSlot = getSelectedSlot();
+		var selectedSlots = getSelectedSlots();
 		foreach (var i in Enumerable.Range(0, limitedSizeInventory.getCapacity()))
 		{
 			var instance = container.GetChild(i) as InventorySlotUi;
@@ -40,11 +41,11 @@ public partial class InventoryUi : PanelContainer
 			var item = limitedSizeInventory.getItem(i);
 			if (isUsed)
 			{
-				instance.setup(item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), i==selectedSlot, item.canBeStacked);
+				instance.setup(item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), selectedSlots.Contains(i), item.canBeStacked);
 			}
 			else
 			{
-				instance.setup("", -1, i == selectedSlot, false);
+				instance.setup("", -1, selectedSlots.Contains(i), false);
 			}
 		}
 	}

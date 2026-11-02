@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://b8pm0em80x6to"]
+
+[ext_resource type="PackedScene" uid="uid://d2a6fmiwryi3f" path="res://scenes/items/FireCracker.tscn" id="1_s8lvg"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_toejo"]
+
+[resource]
+script = ExtResource("2_toejo")
+id = 6
+canBeStacked = true
+canBeThrown = true
+packedScene = ExtResource("1_s8lvg")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"
