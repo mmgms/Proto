@@ -16,9 +16,11 @@ public partial class ProjectileScene : Node3D
 	private ProjectileComponent3D projectileComponent3D;
 	public bool enabled;
 	public bool destroyed;
+	public Node3D scene;
 	public void setup(Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide)
 	{
 		AddChild(scene);
+		this.scene = scene;
 		var overrideCollisionScenes = GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
 		if (overrideCollisionScenes.Count > 0)
 		{

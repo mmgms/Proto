@@ -766,7 +766,7 @@ public partial class Main : Node3D
 		setupProjectile(instance, character, item, position, finalVelocity, lockedOnCharacter);
 	}
 
-	private float shootVelocity = 30;
+	private float shootVelocity = 35;
 
 	public void shootProjectile(CharacterScene character, Gun gun, Item item, Vector3 position, Vector3 direction)
 	{
@@ -836,7 +836,7 @@ public partial class Main : Node3D
 						return;
 					}
 
-					var rope = spawnRope(instance.getTailPosition());
+					var rope = spawnRope((instance.scene.FindChild("GHTail") as Node3D).GlobalPosition);
 					instance.enabled = false;
 					setupProjectileInteractable(instance, item.id, () => {rope.destroyed = true;});
 				}

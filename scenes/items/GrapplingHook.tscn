@@ -41,3 +41,6 @@ mesh = SubResource("BoxMesh_vkttl")
 transform = Transform3D(-0.014495255, -0.9998175, -0.012442729, 0.75864655, -0.019103244, 0.65122235, -0.6513412, 0, 0.758785, -9.389513e-05, 0.05133616, -0.072109975)
 material_override = ExtResource("1_smrr6")
 mesh = SubResource("BoxMesh_vkttl")
+
+[node name="GHTail" type="Marker3D" parent="." unique_id=1604289572]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.20785512)
