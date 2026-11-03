@@ -783,6 +783,8 @@ public partial class Main : Node3D
 			}
 		});
 		doorScenes.Add(instance);
+		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(transform3D.Origin + Vector3.Up * 0.5f, Vector3.One);
+		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
 	}
 
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
@@ -1214,7 +1216,20 @@ public partial class Main : Node3D
 	private IEnumerable<Vector3I> getNeighBourTiles(Vector3I from)
 	{
 		return MathUtils.Funtions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
-				.Where((x) => world.getTile(x + Vector3I.Down).type == Tile.Type.Solid);
+				.Where((x) => 
+				{
+					if (world.getTile(x + Vector3I.Down).type != Tile.Type.Solid)
+					{
+						return false;
+					}
+					var tile = world.getTile(x);
+					if (tile.doorId == -1)
+					{
+						return true;
+					}
+					
+					return doorScenes[tile.doorId].isOpen;
+				});
 	}
 
 	public bool checkCanShoot(Vector3 posA, Vector3 posB)
