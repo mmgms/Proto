@@ -2,6 +2,8 @@ using Godot;
 
 namespace Definitions;
 
+public enum KeyId {SecurityRoom, StaffArea}
+
 public static class Layers
 {
 	public static uint staticLayer = 0b1;

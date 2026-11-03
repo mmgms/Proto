@@ -107,13 +107,14 @@ public partial class CharacterScene : Node3D
 	private Action<Gun, Item, Vector3, Vector3> shootProjectileAction;
 	private Action<Item, Vector3, Vector3, CharacterScene> throwAction;
 	private Action<Item, Vector3, Vector3> meleeAttack;
-	Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon;
+	private Func<Vector3, Vector3, float, CharacterScene> getCharacterThrowLockon;
 
 	private Vector3 lastRopeTopPosition;
 	private Vector3 lastRopeBottomPosition;
 
 	public int maxInventoryCapacity = 6;
 	public LimitedSizeInventory<Item> inventory;
+	public HashSet<Definitions.KeyId> keys = [];
 	private float headHeightStanding = 1.7f;
 	private float centerOfBodyHeightStanding = 1.5f;
 
@@ -139,6 +140,16 @@ public partial class CharacterScene : Node3D
 	public DisguiseType? groundCharacterType;
 
 	private HashSet<DisguiseType> disguisedCompromised = [];
+
+	public void addKey(Definitions.KeyId keyId)
+	{
+		keys.Add(keyId);
+	}
+
+	public bool hasKey(Definitions.KeyId keyId)
+	{
+		return keys.Contains(keyId);
+	}
 
 	public bool isDisguiseCompromised(DisguiseType disguiseType)
 	{

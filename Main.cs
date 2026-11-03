@@ -33,6 +33,8 @@ public partial class Main : Node3D
 	public Node3D charactersParent;
 	[Export]
 	public Node3D charactersSpawnerParent;
+	[Export]
+	public Node3D doorSpawnerParent;
 
 	[Export]
 	public Node3D projectileParent;
@@ -84,6 +86,11 @@ public partial class Main : Node3D
 	public PackedScene mossScene;
 	[Export]
 	public PackedScene aggroWaypointUiScene;
+	[Export]
+	public PackedScene doorScene;
+
+	[Export]
+	public PackedScene keyScene;
 
 	public CharacterScene playerCharacterScene;
 
@@ -103,6 +110,7 @@ public partial class Main : Node3D
 
 	private List<AiController> aiControllers;
 	private List<CharacterScene> characters;
+	private List<DoorScene> doorScenes;
 
 	private List<MossScene> mossScenes;
 	private List<RopeScene> ropeScenes;
@@ -134,7 +142,7 @@ public partial class Main : Node3D
 
 		characters = [];
 		aiControllers = [];
-		mossScenes =  [];
+		mossScenes = [];
 		ropeScenes = [];
 
 		this.fPSCameraController3D = new FPSCameraController3D(
@@ -155,7 +163,7 @@ public partial class Main : Node3D
 
 		foreach (var child in solidBlocksParent.GetChildren())
 		{
-			if(!(child is CsgBox3D))
+			if (!(child is CsgBox3D))
 			{
 				continue;
 			}
@@ -194,34 +202,21 @@ public partial class Main : Node3D
 						//GD.Print(pos);
 
 
+
+
 						world.setTile(gridIdx, new Tile { type = Tile.Type.Solid, material = material });
 					}
 				}
 			}
 		}
 
-		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene,  aggroWaypointUiScene, 
+		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene, aggroWaypointUiScene,
+
 			(id) => characters[id].GlobalPosition + Vector3.Up * 2.2f,
 			() => playerCharacterScene.GlobalPosition,
 			detectWaypointMaxRange);
-		var currentIdx = 0;
-		foreach (var child in charactersSpawnerParent.GetChildren())
-		{
-			var spawner = child as CharacterSpawnerScene;
-			if (spawner.Visible == false)
-			{
-				continue;
-			}
-			if (spawner.isPlayer)
-			{
-				spawnPlayer(spawner.Transform);
-				currentIdx += 1;
-				continue;
-			}
-			spawnAiCharacter(spawner, currentIdx);
-			currentIdx += 1;
-		}
 
+		setupCharacters();
 
 		projectiles = [];
 
@@ -236,7 +231,8 @@ public partial class Main : Node3D
 			previewThrowMeshinstance,
 			(from, to) =>
 			{
-				var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState, 
+				var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState,
+
 					Definitions.Layers.staticLayer, from, to);
 				if (res == null)
 				{
@@ -248,18 +244,60 @@ public partial class Main : Node3D
 			);
 
 		getCamera().Fov = regularCameraFov;
+		setupDoors();
 
 	}
 
-	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id)
+	private void setupDoors()
+	{
+		doorScenes = [];
+		foreach (var child in doorSpawnerParent.GetChildren())
+		{
+			var node = child as DoorScene;
+			child.QueueFree();
+			var isLocked = node.editorIsLocked;
+			spawnDoor(node.Transform, node.editorIsLocked ? node.editorKeyId : null, isLocked);
+		}
+	}
+
+
+	private void setupCharacters()
+	{
+		var currentIdx = 0;
+		foreach (var child in charactersSpawnerParent.GetChildren())
+		{
+			var spawner = child as CharacterSpawnerScene;
+			if (spawner.Visible == false)
+			{
+				continue;
+			}
+			if (spawner.isPlayer)
+			{
+				spawnPlayer(spawner.Transform);
+				currentIdx += 1;
+				continue;
+			}
+			spawnAiCharacter(spawner, currentIdx, spawner.hasKey ? spawner.keyId : null);
+			currentIdx += 1;
+		}
+	}
+
+
+	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id, Definitions.KeyId? keyId)
 	{
 		var transform = characterSpawnerScene.Transform;
 		var character = spawnCharacter(id, transform, false);
 
 		characters.Add(character);
+
 		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Bow), 0);
 		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Arrow), 1, 100);
 		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 2);
+
+		if (keyId != null)
+		{
+			character.addKey(keyId.Value);
+		}
 
 		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode, isTargetEnemy, getPath, getTargetingPosition, checkCanShoot, isTileWalkable);
 		aiControllers.Add(aiController);
@@ -379,14 +417,17 @@ public partial class Main : Node3D
 				}
 				if (lastInteractable.getActionDescription != null)
 				{
-					interactionDescription.Text = lastInteractable.getActionDescription(true);
+					interactionDescription.Text = lastInteractable.getActionDescription(lastInteractable.CanInteract(null));
 				}
 			},
 			onHandleEventAction = (e) =>
 			{
 				if (e.Equals(interactionConfirm))
 				{
-					lastInteractable.Interact(null);
+					if (lastInteractable.CanInteract(null))
+					{
+						lastInteractable.Interact(null);
+					}
 				}
 			}
 		});
@@ -464,6 +505,7 @@ public partial class Main : Node3D
 				{
 					aiControllers.ForEach((x) => x.process(delta));
 					characters.ForEach((x) => x.process(delta));
+					doorScenes.ForEach((x) => x.process(delta));
 					processObjects(delta);
 					processDebug();
 					processBodies();
@@ -507,7 +549,7 @@ public partial class Main : Node3D
 		if (area != null)
 		{
 			lastInteractable = area as Interactable3D;
-			if (!lastInteractable.IsEnabled() || !lastInteractable.CanInteract(null))
+			if (!lastInteractable.IsEnabled())
 			{
 				lastInteractable = null;
 			}
@@ -586,6 +628,11 @@ public partial class Main : Node3D
 
 			removeCharacterHandlingBody(instance.id);
 			aggroWaypointsManager.resetWaypointPerCharacter(instance.id);
+
+			if (!isPlayer)
+			{
+				dropKeys(instance);
+			}
 		};
 		instance.OnUnconcious += () =>
 		{
@@ -594,6 +641,11 @@ public partial class Main : Node3D
 	
 			removeCharacterHandlingBody(instance.id);
 			aggroWaypointsManager.resetWaypointPerCharacter(instance.id);
+
+			if (!isPlayer)
+			{
+				dropKeys(instance);
+			}
 		};
 
 		instance.interactable3D.getActionDescription = (available) =>
@@ -656,6 +708,81 @@ public partial class Main : Node3D
 		};
 		
 		return instance;
+	}
+
+	private void dropKeys(CharacterScene instance)
+	{
+		foreach (var id in instance.keys)
+		{
+			spawnKey(instance.Position + MathUtils.Funtions.RandomDirectionXZ() * 0.5f + Vector3.Up, id);
+		}
+	}
+
+	private List<KeyScene> keyScenes = [];
+	public void spawnKey(Vector3 posiiton, Definitions.KeyId id)
+	{
+		var instance = keyScene.Instantiate() as KeyScene;
+		GetTree().CurrentScene.AddChild(instance);
+		instance.setup(posiiton, id);
+		instance.interactable3D.getActionDescription = (enabled) =>
+		{
+			return $"Pick up {instance.keyId} key";
+		};
+		instance.interactable3D.SetCanInteractCallback((x) => true);
+		instance.interactable3D.SetInteractionCallback((x) => {
+			playerCharacterScene.addKey(instance.keyId);
+			instance.QueueFree();
+		});
+		keyScenes.Add(instance);
+	}
+	private DoorScene doorSceneToDebug;
+	public void spawnDoor(Transform3D transform3D, Definitions.KeyId? keyId, bool startLocked=false)
+	{
+		var instance = doorScene.Instantiate() as DoorScene;
+		GetTree().CurrentScene.AddChild(instance);
+		doorSceneToDebug = instance;
+		instance.setup(transform3D, keyId, startLocked);
+		instance.interactable3D.getActionDescription = (enabled) =>
+		{
+			if (instance.isLocked)
+			{
+				if (!enabled)
+				{
+					return $"Missing {instance.keyId} Key";
+				}
+				return $"Unlock With {instance.keyId} Key ";
+			}
+			if (instance.isClosed)
+			{
+				return "Open";
+			}
+			return "Close";	
+		};
+		instance.interactable3D.SetCanInteractCallback((x) =>
+		{
+			return instance.isOpen || 
+				(instance.isClosed && !instance.isLocked ) || 
+				(instance.isLocked && instance.keyId != null && playerCharacterScene.hasKey(instance.keyId.Value));
+		});
+		instance.interactable3D.SetInteractionCallback((x) =>
+		{
+			if (instance.isLocked)
+			{
+				instance.requestUnlock();
+				return;
+			}
+			if (instance.isClosed)
+			{
+				instance.requestOpen();
+				return;
+			}
+			if (instance.isOpen)
+			{
+				instance.requestClose();
+				return;
+			}
+		});
+		doorScenes.Add(instance);
 	}
 
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
@@ -869,6 +996,10 @@ public partial class Main : Node3D
 				{
 					instance.enabled = false;
 					setupProjectileInteractable(instance, item);
+					if (lockedOnCharacter != null)
+					{
+						lockedOnCharacter.hitBoxHead.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
+					}
 					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
 					return;
 				}
@@ -937,6 +1068,7 @@ public partial class Main : Node3D
 	[Export]
 	public PackedScene disguiseScene;
 
+	private List<DisguiseScene> disguiseScenes = [];
 
 	public void spawnDisguise(Vector3 position, CharacterScene.DisguiseType disguiseType)
 	{
@@ -956,6 +1088,7 @@ public partial class Main : Node3D
 			playerCharacterScene.setDisguise(instance.disguiseType);
 			instance.QueueFree();
 		});
+		disguiseScenes.Add(instance);
 
 	}
 
@@ -1208,7 +1341,8 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
+		//debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
+		debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 	}

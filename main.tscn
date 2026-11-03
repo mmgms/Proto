@@ -29,8 +29,10 @@
 [ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
 [ext_resource type="PackedScene" uid="uid://cvnvixdjaf1gg" path="res://scenes/AggroWaypointUiScene.tscn" id="18_a6jrf"]
+[ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
+[ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -60,7 +62,7 @@ bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
 [sub_resource type="ImmediateMesh" id="ImmediateMesh_qsp4k"]
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -72,6 +74,7 @@ ladderBlocksParent = NodePath("Ladders")
 solidBlocksParent = NodePath("Solid")
 charactersParent = NodePath("Characters")
 charactersSpawnerParent = NodePath("StartingPositions")
+doorSpawnerParent = NodePath("Doors")
 projectileParent = NodePath("Projectiles")
 spawnPositionParent = NodePath("StartingPositions")
 ropeParent = NodePath("Ropes")
@@ -93,6 +96,8 @@ viewModelScene = ExtResource("11_074og")
 hpProgressBar = NodePath("CanvasLayer/ProgressBar")
 mossScene = ExtResource("16_d13ii")
 aggroWaypointUiScene = ExtResource("18_a6jrf")
+doorScene = ExtResource("32_htxhm")
+keyScene = ExtResource("22_jq2sk")
 disguiseScene = ExtResource("17_0odxb")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
@@ -115,6 +120,7 @@ idleMode = 1
 
 [node name="CharacterSpawner3" parent="StartingPositions" unique_id=1414550207 instance=ExtResource("17_1u8w0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.937708, 0, -1.9473362)
+hasKey = true
 
 [node name="CharacterSpawner5" parent="StartingPositions" unique_id=692294829 instance=ExtResource("17_1u8w0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25.937708, 0, -1.9473362)
@@ -233,6 +239,12 @@ material = ExtResource("7_272bh")
 
 [node name="Projectiles" type="Node3D" parent="." unique_id=1579662328]
 
+[node name="Doors" type="Node3D" parent="." unique_id=1784816601]
+
+[node name="DoorScene" parent="Doors" unique_id=1623883707 instance=ExtResource("32_htxhm")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0, 0, -4)
+editorIsLocked = true
+
 [node name="Ropes" type="Node3D" parent="." unique_id=1986146072]
 
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1440511082]
@@ -265,10 +277,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = 438.0
-offset_top = 195.0
-offset_right = 478.0
-offset_bottom = 219.0
+offset_left = -557.0
+offset_top = -302.0
+offset_right = -517.0
+offset_bottom = -278.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("5_kek77")

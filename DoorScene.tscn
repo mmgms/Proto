@@ -1,0 +1,52 @@
+[gd_scene format=4 uid="uid://dh2mjnrvimodk"]
+
+[ext_resource type="Script" uid="uid://dp3j5vjjird3n" path="res://DoorScene.cs" id="1_0fa8t"]
+[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="2_3b8bd"]
+[ext_resource type="Material" uid="uid://cqkyrimw24c6o" path="res://materials/mat_metalB.tres" id="2_mb4kg"]
+
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_0fa8t"]
+data = PackedVector3Array(-0.5, -1, 0.05, -0.5, -1, -0.05, -0.5, 1, -0.05, 0.5, -1, -0.05, -0.5, -1, -0.05, -0.5, -1, 0.05, -0.5, 1, -0.05, -0.5, -1, -0.05, 0.5, -1, -0.05, -0.5, 1, -0.05, -0.5, 1, 0.05, -0.5, -1, 0.05, -0.5, -1, 0.05, -0.5, 1, 0.05, 0.5, 1, 0.05, 0.5, 1, 0.05, -0.5, 1, 0.05, -0.5, 1, -0.05, -0.5, -1, 0.05, 0.5, -1, 0.05, 0.5, -1, -0.05, 0.5, 1, 0.05, 0.5, -1, 0.05, -0.5, -1, 0.05, 0.5, -1, -0.05, 0.5, -1, 0.05, 0.5, 1, 0.05, 0.5, -1, -0.05, 0.5, 1, -0.05, -0.5, 1, -0.05, -0.5, 1, -0.05, 0.5, 1, -0.05, 0.5, 1, 0.05, 0.5, 1, 0.05, 0.5, 1, -0.05, 0.5, -1, -0.05)
+
+[sub_resource type="ArrayMesh" id="ArrayMesh_3b8bd"]
+_surfaces = [{
+"aabb": AABB(-0.5, -1, -0.05, 1, 2, 0.1),
+"attribute_data": PackedByteArray("AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/AACAPwAAgD8AAIA/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAPwAAgD8AAIA/"),
+"format": 34359738391,
+"primitive": 3,
+"uv_scale": Vector4(0, 0, 0, 0),
+"vertex_count": 36,
+"vertex_data": PackedByteArray("AAAAvwAAgL/NzEw9AAAAvwAAgL/NzEy9AAAAvwAAgD/NzEy9AAAAPwAAgL/NzEy9AAAAvwAAgL/NzEy9AAAAvwAAgL/NzEw9AAAAvwAAgD/NzEy9AAAAvwAAgL/NzEy9AAAAPwAAgL/NzEy9AAAAvwAAgD/NzEy9AAAAvwAAgD/NzEw9AAAAvwAAgL/NzEw9AAAAvwAAgL/NzEw9AAAAvwAAgD/NzEw9AAAAPwAAgD/NzEw9AAAAPwAAgD/NzEw9AAAAvwAAgD/NzEw9AAAAvwAAgD/NzEy9AAAAvwAAgL/NzEw9AAAAPwAAgL/NzEw9AAAAPwAAgL/NzEy9AAAAPwAAgD/NzEw9AAAAPwAAgL/NzEw9AAAAvwAAgL/NzEw9AAAAPwAAgL/NzEy9AAAAPwAAgL/NzEw9AAAAPwAAgD/NzEw9AAAAPwAAgL/NzEy9AAAAPwAAgD/NzEy9AAAAvwAAgD/NzEy9AAAAvwAAgD/NzEy9AAAAPwAAgD/NzEy9AAAAPwAAgD/NzEw9AAAAPwAAgD/NzEw9AAAAPwAAgD/NzEy9AAAAPwAAgL/NzEy9AAD/f/9//n8AAP9//3/+fwAA/3//f/5//38AAP//AAD/fwAA//8AAP9/AAD//wAA/////wAA/z//////AAD/P/////8AAP8/AAD/f/9//n8AAP9//3/+fwAA/3//f/5//3//fwAA/z//f/9/AAD/P/9//38AAP8//3//////AAD/f/////8AAP9//////wAA/38AAP//AAD/fwAA//8AAP9/AAD//wAA/3//fwAA/z//f/9/AAD/P/9//38AAP8/////f/9//n////9//3/+f////3//f/5//////wAA/z//////AAD/P/////8AAP8//3//////AAD/f/////8AAP9//////wAA////f/9//n////9//3/+f////3//f/5/")
+}]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
+size = Vector3(1, 2, 0.2)
+
+[node name="DoorScene" type="Node3D" unique_id=1623883707 node_paths=PackedStringArray("interactable3D", "pivot")]
+script = ExtResource("1_0fa8t")
+interactable3D = NodePath("Marker3D/AnimatableBody3D/Area3D")
+pivot = NodePath("Marker3D")
+
+[node name="Marker3D" type="Marker3D" parent="." unique_id=465138797]
+
+[node name="AnimatableBody3D" type="AnimatableBody3D" parent="Marker3D" unique_id=1163126752]
+sync_to_physics = false
+
+[node name="CSGBakedCollisionShape3D" type="CollisionShape3D" parent="Marker3D/AnimatableBody3D" unique_id=1604368032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0.0029907227)
+shape = SubResource("ConcavePolygonShape3D_0fa8t")
+
+[node name="CSGBakedMeshInstance3D" type="MeshInstance3D" parent="Marker3D/AnimatableBody3D" unique_id=10005073]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0.0029907227)
+material_override = ExtResource("2_mb4kg")
+mesh = SubResource("ArrayMesh_3b8bd")
+
+[node name="Area3D" type="Area3D" parent="Marker3D/AnimatableBody3D" unique_id=1254602067]
+collision_layer = 8
+collision_mask = 0
+monitoring = false
+script = ExtResource("2_3b8bd")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Marker3D/AnimatableBody3D/Area3D" unique_id=1373586032]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1, 0)
+shape = SubResource("BoxShape3D_8lruo")
+debug_color = Color(0.25623086, 0.6259075, 0.31396893, 0.41960785)
