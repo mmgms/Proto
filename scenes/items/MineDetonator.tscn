@@ -1,0 +1,23 @@
+[gd_scene format=3 uid="uid://b7xrq860brdue"]
+
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="1_mr4m6"]
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_8lruo"]
+top_radius = 0.05
+bottom_radius = 0.05
+height = 0.27
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_mr4m6"]
+height = 0.27
+radius = 0.05
+
+[node name="ProximityMine" type="Node3D" unique_id=1578422949]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=181726029]
+transform = Transform3D(-1, 8.742278e-08, 3.821371e-15, 0, -4.371139e-08, 1, 8.742278e-08, 1, 4.371139e-08, 0, 0, 0)
+material_override = ExtResource("1_mr4m6")
+mesh = SubResource("CylinderMesh_8lruo")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=526212315]
+transform = Transform3D(-1, 8.742278e-08, 3.821371e-15, 0, -4.371139e-08, 1, 8.742278e-08, 1, 4.371139e-08, 0, 0, 0)
+shape = SubResource("CylinderShape3D_mr4m6")

@@ -18,15 +18,11 @@ Bow ,
 
 Granade,
 
-ProximityMine
+ProximityMine,
+RemoteMine,
+RemoteMineController,
 } 
 
-
-public class ItemSlot
-{
-	public Item item;
-	public int stackedAmount;
-} 
 
 [GlobalClass]
 public partial class Item: Resource
@@ -40,6 +36,10 @@ public partial class Item: Resource
 	public bool canBeStacked;
 	[Export]
 	public bool canBeThrown;
+	
+	[Export]
+	public bool canBeUsed;
+
 	[Export]
 	public bool canAim;
 	[Export]

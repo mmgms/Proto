@@ -341,7 +341,7 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
-				characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.Knife).First()); 
+				characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.item.id == ItemId.Knife).First()); 
 				planPath(currentTarget.GlobalPosition);
 			},
 			onProcessAction = (delta) =>

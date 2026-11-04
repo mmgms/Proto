@@ -61,6 +61,11 @@ public class PlayerController
 		// 	characterScene.requestUnCrouch();
 		// }
 
+		if (e.IsActionPressed("use"))
+		{
+			characterScene.requestUse();
+		}
+
 		if (e.IsActionPressed("throw"))
 		{
 			characterScene.requestAim();

@@ -10,10 +10,10 @@ public partial class InventoryUi : PanelContainer
 	public HBoxContainer container;
 	[Export]
 	public PackedScene itemSlotUi;
-	private LimitedSizeInventory<Item> limitedSizeInventory;
+	private LimitedSizeInventory<CharacterScene.ItemSlot> limitedSizeInventory;
 	private Func<List<int>> getSelectedSlots;
 
-	public void setup(LimitedSizeInventory<Item> limitedSizeInventory, Func<List<int>> getSelectedSlots)
+	public void setup(LimitedSizeInventory<CharacterScene.ItemSlot> limitedSizeInventory, Func<List<int>> getSelectedSlots)
 	{
 		this.getSelectedSlots = getSelectedSlots;
 		foreach (var child in container.GetChildren())
@@ -38,10 +38,10 @@ public partial class InventoryUi : PanelContainer
 		{
 			var instance = container.GetChild(i) as InventorySlotUi;
 			var isUsed = limitedSizeInventory.isSlotUsed(i);
-			var item = limitedSizeInventory.getItem(i);
+			var itemslot = limitedSizeInventory.getItem(i);
 			if (isUsed)
 			{
-				instance.setup(item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), selectedSlots.Contains(i), item.canBeStacked);
+				instance.setup(itemslot.item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), selectedSlots.Contains(i), itemslot.item.canBeStacked);
 			}
 			else
 			{

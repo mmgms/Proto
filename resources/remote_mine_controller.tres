@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://c6hxtx3qqspi"]
+
+[ext_resource type="PackedScene" uid="uid://b7xrq860brdue" path="res://scenes/items/MineDetonator.tscn" id="1_7x02a"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="1_qvgmy"]
+
+[resource]
+script = ExtResource("1_qvgmy")
+id = 12
+canBeUsed = true
+packedScene = ExtResource("1_7x02a")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

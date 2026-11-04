@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://dup7obgel7tov"]
+
+[ext_resource type="PackedScene" uid="uid://dqpxjxmgprx1x" path="res://scenes/items/ProximityMine.tscn" id="1_xw2jo"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_628m7"]
+
+[resource]
+script = ExtResource("2_628m7")
+id = 11
+canBeThrown = true
+packedScene = ExtResource("1_xw2jo")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

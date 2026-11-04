@@ -29,22 +29,15 @@
 [ext_resource type="PackedScene" uid="uid://cmlom6knegpqq" path="res://scenes/MossScene.tscn" id="16_d13ii"]
 [ext_resource type="PackedScene" uid="uid://u38d3sh3h1as" path="res://scenes/DisguiseScene.tscn" id="17_0odxb"]
 [ext_resource type="PackedScene" uid="uid://26rw3niba43h" path="res://CharacterSpawnerScene.tscn" id="17_1u8w0"]
-[ext_resource type="PackedScene" uid="uid://dqpxjxmgprx1x" path="res://scenes/items/ProximityMine.tscn" id="17_facbu"]
+[ext_resource type="Resource" uid="uid://c36848qftxpto" path="res://resources/proximity_mine.tres" id="17_ok6jj"]
 [ext_resource type="PackedScene" uid="uid://cvnvixdjaf1gg" path="res://scenes/AggroWaypointUiScene.tscn" id="18_a6jrf"]
-[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="18_b1qrp"]
+[ext_resource type="Resource" uid="uid://dup7obgel7tov" path="res://resources/remote_mine.tres" id="18_b1qrp"]
+[ext_resource type="Resource" uid="uid://c6hxtx3qqspi" path="res://resources/remote_mine_controller.tres" id="19_come4"]
 [ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
 [ext_resource type="PackedScene" uid="uid://bt3vr8xlkgvjw" path="res://resources/ExplosionScene.tscn" id="25_0rl1p"]
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
-
-[sub_resource type="Resource" id="Resource_xdw13"]
-script = ExtResource("18_b1qrp")
-id = 10
-canBeStacked = true
-canBeThrown = true
-packedScene = ExtResource("17_facbu")
-metadata/_custom_type_script = "uid://b8bnr2ie8r16b"
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -98,7 +91,7 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), SubResource("Resource_xdw13")])
+allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 lockedOnUi = NodePath("CanvasLayer/LockedOnUi")
 previewThrowMeshinstance = NodePath("ThrowPreviewMesh")

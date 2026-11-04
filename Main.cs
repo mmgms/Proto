@@ -106,7 +106,8 @@ public partial class Main : Node3D
 
 	private float projectileSpeed = 12;
 
-	private List<ProjectileScene> projectiles;
+	private int currentProjId = 0;
+	private Dictionary<int, ProjectileScene> projectiles;
 
 	private List<AiController> aiControllers;
 	private List<CharacterScene> characters;
@@ -290,9 +291,9 @@ public partial class Main : Node3D
 
 		characters.Add(character);
 
-		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Bow), 0);
-		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Arrow), 1, 100);
-		character.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 2);
+		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Bow), 0);
+		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Arrow), 1, 100);
+		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 2);
 
 		if (keyId != null)
 		{
@@ -349,12 +350,12 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower),0);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.MossSeeds), 5, 30);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower), 5);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
@@ -612,6 +613,7 @@ public partial class Main : Node3D
 			isFacingObstacle, getDirectionIntoLadder, 
 			(g, i, p, d) => shootProjectile(instance, g, i, p, d),
 			(i, p, d, ch) => throwProjectile(instance, i, p, d, ch),
+			(i) => useItem(instance, i),
 			(i, p, d) => performMeleeAttack(instance, i, p, d),
 			getCharacterThrowLockon
 			);
@@ -897,7 +899,7 @@ public partial class Main : Node3D
 
 	private float throwVelocity = 5;
 	private float throwFastVelocity = 25;
-	public void throwProjectile(CharacterScene character, Item item, Vector3 position, Vector3 direction, CharacterScene lockedOnCharacter)
+	public void throwProjectile(CharacterScene character, CharacterScene.ItemSlot slot, Vector3 position, Vector3 direction, CharacterScene lockedOnCharacter)
 	{
 		var instance = projectileScene.Instantiate() as ProjectileScene;
 
@@ -909,12 +911,12 @@ public partial class Main : Node3D
 			finalVelocity = position.DirectionTo(lockedOnCharacter.getHeadPosition()) * throwFastVelocity;
 		}
 
-		setupProjectile(instance, character, item, position, finalVelocity, lockedOnCharacter);
+		setupProjectile(instance, character, slot.item, position, finalVelocity, lockedOnCharacter, slot.itemSceneControlledId);
 	}
 
 	private float shootVelocity = 35;
 
-	public void shootProjectile(CharacterScene character, Gun gun, Item item, Vector3 position, Vector3 direction)
+	public void shootProjectile(CharacterScene character, Gun gun, CharacterScene.ItemSlot slot, Vector3 position, Vector3 direction)
 	{
 		var instance = projectileScene.Instantiate() as ProjectileScene;
 
@@ -922,8 +924,24 @@ public partial class Main : Node3D
 
 		var finalVelocity = shootVelocity * direction;
 
-		setupProjectile(instance, character, item, position, finalVelocity, null);
+		setupProjectile(instance, character, slot.item, position, finalVelocity, null, slot.itemSceneControlledId);
 	}
+
+	public void useItem(CharacterScene character, CharacterScene.ItemSlot slot)
+	{
+		switch (slot.item.id)
+		{
+			case ItemId.RemoteMineController:
+				var projectileScene = projectiles[slot.itemSceneControlledId];
+				alertNoise(projectileScene.GlobalPosition, granadeNoiseRange);
+				explode(projectileScene.GlobalPosition, granadeExplosionRange);
+				projectileScene.destroyed = true;
+				break;
+			default:
+				break;
+		}
+	}
+
 	public float knifeNoiseRange = 4;
 	public float granadeNoiseRange = 10;
 	public float brickNoiseRange = 4;
@@ -933,9 +951,17 @@ public partial class Main : Node3D
 
 	public float proximityMineRange = 2;
 
-	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter)
+	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter, int sceneControlledId)
 	{
-		instance.setup(position, velocity, item.packedScene.Instantiate() as Node3D,
+		if (item.id == ItemId.RemoteMine)
+		{
+			var remoteItem = allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMineController);
+			var slotIdx = character.inventory.getFirstUnusedSlot();
+			Debug.Assert(slotIdx != -1);
+			character.addItem(remoteItem, slotIdx, 1, instance.id);
+			
+		}
+		instance.setup(projectiles.Count, position, velocity, item.packedScene.Instantiate() as Node3D,
 			(p, n) =>
 			{
 				if (item.id == ItemId.Knife)
@@ -962,13 +988,20 @@ public partial class Main : Node3D
 				if (item.id == ItemId.ProximityMine)
 				{
 					instance.enabled = false;
-					instance.snapToSurfaceAsync(p, n);
+					_ = instance.snapToSurfaceAsync(p, n);
 					instance.setAsProximityDetector(proximityMineRange, (hb) =>
 					{
 						alertNoise(p, granadeNoiseRange);
 						explode(p, granadeExplosionRange);
 						instance.destroyed = true;
 					});
+					return;
+				}
+
+				if (item.id == ItemId.RemoteMine)
+				{
+					instance.enabled = false;
+					_ = instance.snapToSurfaceAsync(p, n);
 					return;
 				}
 
@@ -1062,11 +1095,16 @@ public partial class Main : Node3D
 				{
 					return;
 				}
+				if (item.id == ItemId.RemoteMine)
+				{
+					return;
+				}
 				instance.setAsRigidBody();
 				setupProjectileInteractable(instance, item);
 
-			});
-		projectiles.Add(instance);
+			}, sceneControlledId);
+		projectiles[currentProjId] = instance;
+		currentProjId += 1;
 	}
 
 
@@ -1137,22 +1175,20 @@ public partial class Main : Node3D
 
 		instance.interactable3D.SetCanInteractCallback((x) =>
 		{
-			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
+			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(new CharacterScene.ItemSlot{item=item});
 			return slot != -1;
 		});
 
 		instance.interactable3D.SetInteractionCallback((x) =>
 		{
-			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(item);
-			if (slot != -1)
+			var newItemSlot = new CharacterScene.ItemSlot{item=item, itemSceneControlledId=instance.controlledSceneId};
+			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(newItemSlot);
+			if (pickedUpAction != null)
 			{
-				if (pickedUpAction != null)
-				{
-					pickedUpAction();
-				}
-				instance.destroyed = true;
-				playerCharacterScene.inventory.addItem(item, slot);
+				pickedUpAction();
 			}
+			instance.destroyed = true;
+			playerCharacterScene.inventory.addItem(newItemSlot, slot);
 		});
 
 		instance.interactable3D.getActionDescription = (available) =>
@@ -1362,25 +1398,25 @@ public partial class Main : Node3D
 		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPosition();
 	}
 
-
+	private List<int> projectilesIdToRemove = new List<int>(10);
 	private void processObjects(float delta)
 	{
-		projectiles.ForEach((x) =>
+		projectilesIdToRemove.Clear();
+		foreach (var (key, val) in projectiles)
 		{
-			x.process(delta);
-
-		});
-		projectiles.ForEach((x) =>
-		{
-			if (x.destroyed)
+			val.process(delta);
+			if (val.destroyed)
 			{
-				x.QueueFree();
+				val.QueueFree();
+				projectilesIdToRemove.Add(key);
 			}
-		});
-		projectiles.RemoveAll((x) => x.destroyed);
+		}
+		foreach (var id in projectilesIdToRemove)
+		{
+			projectiles.Remove(id);
+		}
 
 		mossScenes.ForEach((x) =>
-
 		{
 			x.process(delta);
 			if (x.destroyed)
@@ -1410,8 +1446,8 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		//debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
-		debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
+		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
+		//debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);
 	}
