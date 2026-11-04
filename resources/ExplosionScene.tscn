@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://bt3vr8xlkgvjw"]
+
+[ext_resource type="Script" uid="uid://b60lebj8brlve" path="res://resources/ExplosionScene.cs" id="1_r3727"]
+[ext_resource type="Shader" uid="uid://dmifk31etl2kl" path="res://materials/mat_explosion.tres" id="2_3mc1v"]
+[ext_resource type="AudioStream" uid="uid://bk1hton7hfyhi" path="res://assets/explosion.wav" id="3_hrop7"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_hrop7"]
+render_priority = 0
+shader = ExtResource("2_3mc1v")
+
+[sub_resource type="Curve" id="Curve_r3727"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 2
+
+[sub_resource type="CurveTexture" id="CurveTexture_b1qrp"]
+curve = SubResource("Curve_r3727")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_ok6jj"]
+resource_local_to_scene = true
+gravity = Vector3(0, 0, 0)
+scale_min = 4.0
+scale_max = 4.0
+scale_curve = SubResource("CurveTexture_b1qrp")
+
+[sub_resource type="SphereMesh" id="SphereMesh_facbu"]
+
+[node name="ExplosionScene" type="Node3D" unique_id=265296451 node_paths=PackedStringArray("gpuParticles3D", "audioStreamPlayer3D")]
+script = ExtResource("1_r3727")
+gpuParticles3D = NodePath("GPUParticles3D2")
+audioStreamPlayer3D = NodePath("AudioStreamPlayer3D")
+
+[node name="GPUParticles3D2" type="GPUParticles3D" parent="." unique_id=628529556]
+material_override = SubResource("ShaderMaterial_hrop7")
+emitting = false
+amount = 1
+lifetime = 0.25
+one_shot = true
+explosiveness = 1.0
+transform_align = 1
+transform_align_channel_filter = 1
+process_material = SubResource("ParticleProcessMaterial_ok6jj")
+draw_pass_1 = SubResource("SphereMesh_facbu")
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=204252635]
+stream = ExtResource("3_hrop7")

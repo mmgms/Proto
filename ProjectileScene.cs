@@ -75,10 +75,39 @@ public partial class ProjectileScene : Node3D
 		isRigidBody = true;
 	}
 
+	public async Task snapToSurfaceAsync(Vector3 position, Vector3 normal)
+	{
+		this.GlobalPosition = position;
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		this.LookAt(position - normal * 2);
+	}
+
+	private float proximityRange;
+	private Action<HitBox3D> actionOnDetected;
+	private bool isDetectingProximity;
+	public void setAsProximityDetector(float range, Action<HitBox3D> actionOnDetected)
+	{
+		this.proximityRange = range;
+		this.actionOnDetected = actionOnDetected;
+		isDetectingProximity = true;
+	}
+
 	public void process(float delta)
 	{
 		if (!enabled)
 		{
+			if (isDetectingProximity)
+			{
+				var from = this.GlobalPosition + this.GlobalBasis.Z * 0.1f; 
+				var to = from + this.GlobalBasis.Z * proximityRange;
+	
+				var res = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(this.GetWorld3D().DirectSpaceState, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 
+					from, to);
+				if (res != null)
+				{
+					actionOnDetected(res as HitBox3D);
+				}
+			}
 			return;
 		}
 		if (isRigidBody)

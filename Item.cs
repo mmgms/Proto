@@ -3,18 +3,22 @@ using Godot;
 
 public enum ItemId {
 None, 
-// change npc state
+
 Knife,
 Arrow, 
 Brick, 
-// change world
+
 GrapplingHook, 
 MossSeeds, 
-// change behaviour
+
 FireCracker, 
-// Guns
+
 Thrower,
-Bow 
+Bow ,
+
+Granade,
+
+ProximityMine
 } 
 
 

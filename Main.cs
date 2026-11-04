@@ -351,9 +351,9 @@ public partial class Main : Node3D
 
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower),0);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.GrapplingHook), 2, 3);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 3, 30);
-		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Brick), 4, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
+		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
 		playerCharacterScene.inventory.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.MossSeeds), 5, 30);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
@@ -925,8 +925,13 @@ public partial class Main : Node3D
 		setupProjectile(instance, character, item, position, finalVelocity, null);
 	}
 	public float knifeNoiseRange = 4;
+	public float granadeNoiseRange = 10;
 	public float brickNoiseRange = 4;
 	public float fireCrackerNoiseRange = 6;
+
+	public float granadeExplosionRange = 4;
+
+	public float proximityMineRange = 2;
 
 	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter)
 	{
@@ -946,6 +951,27 @@ public partial class Main : Node3D
 					setupProjectileInteractable(instance, item);
 					return;
 				}
+				if (item.id == ItemId.Granade)
+				{
+					alertNoise(p, granadeNoiseRange);
+					explode(p, granadeExplosionRange);
+					instance.destroyed = true;
+					return;
+				}
+
+				if (item.id == ItemId.ProximityMine)
+				{
+					instance.enabled = false;
+					instance.snapToSurfaceAsync(p, n);
+					instance.setAsProximityDetector(proximityMineRange, (hb) =>
+					{
+						alertNoise(p, granadeNoiseRange);
+						explode(p, granadeExplosionRange);
+						instance.destroyed = true;
+					});
+					return;
+				}
+
 				if (item.id == ItemId.FireCracker)
 				{
 					alertNoise(p + n/2, fireCrackerNoiseRange);
@@ -1023,6 +1049,17 @@ public partial class Main : Node3D
 				{
 					instance.destroyed = true;
 					hb.Hit(new Definitions.DamageInfo{damage=1, isLethal=false});
+					return;
+				}
+				if (item.id == ItemId.Granade)
+				{
+					alertNoise(hb.GlobalPosition, granadeNoiseRange);
+					explode(hb.GlobalPosition, granadeExplosionRange);
+					instance.destroyed = true;
+					return;
+				}
+				if (item.id == ItemId.ProximityMine)
+				{
 					return;
 				}
 				instance.setAsRigidBody();
@@ -1138,6 +1175,23 @@ public partial class Main : Node3D
 	private AiController getAiController(int characterid)
 	{
 		return aiControllers[characterid-1];
+	}
+	
+	public float explosionDamange = 1000;
+
+	[Export]
+	public PackedScene explosionScene;
+	public void explode(Vector3 pos, float range)
+	{
+		var areas = PhysicsUtils.Queries.CollectAreasInRadius3D(this.GetWorld3D().DirectSpaceState, pos, Definitions.Layers.hitboxLayer, range);
+		foreach (var area in areas)
+		{
+			(area as HitBox3D).Hit(new Definitions.DamageInfo{damage=explosionDamange});
+		}
+		var instance = explosionScene.Instantiate() as ExplosionScene;
+		GetTree().CurrentScene.AddChild(instance);
+		instance.setup(pos, range);
+
 	}
 
 	public void alertNoise(Vector3 pos, float range)
