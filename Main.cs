@@ -300,7 +300,9 @@ public partial class Main : Node3D
 			character.addKey(keyId.Value);
 		}
 
-		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode, isTargetEnemy, getPath, getTargetingPosition, checkCanShoot, isTileWalkable);
+		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode,
+			isTargetEnemy, (from, to) => getPath(from, to, true), getTargetingPosition, checkCanShoot, isTileWalkable,
+			getTileDoorInfo, openDoorOnTile);
 		aiControllers.Add(aiController);
 
 		aiToDebug = aiController;
@@ -853,6 +855,21 @@ public partial class Main : Node3D
 		return true;
 	}
 
+	public AiController.TileDoorInfo? getTileDoorInfo(Vector3I idx)
+	{	
+		var tile = world.getTile(idx);
+		if(tile.doorId == -1)
+		{
+			return null;
+		}
+		return new AiController.TileDoorInfo{isOpen = doorScenes[tile.doorId].isOpen};
+	}
+
+	public void openDoorOnTile(Vector3I idx)
+	{
+		doorScenes[world.getTile(idx).doorId].requestOpen();
+	}
+
 	public CharacterScene.ClimbInfo getClimbInfo(CharacterScene characterScene)
 	{
 		var info = new CharacterScene.ClimbInfo();
@@ -1278,7 +1295,7 @@ public partial class Main : Node3D
 		var fromIdx = MathUtils.Funtions.GetGridIdxFromPos(noiseSource, Vector3.One);
 		var toIdx = MathUtils.Funtions.GetGridIdxFromPos(to, Vector3.One);
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
-			(x) => getNeighBourTiles(x).Where((x) => x.DistanceTo(fromIdx) < maxRange), 
+			(x) => getNeighBourTiles(x, false).Where((x) => x.DistanceTo(fromIdx) < maxRange), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null);
 		if (path.Count == 0)
 		{
@@ -1307,17 +1324,17 @@ public partial class Main : Node3D
 		return cameraYaw.GetChild(0).GetChild(0) as Camera3D;
 	}
 
-	private IEnumerable<Vector3> getPath(Vector3 from, Vector3 to)
+	private IEnumerable<Vector3> getPath(Vector3 from, Vector3 to, bool ignoreDoor)
 	{
 		var fromIdx = MathUtils.Funtions.GetGridIdxFromPos(from, Vector3.One);
 		var toIdx = MathUtils.Funtions.GetGridIdxFromPos(to, Vector3.One);
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
-			(x) => getNeighBourTiles(x).Where((x) => x.DistanceTo(fromIdx) < 10), 
+			(x) => getNeighBourTiles(x, ignoreDoor).Where((x) => x.DistanceTo(fromIdx) < 10), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null, true );
 		return path.Select((x) => MathUtils.Funtions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f);
 	}
 
-	private IEnumerable<Vector3I> getNeighBourTiles(Vector3I from)
+	private IEnumerable<Vector3I> getNeighBourTiles(Vector3I from, bool ignoreDoor)
 	{
 		return MathUtils.Funtions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
 				.Where((x) => 
@@ -1325,6 +1342,10 @@ public partial class Main : Node3D
 					if (world.getTile(x + Vector3I.Down).type != Tile.Type.Solid)
 					{
 						return false;
+					}
+					if (ignoreDoor)
+					{
+						return true;
 					}
 					var tile = world.getTile(x);
 					if (tile.doorId == -1)

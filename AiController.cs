@@ -41,6 +41,14 @@ public class AiController
 	private Func<Vector3, Vector3, float, Vector3?> getTargetingPosition;
 	private Func<Vector3, Vector3, IEnumerable<Vector3>> getPath;
 
+	public struct TileDoorInfo
+	{
+		public bool isOpen;
+	}
+
+	private Func<Vector3I, TileDoorInfo?> getTileDoorInfo;
+	private Action<Vector3I> openDoor;
+
 	private Func<Vector3, Vector3, bool> checkCanShoot;
 	private CharacterScene currentTarget;
 
@@ -78,7 +86,10 @@ public class AiController
 		Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, 
 		Func<Vector3, Vector3, float, Vector3?> getTargetingPosition,
 		Func<Vector3, Vector3, bool> checkCanShoot,
-		Func<Vector3I, bool> isTileWalkable)
+		Func<Vector3I, bool> isTileWalkable,
+		Func<Vector3I, TileDoorInfo?> getTileDoorInfo,
+		Action<Vector3I> openDoor
+		)
 	{
 		currentPath = [];
 		this.isTarget = isTarget;
@@ -86,6 +97,9 @@ public class AiController
 		this.getPath = getPath;
 		this.getTargetingPosition = getTargetingPosition;
 		this.checkCanShoot = checkCanShoot;
+		this.getTileDoorInfo = getTileDoorInfo;
+		this.openDoor = openDoor;
+
 		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPosition());
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRange, visionConeDeg / 2).SetDirectionCallback(() => characterScene.getHeading()));
 		//aiVision.AddShape(new AiVision3D.AiVision3DShapeSphere(maxVisRangeClose));
@@ -369,6 +383,12 @@ public class AiController
 		{
 			characterScene.setGlobalMovementDirection(Vector3.Zero);
 			return true;
+		}
+		var tileIdx = MathUtils.Funtions.GetGridIdxFromPos(currentPath[currentPathIdx], Vector3.One);
+		var doorInfo = getTileDoorInfo(tileIdx);
+		if (doorInfo != null)
+		{
+			openDoor(tileIdx);
 		}
 
 		characterScene.setGlobalMovementDirection(characterScene.GlobalPosition.DirectionTo(currentPath[currentPathIdx]));
