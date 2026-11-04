@@ -912,6 +912,8 @@ public partial class Main : Node3D
 		}
 
 		setupProjectile(instance, character, slot.item, position, finalVelocity, lockedOnCharacter, slot.itemSceneControlledId);
+
+		alertIllegalAction(character);
 	}
 
 	private float shootVelocity = 35;
@@ -925,6 +927,18 @@ public partial class Main : Node3D
 		var finalVelocity = shootVelocity * direction;
 
 		setupProjectile(instance, character, slot.item, position, finalVelocity, null, slot.itemSceneControlledId);
+
+		alertIllegalAction(character);
+	}
+
+	public float illegalActionRange = 5;
+	public void alertIllegalAction(CharacterScene who)
+	{
+		var charactersInvolved = collectCharactersInRange(who.GlobalPosition, illegalActionRange).Where((x) => x != playerCharacterScene);
+		foreach (var character in charactersInvolved)
+		{
+			getAiController(character.id).alertIllegalAction(who);
+		}
 	}
 
 	public void useItem(CharacterScene character, CharacterScene.ItemSlot slot)
