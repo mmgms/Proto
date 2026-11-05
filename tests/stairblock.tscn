@@ -2,8 +2,8 @@
 
 [ext_resource type="Material" uid="uid://j0jl3oeavjmi" path="res://materials/mat_brick.tres" id="1_33qp4"]
 
-[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_lyg3l"]
-data = PackedVector3Array(0, 0, 0, 0, 0, -1, 0, 1, -1, 0, 0, -1, 1, 0, -1, 0, 1, -1, 0, 0, -1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 1, -1, 1, 0, -1, 0, 1, -1, 0, 1, 0, 0, 0, 0, 1, 0, 0, 1, 0, -1, 0, 0, -1, 1, 0, -1, 1, 0, 0, 0, 1, 0)
+[sub_resource type="ConcavePolygonShape3D" id="ConcavePolygonShape3D_33qp4"]
+data = PackedVector3Array(0, 0, 0, 0, 0, -1, -0.05, 1.0500001, -1, 0, 0, -1, 1.0500001, -0.05, -1, -0.05, 1.0500001, -1, 0, 0, -1, 0, 0, 0, 1.0500001, -0.05, 0, -0.05, 1.0500001, 0, 1.0500001, -0.05, 0, 0, 0, 0, -0.05, 1.0500001, 0, -0.05, 1.0500001, -1, 1.0500001, -0.05, -1, -0.05, 1.0500001, -1, -0.05, 1.0500001, 0, 0, 0, 0, 1.0500001, -0.05, 0, 1.0500001, -0.05, -1, 0, 0, -1, 1.0500001, -0.05, -1, 1.0500001, -0.05, 0, -0.05, 1.0500001, 0)
 
 [node name="Node3D" type="Node3D" unique_id=1042768789]
 
@@ -19,6 +19,10 @@ size = Vector3(1, 0.5, 0.5)
 
 [node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=371611251]
 
-[node name="CSGBakedCollisionShape3D" type="CollisionShape3D" parent="StaticBody3D" unique_id=948956778]
+[node name="CSGPolygon3D" type="CSGPolygon3D" parent="StaticBody3D" unique_id=366126291]
+visible = false
+polygon = PackedVector2Array(0, 0, -0.05, 1.0500001, 1.0500001, -0.05)
+
+[node name="CSGBakedCollisionShape3D2" type="CollisionShape3D" parent="StaticBody3D" unique_id=1748705309]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.5, -0.5, -0.5)
-shape = SubResource("ConcavePolygonShape3D_lyg3l")
+shape = SubResource("ConcavePolygonShape3D_33qp4")

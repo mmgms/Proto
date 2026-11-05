@@ -660,11 +660,11 @@ public partial class Main : Node3D
 			}
 			return "Already Wearing Disguise";
 		};
-		instance.interactable3D.SetCanInteractCallback((x) =>
+		instance.interactable3D.canInteract = (x) =>
 		{
 			return instance.disguiseWearing != null;
-		});
-		instance.interactable3D.SetInteractionCallback((x) =>
+		};
+		instance.interactable3D.onInteraction = (x) =>
 		{
 			if (instance.disguiseWearing == null)
 			{
@@ -677,7 +677,7 @@ public partial class Main : Node3D
 			playerCharacterScene.setDisguise(instance.disguiseWearing); 
 
 			instance.setDisguise(null);
-		});
+		};
 
 		instance.OnDisguiseCompromisedAdded += (disguise) =>
 		{
@@ -732,11 +732,11 @@ public partial class Main : Node3D
 		{
 			return $"Pick up {instance.keyId} key";
 		};
-		instance.interactable3D.SetCanInteractCallback((x) => true);
-		instance.interactable3D.SetInteractionCallback((x) => {
+		instance.interactable3D.canInteract = (x) => true;
+		instance.interactable3D.onInteraction = (x) => {
 			playerCharacterScene.addKey(instance.keyId);
 			instance.QueueFree();
-		});
+		};
 		keyScenes.Add(instance);
 	}
 	private DoorScene doorSceneToDebug;
@@ -762,13 +762,13 @@ public partial class Main : Node3D
 			}
 			return "Close";	
 		};
-		instance.interactable3D.SetCanInteractCallback((x) =>
+		instance.interactable3D.canInteract = (x) =>
 		{
 			return instance.isOpen || 
 				(instance.isClosed && !instance.isLocked ) || 
 				(instance.isLocked && instance.keyId != null && playerCharacterScene.hasKey(instance.keyId.Value));
-		});
-		instance.interactable3D.SetInteractionCallback((x) =>
+		};
+		instance.interactable3D.onInteraction = (x) =>
 		{
 			if (instance.isLocked)
 			{
@@ -785,7 +785,7 @@ public partial class Main : Node3D
 				instance.requestClose();
 				return;
 			}
-		});
+		};
 		doorScenes.Add(instance);
 		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(transform3D.Origin + Vector3.Up * 0.5f, Vector3.One);
 		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
@@ -998,7 +998,7 @@ public partial class Main : Node3D
 				if (item.id == ItemId.Knife)
 				{
 					instance.setAsRigidBody();
-					alertNoise(p, knifeNoiseRange);
+					alertNoise(p + n/2, knifeNoiseRange);
 					setupProjectileInteractable(instance, item);
 					return;
 				}
@@ -1010,7 +1010,7 @@ public partial class Main : Node3D
 				}
 				if (item.id == ItemId.Granade)
 				{
-					alertNoise(p, granadeNoiseRange);
+					alertNoise(p + n/2, granadeNoiseRange);
 					explode(p, granadeExplosionRange);
 					instance.destroyed = true;
 					return;
@@ -1022,7 +1022,7 @@ public partial class Main : Node3D
 					_ = instance.snapToSurfaceAsync(p, n);
 					instance.setAsProximityDetector(proximityMineRange, (hb) =>
 					{
-						alertNoise(p, granadeNoiseRange);
+						alertNoise(p + n/2, granadeNoiseRange);
 						explode(p, granadeExplosionRange);
 						instance.destroyed = true;
 					});
@@ -1054,7 +1054,7 @@ public partial class Main : Node3D
 				}
 				if (item.id == ItemId.Brick)
 				{
-					alertNoise(p, brickNoiseRange);
+					alertNoise(p + n/2, brickNoiseRange);
 					instance.setAsRigidBody();
 					setupProjectileInteractable(instance, item);
 					return;
@@ -1183,11 +1183,11 @@ public partial class Main : Node3D
 		var instance = disguiseScene.Instantiate() as DisguiseScene;	
 		GetTree().CurrentScene.AddChild(instance);
 		instance.setup(position + Vector3.Up, disguiseType);
-		instance.interactable3D.SetCanInteractCallback((x) =>
+		instance.interactable3D.canInteract = (x) =>
 		{
 			return instance.disguiseType != playerCharacterScene.disguiseWearing;
-		});
-		instance.interactable3D.SetInteractionCallback((x) =>
+		};
+		instance.interactable3D.onInteraction = (x) =>
 		{
 			if (playerCharacterScene.disguiseWearing != null)
 			{
@@ -1195,7 +1195,7 @@ public partial class Main : Node3D
 			}
 			playerCharacterScene.setDisguise(instance.disguiseType);
 			instance.QueueFree();
-		});
+		};
 		disguiseScenes.Add(instance);
 
 	}
@@ -1204,13 +1204,13 @@ public partial class Main : Node3D
 	{
 		instance.interactable3D.SetEnabled(true);
 
-		instance.interactable3D.SetCanInteractCallback((x) =>
+		instance.interactable3D.canInteract = (x) =>
 		{
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(new CharacterScene.ItemSlot{item=item});
 			return slot != -1;
-		});
+		};
 
-		instance.interactable3D.SetInteractionCallback((x) =>
+		instance.interactable3D.onInteraction = (x) =>
 		{
 			var newItemSlot = new CharacterScene.ItemSlot{item=item, itemSceneControlledId=instance.controlledSceneId};
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(newItemSlot);
@@ -1220,7 +1220,7 @@ public partial class Main : Node3D
 			}
 			instance.destroyed = true;
 			playerCharacterScene.inventory.addItem(newItemSlot, slot);
-		});
+		};
 
 		instance.interactable3D.getActionDescription = (available) =>
 		{
@@ -1309,10 +1309,10 @@ public partial class Main : Node3D
 		var instance = ropeScene.Instantiate() as RopeScene;
 		ropeParent.AddChild(instance);
 		instance.setup(position);
-		instance.interactable3D.SetInteractionCallback((x) =>
+		instance.interactable3D.onInteraction = (x) =>
 		{
 			playerCharacterScene.requestClimbRope(instance.getTop(), instance.getBottom());
-		});
+		};
 		ropeScenes.Add(instance);
 
 		return instance;

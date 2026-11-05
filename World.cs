@@ -9,6 +9,7 @@ public struct Tile
 	public Material material;
 	public bool isLadder;
 	public bool isMoss; 
+	public bool isRamp;
 	public int doorId = -1;
 	public Vector3 facingDirection;
 
