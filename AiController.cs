@@ -175,6 +175,7 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
+				characterScene.addDisguiseCompromised(currentTarget.disguiseWearing.Value);
 				characterScene.speed = speedAgggro;
 				timeTargetLost = 0;
 			},
@@ -280,7 +281,11 @@ public class AiController
 		{
 			targetTile = Enumerable.Range(0, 4)
 					.Select((rotid) => MathUtils.Funtions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, patrolRotations[rotid])))
-					.Where((dir) => isTileWalkable(currentTile + dir)).FirstOrDefault(Vector3I.Zero) + currentTile;
+					.Where((dir) => 
+					{
+						return isTileWalkable(currentTile + dir);
+					}
+					).FirstOrDefault(Vector3I.Zero) + currentTile;
 			Debug.Assert(targetTile != currentTile);
 			currentPatrolDirection = targetTile - currentTile;
 			return;

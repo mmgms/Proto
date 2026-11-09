@@ -24,6 +24,8 @@ public partial class Main : Node3D
 	[Export]
 	public Label disguiseStatusLabel;
 	[Export]
+	public Label areaInfoLabel;
+	[Export]
 	public Node3D ladderBlocksParent;
 
 	[Export]
@@ -91,6 +93,9 @@ public partial class Main : Node3D
 
 	[Export]
 	public PackedScene keyScene;
+	
+	[Export]
+	public GridMap gridMap;
 
 	public CharacterScene playerCharacterScene;
 
@@ -146,19 +151,55 @@ public partial class Main : Node3D
 		mossScenes = [];
 		ropeScenes = [];
 		projectiles = [];
+		doorScenes = [];
 
-		this.fPSCameraController3D = new FPSCameraController3D(
-			cameraYaw.GetChild(0).GetChild(0) as Camera3D,
-			cameraYaw.GetChild(0) as Node3D, cameraYaw).SetMouseInputCallback();
-
-		viewModel = viewModelScene.Instantiate() as Node3D;
-		getCamera().AddChild(viewModel);
+		setupCamera();
 
 		world = new World();
-		setupWorldFromCsg();
+		//
 
-		setupCharactersFromSpawners();
-		setupDoorsFromSpawners();
+		world.addRoom(0, new Room{isHostile = true, disguisesAllowed = [CharacterScene.DisguiseType.Guard]});
+		world.addRoom(1, new Room{isHostile = false});
+
+		var levelGenerator = new LevelGenerator();
+		levelGenerator.generate();
+
+		foreach(var pos in levelGenerator.map.iterateMap())
+		{
+			var tile = levelGenerator.map.getTile(pos);
+			var cell = new Vector3I(pos.X, -1, pos.Y);
+			switch (tile.type)
+			{
+				case MapGenerator.Tile.Type.Ground:
+					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
+					break;
+				case MapGenerator.Tile.Type.Wall:
+					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
+					foreach (var i in Enumerable.Range(0, 3))
+					{	
+						world.setTile(cell + Vector3I.Up * i, new Tile{type = Tile.Type.Solid, material= Tile.Material.Stone});
+					}
+					break;
+				case MapGenerator.Tile.Type.Door:
+					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
+					break;
+			}
+			world.setTile(cell, world.getTile(cell) with {roomId = tile.roomId} );
+		}
+
+		levelGenerator.spawn(gridMap, 
+			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
+			(transf) => spawnAiCharacter(characters.Count, transf, AiController.IdleMode.FollowWall, null),
+			(transf) => spawnDoor(transf, null, false));
+		
+
+
+		// setupWorldFromCsg();
+
+		// setupCharactersFromSpawners();
+		// setupDoorsFromSpawners();
+		//
+
 
 		setupAggroWaypointUi();
 
@@ -169,6 +210,17 @@ public partial class Main : Node3D
 		getCamera().Fov = regularCameraFov;
 
 	}
+
+	private void setupCamera()
+	{
+		this.fPSCameraController3D = new FPSCameraController3D(
+					cameraYaw.GetChild(0).GetChild(0) as Camera3D,
+					cameraYaw.GetChild(0) as Node3D, cameraYaw).SetMouseInputCallback();
+
+		viewModel = viewModelScene.Instantiate() as Node3D;
+		getCamera().AddChild(viewModel);
+	}
+
 
 	private void setupAggroWaypointUi()
 	{
@@ -268,7 +320,6 @@ public partial class Main : Node3D
 
 	private void setupDoorsFromSpawners()
 	{
-		doorScenes = [];
 		foreach (var child in doorSpawnerParent.GetChildren())
 		{
 			var node = child as DoorScene;
@@ -300,10 +351,14 @@ public partial class Main : Node3D
 		}
 	}
 
-
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id, Definitions.KeyId? keyId)
 	{
-		var transform = characterSpawnerScene.Transform;
+		spawnAiCharacter(id, characterSpawnerScene.Transform, characterSpawnerScene.idleMode, keyId);
+	}
+
+	private void spawnAiCharacter(int id, Transform3D transform3D, AiController.IdleMode idleMode, Definitions.KeyId? keyId)
+	{
+		var transform = transform3D;
 		var character = spawnCharacter(id, transform, false);
 
 		characters.Add(character);
@@ -317,7 +372,7 @@ public partial class Main : Node3D
 			character.addKey(keyId.Value);
 		}
 
-		var aiController = new AiController(character, AiController.AggroMode.Ranged, characterSpawnerScene.idleMode,
+		var aiController = new AiController(character, AiController.AggroMode.Ranged, idleMode,
 			isTargetEnemy, (from, to) => getPath(from, to, true), getTargetingPosition, checkCanShoot, isTileWalkable,
 			getTileDoorInfo, openDoorOnTile);
 		aiControllers.Add(aiController);
@@ -341,7 +396,7 @@ public partial class Main : Node3D
 				aggroWaypointsManager.setWaypointPercentage(id, perc);
 			}
 		};
-		character.addDisguiseCompromised(CharacterScene.DisguiseType.Civilian);
+		//character.addDisguiseCompromised(CharacterScene.DisguiseType.Civilian);
 	}
 
 	private bool isTargetEnemy(CharacterScene me, CharacterScene who)
@@ -357,10 +412,37 @@ public partial class Main : Node3D
 			{
 				return true;
 			}
+
+			if (isCharacterInHostileArea(who))
+			{
+				return true;
+
+			}
 			return false;
 		}
 
 		return true;
+	}
+
+	private bool isCharacterInHostileArea(CharacterScene who)
+	{
+		var standingTile = world.getTile(getGridIdxPerCharacter(who) + Vector3I.Down);
+		if (standingTile.roomId != -1)
+		{
+			var room = world.getRoom(standingTile.roomId);
+			if (room.isHostile && !room.disguisesAllowed.Contains(who.disguiseWearing.Value))
+			{
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+
+	private Vector3I getGridIdxPerCharacter(CharacterScene characterScene)
+	{
+		return MathUtils.Funtions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 	}
 
 
@@ -511,6 +593,8 @@ public partial class Main : Node3D
 				{
 					gameHsm.handleEvent(gameOverEvent);
 				}
+
+				updateAreaInfoLabel();
 			}
 		});
 
@@ -863,6 +947,15 @@ public partial class Main : Node3D
 		{
 			return false;
 		}
+		if (tile.doorId != -1)
+		{
+			if (doorScenes[tile.doorId].isClosed)
+			{
+				return false;
+			}
+			
+		}
+
 		var bottomTile = world.getTile(idx+Vector3I.Down);
 		if (bottomTile.type != Tile.Type.Solid)
 		{
@@ -999,16 +1092,16 @@ public partial class Main : Node3D
 	public float proximityMineRange = 2;
 
 	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter, int sceneControlledId)
-	{
+	{ 
 		if (item.id == ItemId.RemoteMine)
 		{
 			var remoteItem = allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMineController);
 			var slotIdx = character.inventory.getFirstUnusedSlot();
 			Debug.Assert(slotIdx != -1);
-			character.addItem(remoteItem, slotIdx, 1, instance.id);
+			character.addItem(remoteItem, slotIdx, 1, currentProjId);
 			
 		}
-		instance.setup(projectiles.Count, position, velocity, item.packedScene.Instantiate() as Node3D,
+		instance.setup(currentProjId, position, velocity, item.packedScene.Instantiate() as Node3D,
 			(p, n) =>
 			{
 				if (item.id == ItemId.Knife)
@@ -1494,7 +1587,8 @@ public partial class Main : Node3D
 	private void processDebug()
 	{
 		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
-		DebugDraw2D.SetText($"tile Idx: {playerTileIdx}, type: {world.getTile(playerTileIdx).type}");
+		DebugDraw2D.SetText("tile Idx: ", playerTileIdx.ToString());
+		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
 		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
@@ -1599,7 +1693,16 @@ public partial class Main : Node3D
 	}
 
 	
-
+	private void updateAreaInfoLabel()
+	{
+		if(isCharacterInHostileArea(playerCharacterScene))
+		{
+			areaInfoLabel.Visible = true;
+			areaInfoLabel.Text = "Hostile Area!";
+			return;
+		}
+		areaInfoLabel.Visible = false;
+	}
 
 
 

@@ -108,6 +108,19 @@ public class Map
 		return s;
 	}
 
+	public Vector2I? getPositionInRoom(int roomid)
+	{
+		foreach (var pos in iterateMap())
+		{
+			var tile = getTile(pos);
+			if (tile.type == Tile.Type.Ground && tile.roomId == roomid)
+			{
+				return pos;
+			}
+		}
+		return null;
+	}
+
 	private int currRoomId;
 	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1)
 	{

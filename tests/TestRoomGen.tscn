@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://oa67fjuhgefp"]
 
-[ext_resource type="Script" uid="uid://cx52nyiaxf0ps" path="res://tests/TestRoomGen.cs" id="1_75hxr"]
+[ext_resource type="Script" uid="uid://cx52nyiaxf0ps" path="res://tests/LevelGenerator.cs" id="1_75hxr"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="2_1dfiu"]
 [ext_resource type="MeshLibrary" uid="uid://b8drrnq3v3k04" path="res://tests/test_mesh_library.tres" id="2_17q37"]
 
