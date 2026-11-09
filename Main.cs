@@ -145,16 +145,69 @@ public partial class Main : Node3D
 		aiControllers = [];
 		mossScenes = [];
 		ropeScenes = [];
+		projectiles = [];
 
 		this.fPSCameraController3D = new FPSCameraController3D(
 			cameraYaw.GetChild(0).GetChild(0) as Camera3D,
-
 			cameraYaw.GetChild(0) as Node3D, cameraYaw).SetMouseInputCallback();
 
 		viewModel = viewModelScene.Instantiate() as Node3D;
 		getCamera().AddChild(viewModel);
 
 		world = new World();
+		setupWorldFromCsg();
+
+		setupCharactersFromSpawners();
+		setupDoorsFromSpawners();
+
+		setupAggroWaypointUi();
+
+		setupInteractionHsm();
+		setupGameHsm();
+
+		setupThrowActionPreview();
+		getCamera().Fov = regularCameraFov;
+
+	}
+
+	private void setupAggroWaypointUi()
+	{
+		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene, aggroWaypointUiScene,
+
+					(id) => characters[id].GlobalPosition + Vector3.Up * 2.2f,
+					() => playerCharacterScene.GlobalPosition,
+					detectWaypointMaxRange);
+		foreach (var aiController in aiControllers)
+		{
+			aggroWaypointsManager.addWaypointPerCharacterId(aiController.characterScene.id);
+		}
+	}
+
+
+	private void setupThrowActionPreview()
+	{
+		throwActionPreview = new ThrowActionPreview(
+					getCamera(),
+					lockedOnUi,
+					previewThrowMeshinstance,
+					(from, to) =>
+					{
+						var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState,
+
+							Definitions.Layers.staticLayer, from, to);
+						if (res == null)
+						{
+							return null;
+						}
+						return res.Position;
+					},
+					(id) => characters[id].getHeadPosition()
+					);
+	}
+
+
+	private void setupWorldFromCsg()
+	{
 		foreach (var child in ladderBlocksParent.GetChildren())
 		{
 			var ladderBlock = child as Node3D;
@@ -210,46 +263,10 @@ public partial class Main : Node3D
 				}
 			}
 		}
-
-		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene, aggroWaypointUiScene,
-
-			(id) => characters[id].GlobalPosition + Vector3.Up * 2.2f,
-			() => playerCharacterScene.GlobalPosition,
-			detectWaypointMaxRange);
-
-		setupCharacters();
-
-		projectiles = [];
-
-		setupInteractionHsm();
-
-		setupGameHsm();
-
-
-		throwActionPreview = new ThrowActionPreview(
-			getCamera(),
-			lockedOnUi,
-			previewThrowMeshinstance,
-			(from, to) =>
-			{
-				var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState,
-
-					Definitions.Layers.staticLayer, from, to);
-				if (res == null)
-				{
-					return null;
-				}
-				return res.Position;
-			},
-			(id) => characters[id].getHeadPosition()
-			);
-
-		getCamera().Fov = regularCameraFov;
-		setupDoors();
-
 	}
 
-	private void setupDoors()
+
+	private void setupDoorsFromSpawners()
 	{
 		doorScenes = [];
 		foreach (var child in doorSpawnerParent.GetChildren())
@@ -262,7 +279,7 @@ public partial class Main : Node3D
 	}
 
 
-	private void setupCharacters()
+	private void setupCharactersFromSpawners()
 	{
 		var currentIdx = 0;
 		foreach (var child in charactersSpawnerParent.GetChildren())
@@ -315,7 +332,6 @@ public partial class Main : Node3D
 				bodySituationsInfo.Remove(info);
 			}
 		};
-		aggroWaypointsManager.addWaypointPerCharacterId(id);
 
 		aiController.OnPercVisibleTargetChanged += (x, perc) =>
 		{
