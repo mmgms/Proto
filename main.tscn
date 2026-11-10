@@ -27,6 +27,7 @@
 [ext_resource type="PackedScene" uid="uid://cvnvixdjaf1gg" path="res://scenes/AggroWaypointUiScene.tscn" id="18_a6jrf"]
 [ext_resource type="Resource" uid="uid://dup7obgel7tov" path="res://resources/remote_mine.tres" id="18_b1qrp"]
 [ext_resource type="Resource" uid="uid://c6hxtx3qqspi" path="res://resources/remote_mine_controller.tres" id="19_come4"]
+[ext_resource type="Resource" uid="uid://dvn8n0epvaxiy" path="res://resources/ally_brick.tres" id="20_4k2k6"]
 [ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
 [ext_resource type="PackedScene" uid="uid://bt3vr8xlkgvjw" path="res://resources/ExplosionScene.tscn" id="25_0rl1p"]
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
@@ -95,7 +96,7 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4")])
+allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4"), ExtResource("20_4k2k6")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 lockedOnUi = NodePath("CanvasLayer/LockedOnUi")
 previewThrowMeshinstance = NodePath("ThrowPreviewMesh")

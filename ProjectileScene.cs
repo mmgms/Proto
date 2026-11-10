@@ -39,11 +39,14 @@ public partial class ProjectileScene : Node3D
 		rigidBody3D.Freeze = true;
 
 		characterBody3D.GlobalPosition = position;
-		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.1f, true, velocity, 10);
+		projectileComponent3D = new ProjectileComponent3D(characterBody3D, Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, 0.15f, true, velocity, 10);
 
 		projectileComponent3D.SetGravityUpdateCallback(Definitions.Physics.gravity);
 		projectileComponent3D.HitStatic += (b, p, n) => onStaticCollide(p, n);
-		projectileComponent3D.HitHitbox += (a, p) => onHitBoxCollide(a as HitBox3D);
+		projectileComponent3D.HitHitbox += (a, p) => 
+		{
+			onHitBoxCollide(a as HitBox3D);
+		};
 		//projectileComponent3D.LifetimeOver += (p) => this.QueueFree();
 		_ = enableCollisionShapeAsync();
 		interactable3D.SetEnabled(false);

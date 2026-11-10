@@ -28,6 +28,7 @@ public class AiController
 	private Event bodyWokenUp = new Event("BodyWokenUp");
 	private Event investigationOver = new Event("InvestigationOver");
 
+
 	public AiVision3D aiVision;
 	public float maxVisRange = 10;
 	public float maxVisRangeClose = 1.5f;
@@ -73,6 +74,8 @@ public class AiController
 
 	private IState followWallState;
 
+	private IState followCharacterState;
+
 	private bool lastIsTargetVisible;
 
 	public enum AggroMode {Melee, Ranged}
@@ -80,6 +83,24 @@ public class AiController
 	public enum IdleMode {PatrolPosition, FollowWall}
 
 	public Transform3D patrolTransform;
+
+	public CharacterScene alliedCharacter;
+
+	public Event allyAddedEvent = new Event("AllyAddedEvent");
+
+	public void setAlly(CharacterScene characterScene)
+	{
+		alliedCharacter = characterScene;
+		modeHsm.handleEvent(allyAddedEvent);
+	}
+
+	public CharacterScene targetShootingAtMe;
+	public Event hitByProjectileEvent = new Event("HitByProjectile");
+	public void setTargetAfterHitByProjectile(CharacterScene characterScene)
+	{
+		targetShootingAtMe = characterScene; 
+		modeHsm.handleEvent(hitByProjectileEvent);
+	}
 
 	public AiController(CharacterScene characterScene, AggroMode mode, IdleMode idleMode, 
 		Func<CharacterScene, CharacterScene, bool> isTarget, 
@@ -113,6 +134,8 @@ public class AiController
 		setupFollowWallState(isTileWalkable);
 		setupPatrolPositionState();
 
+		setupFollowCharacterState();
+
 		if (idleMode == IdleMode.PatrolPosition)
 		{
 			patrolTransform = characterScene.Transform;
@@ -124,7 +147,7 @@ public class AiController
 			idleChild = followWallState;
 		}
 
-		var idleState = new CompoundState("Idle", [idleChild], new StateCallbacks
+		var idleState = new CompoundState("Idle", [idleChild, followCharacterState], new StateCallbacks
 		{
 			onEnterAction = () => {
 				characterScene.speed = speedIdle;
@@ -138,8 +161,25 @@ public class AiController
 				{
 					modeHsm.handleEvent(targetSpotted);
 				}
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(hitByProjectileEvent))
+				{
+					currentTarget = targetShootingAtMe;
+					modeHsm.handleEvent(targetSpotted);
+				}
 			}
-		});
+		}, 
+		(e) =>
+		{
+			if (alliedCharacter != null)
+			{
+				return followCharacterState.getId();
+			}
+			return idleChild.getId();
+		})
+		.addTransition(idleChild.getId(), followCharacterState.getId(), allyAddedEvent);
 
 		var checkUpOnBodyState = new AtomicState("CheckUpOnBody", new StateCallbacks
 		{
@@ -213,6 +253,46 @@ public class AiController
 			;
 
 		modeHsm.enterInitial();
+	}
+
+	private Event followTargetAwayEvent = new Event("FollowTargetAway");
+	private Event followTargetReached = new Event("FollowTargetReached");
+	private float distanceToMoveToFollowTarget = 5;
+	private float distanceToStayFollowTarget = 3;
+	public void setupFollowCharacterState()
+	{
+		var stayClose = new AtomicState("Stay Close", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				characterScene.setGlobalMovementDirection(Vector3.Zero);
+				if(alliedCharacter.GlobalPosition.DistanceTo(characterScene.GlobalPosition) > distanceToMoveToFollowTarget)
+				{
+					modeHsm.handleEvent(followTargetAwayEvent);
+				}
+			}
+		});
+		var moveNear = new AtomicState("Move Near", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				planPath(alliedCharacter.GlobalPosition);
+			},
+			onProcessAction = (delta) =>
+			{
+				faceVelocity();
+				var completed = followPath();
+				if (completed ||
+					alliedCharacter.GlobalPosition.DistanceTo(characterScene.GlobalPosition) < distanceToStayFollowTarget)
+				{
+					modeHsm.handleEvent(followTargetReached);
+				}
+			}
+		});
+
+		followCharacterState = new CompoundState("FollowCharacter", [stayClose, moveNear])
+			.addTransition(stayClose.getId(), moveNear.getId(), followTargetAwayEvent)
+			.addTransition(moveNear.getId(), stayClose.getId(), followTargetReached);
 	}
 
 	public static readonly float[] patrolRotations =

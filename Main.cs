@@ -187,7 +187,7 @@ public partial class Main : Node3D
 
 		levelGenerator.spawn(gridMap, 
 			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
-			(transf) => spawnAiCharacter(characters.Count, transf, AiController.IdleMode.FollowWall, null),
+			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
 			(transf) => spawnDoor(transf, null, false));
 		
 
@@ -399,6 +399,12 @@ public partial class Main : Node3D
 
 	private bool isTargetEnemy(CharacterScene me, CharacterScene who)
 	{
+		var aiController = getAiController(me.id); 
+		if (aiController.alliedCharacter != null)
+		{
+			return aiController.alliedCharacter != who;
+		}
+
 		if (who != playerCharacterScene)
 		{
 			return false;
@@ -453,7 +459,7 @@ public partial class Main : Node3D
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower), 5);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.AllyBrick), 5);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
@@ -1109,6 +1115,12 @@ public partial class Main : Node3D
 					setupProjectileInteractable(instance, item);
 					return;
 				}
+				if (item.id == ItemId.AllyBrick)
+				{
+					instance.setAsRigidBody();
+					setupProjectileInteractable(instance, item);
+					return;
+				}
 				if (item.id == ItemId.Arrow)
 				{
 					instance.setAsRigidBody();
@@ -1190,6 +1202,20 @@ public partial class Main : Node3D
 				if ((hb.GetParent() as CharacterScene) == character)
 				{
 					return;
+				}
+				if (item.id == ItemId.AllyBrick)
+				{
+					instance.destroyed = true;
+					var character = hb.GetParent() as CharacterScene;
+					var ai = getAiController(character.id);
+					ai.setAlly(playerCharacterScene);
+					return;
+				}
+				if (item.id == ItemId.Knife || item.id == ItemId.Arrow)
+				{
+					var characterHit = hb.GetParent() as CharacterScene;
+					var aiController = getAiController(characterHit.id);
+					aiController.setTargetAfterHitByProjectile(character);
 				}
 				if (item.id == ItemId.Knife)
 				{

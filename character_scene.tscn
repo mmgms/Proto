@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://bwwb5rul6mouv"]
 
 [ext_resource type="Script" uid="uid://dfmmam8g6t0fe" path="res://CharacterScene.cs" id="1_ejn3r"]
-[ext_resource type="Script" uid="uid://b6ys2y1usj60c" path="res://GodotModulesDotNet/dotnetclasses/hitboxes/HitBox3D.cs" id="2_ss6tk"]
-[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="3_ewn66"]
+[ext_resource type="Script" uid="uid://dufm2jvp7kktv" path="res://GodotModulesDotNet/dotnetclasses/hitboxes/HitBox3D.cs" id="2_ss6tk"]
+[ext_resource type="Script" uid="uid://c1odja1vf58ge" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="3_ewn66"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
 size = Vector3(0.1, 0.1, 1)
@@ -14,7 +14,7 @@ radius = 0.3
 size = Vector3(0.5, 1.5985107, 0.5)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ss6tk"]
-size = Vector3(0.3, 0.3, 0.3)
+size = Vector3(0.3, 0.42246094, 0.3)
 
 [sub_resource type="SphereShape3D" id="SphereShape3D_8lruo"]
 radius = 0.55868983
@@ -60,7 +60,7 @@ monitoring = false
 script = ExtResource("2_ss6tk")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="HitboxHead" unique_id=729981894]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.826, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7647696, 0)
 shape = SubResource("BoxShape3D_ss6tk")
 debug_color = Color(0.98923653, 0, 0.29820228, 0.41960785)
 

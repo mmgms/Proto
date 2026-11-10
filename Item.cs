@@ -21,6 +21,7 @@ Granade,
 ProximityMine,
 RemoteMine,
 RemoteMineController,
+AllyBrick
 } 
 
 

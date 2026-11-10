@@ -40,13 +40,13 @@ public class LevelGenerator
 		
 	}
 
-	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D> spawnNpcAction, Action<Transform3D> spawnDoorAction)
+	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)
 	{
 		spawnGridMapAndDoors(gridMap, spawnDoorAction);
 		spawnCharacters(spawnPlayerAction, spawnNpcAction);
 	}
 
-	private void spawnCharacters(Action<Transform3D> spawnPlayerAction, Action<Transform3D> spawnNpcAction)
+	private void spawnCharacters(Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction)
 	{
 		if (playerTile != null)
 		{
@@ -59,7 +59,8 @@ public class LevelGenerator
 		{
 			var cell = new Vector3I(npcTile.Value.X, 0, npcTile.Value.Y);
 			var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
-			spawnNpcAction(new Transform3D(Basis.Identity, pos));
+			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.FollowWall);
+			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.PatrolPosition);
 		}
 	}
 
