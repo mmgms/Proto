@@ -157,12 +157,10 @@ public partial class Main : Node3D
 
 		world = new World();
 		//
-
-		world.addRoom(0, new Room{isHostile = true, disguisesAllowed = [CharacterScene.DisguiseType.Guard]});
-		world.addRoom(1, new Room{isHostile = false});
-
 		var levelGenerator = new LevelGenerator();
 		levelGenerator.generate();
+
+		world.rooms = levelGenerator.map.rooms;
 
 		foreach(var pos in levelGenerator.map.iterateMap())
 		{

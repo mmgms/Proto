@@ -129,9 +129,6 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 mesh_library = ExtResource("29_jq2sk")
 cell_size = Vector3(1, 1, 1)
 cell_center_y = false
-data = {
-"cells": PackedInt32Array(65528, 65518, 1)
-}
 
 [node name="StartingPositions" type="Node3D" parent="." unique_id=1230086562]
 

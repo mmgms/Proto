@@ -19,16 +19,11 @@ public struct Tile
 	}
 }
 
-public class Room
-{
-	public bool isHostile;
-	public List<CharacterScene.DisguiseType> disguisesAllowed = [];
-}
 public class World
 {
 
 	private Dictionary<Vector3I, Tile> tiles;
-	private Dictionary<int, Room> rooms;
+	public Dictionary<int, MapGenerator.Room> rooms;
 
 	public World()
 	{
@@ -49,11 +44,11 @@ public class World
 		}
 		return val;
 	}
-	public void addRoom(int id, Room room)
+	public void addRoom(int id, MapGenerator.Room room)
 	{
 		rooms[id] = room;
 	}
-	public Room getRoom(int id)
+	public MapGenerator.Room getRoom(int id)
 	{
 		if (!rooms.TryGetValue(id, out var val))
 		{

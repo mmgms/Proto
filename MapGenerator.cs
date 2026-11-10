@@ -1,8 +1,10 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using Godot;
+
 using MathUtils;
 namespace MapGenerator;
 
@@ -17,10 +19,18 @@ public struct Tile
 	{
 	}
 }
+public class Room
+{
+	public Rect2I rect;
+	public bool isHostile;
+	public List<CharacterScene.DisguiseType> disguisesAllowed = [];
+	
+}
 public class Map
 {
 	
 	public Dictionary<Vector2I, Tile> tiles = [];
+	public Dictionary<int, Room> rooms = [];
 
 	public Tile getTile(Vector2I pos)
 	{
@@ -122,17 +132,29 @@ public class Map
 	}
 
 	private int currRoomId;
-	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1)
+	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1, int relativeToRoom=-1, Vector2I? relVec=null)
 	{
 		var id = currRoomId;
 		if (mergeWith != -1)
 		{
+			var existingRect = rooms[currRoomId].rect; 
+			rooms[currRoomId].rect = existingRect.Merge(new Rect2I(tl, size));
 			id = mergeWith;
 		}
 		else
 		{
+			if (relativeToRoom != -1)
+			{
+				Debug.Assert(relVec != null);
+				Debug.Assert(rooms.ContainsKey(relativeToRoom), "Room Does not exist.");
+
+				var whichSize = relVec.Value.X >= 0 && relVec.Value.Y >= 0 ? (rooms[relativeToRoom].rect.Size - Vector2I.One) : (size - Vector2I.One);
+				tl += rooms[relativeToRoom].rect.Position + relVec.Value * whichSize;
+			}
+			rooms[currRoomId] = new Room {rect = new Rect2I(tl, size)};
 			currRoomId += 1;
 		}
+
 		foreach (var x in Enumerable.Range(0, size.X))
 		{
 			foreach (var y in Enumerable.Range(0, size.Y))
