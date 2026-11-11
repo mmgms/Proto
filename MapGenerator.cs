@@ -308,7 +308,7 @@ public class Map
 		rooms[currRoomId] = new Room {rect = new Rect2I(tl, size)};
 		currRoomId += 1;
 
-		foreach (var circlePoint in getCirclePoints(radius))
+		foreach (var circlePoint in GenericUtils.GridShapes.circle(radius))
 		{
 			var pos = center + circlePoint;
 			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
@@ -321,30 +321,6 @@ public class Map
 
 		return id;
 	}
-
-	public IEnumerable<Vector2I> getCirclePoints(int radius)
-	{
-		var x = radius;
-		var y = 0;
-		var p = 1 - radius;
-		List<Vector2I> quadrants = [new Vector2I(1, 1),new Vector2I(1, -1),new Vector2I(-1, 1),new Vector2I(-1, -1)];
-		while (x >= y)
-		{
-			foreach (var quadrant in quadrants)
-			{
-				var j = quadrant.X;
-				var k = quadrant.Y;
-				yield return new Vector2I(j*x, k*y);
-				yield return new Vector2I(k*y, j*x);
-			}
-			x -= (p > 0 ? 1 : 0); 
-			y += 1;
-			p += p > 0
-					? 1 - 2 * x + 2 * y
-					: 1 + 2 * y;
-		}
-	}
-
 	private List<Vector2I> expandPath(List<Vector2I> path)
 	{
 		var newPath = new List<Vector2I>();
