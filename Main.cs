@@ -1214,8 +1214,11 @@ public partial class Main : Node3D
 				if (item.id == ItemId.Knife || item.id == ItemId.Arrow)
 				{
 					var characterHit = hb.GetParent() as CharacterScene;
-					var aiController = getAiController(characterHit.id);
-					aiController.setTargetAfterHitByProjectile(character);
+					if (characterHit != playerCharacterScene)
+					{	
+						var aiController = getAiController(characterHit.id);
+						aiController.setTargetAfterHitByProjectile(character);
+					}
 				}
 				if (item.id == ItemId.Knife)
 				{
@@ -1698,6 +1701,11 @@ public partial class Main : Node3D
 		}
 		if (e.IsActionPressed("ui_cancel"))
 		{
+			if (Input.MouseMode == Input.MouseModeEnum.Visible)
+			{
+				Input.MouseMode = Input.MouseModeEnum.Captured;	
+				return;
+			}
 			Input.MouseMode = Input.MouseModeEnum.Visible;
 		}
 		if (e.IsActionPressed("interact"))

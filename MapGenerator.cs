@@ -219,4 +219,154 @@ public class Map
 			}	
 		}	
 	}
+
+	public void connectRoomsWithCorridor(int from, int to, int width=1)
+	{
+		Debug.Assert(rooms.ContainsKey(from));
+		Debug.Assert(rooms.ContainsKey(to));
+		Debug.Assert(!rooms[from].rect.Intersects(rooms[to].rect));
+
+		var closestTileFrom = Vector2I.Zero;
+		var closestTileTo = Vector2I.Zero;
+		var closestDistance = float.PositiveInfinity;
+		var roomFrom = rooms[from];
+		var roomTo = rooms[to];
+		foreach (var tileFrom in Funtions.getBorders(roomFrom.rect.Position, roomFrom.rect.Size))
+		{
+			if (getTile(tileFrom).roomId != from)
+			{
+				continue;
+			}
+			if (getNeigh(tileFrom).Count((x) => x.roomId != from) > 1)
+			{
+				continue;
+			}
+			foreach (var tileTo in Funtions.getBorders(roomTo.rect.Position, roomTo.rect.Size))
+			{
+				if (getTile(tileTo).roomId != to)
+				{
+					continue;
+				}
+				if (getNeigh(tileTo).Count((x) => x.roomId != to) > 1)
+				{
+					continue;
+				}
+				var distance = Funtions.manhattanDistance(tileFrom, tileTo);
+				if (distance < closestDistance)
+				{
+					closestTileFrom = tileFrom;
+					closestTileTo = tileTo;
+
+					closestDistance = distance;
+				}
+			}
+		}
+
+		setTile(closestTileFrom, getTile(closestTileFrom) with {type = Tile.Type.Ground});
+		setTile(closestTileTo, getTile(closestTileTo) with {type = Tile.Type.Ground});
+
+		var path = GenericUtils.GraphSearchUtils.AStar(closestTileFrom, closestTileTo, 
+			(x) => Funtions.getNeighbours4(x).Where((x) => 
+			{
+				var t = getTile(x);
+				return t.type == Tile.Type.Free || t.type == Tile.Type.Ground;
+			}),
+			EqualityComparer<Vector2I>.Default,
+			(a, b) => Funtions.manhattanDistance(a, b),
+			(a, b) => Funtions.manhattanDistance(a, b),
+			null, true
+			);
+
+		var originalPath = path.Skip(1).SkipLast(1).ToList();
+		var expandedPath = expandPath(originalPath);
+		var finalPath = expandedPath;
+		encloseTilesWithWalls(expandedPath);
+		setTile(closestTileFrom, getTile(closestTileFrom) with {type = Tile.Type.Door});
+		setTile(closestTileTo, getTile(closestTileTo) with {type = Tile.Type.Door});
+
+	}
+
+	private void encloseTilesWithWalls(List<Vector2I> tiles)
+	{
+		foreach (var tile in tiles)
+		{
+			foreach (var neigh in Funtions.getNeighbours8(tile))
+			{
+				if (!tiles.Contains(neigh) && getTile(neigh).roomId == -1)
+				{
+					setTile(neigh, getTile(neigh) with {type = Tile.Type.Wall});
+				}
+			}
+		}
+	}
+
+	public int addCircularRoom(Vector2I center, int radius)
+	{
+		var id = currRoomId;
+		var tl = center - Vector2I.One * radius;
+		var size = Vector2I.One * radius * 2;
+		rooms[currRoomId] = new Room {rect = new Rect2I(tl, size)};
+		currRoomId += 1;
+
+		foreach (var circlePoint in getCirclePoints(radius))
+		{
+			var pos = center + circlePoint;
+			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
+		}
+
+		var floodFilledPoints = GenericUtils.GraphSearchUtils.FloodFill(center, (x) => Funtions.getNeighbours4(x)
+			.Where((n) => getTile(n).type != Tile.Type.Wall));
+		
+		floodFilledPoints.ForEach((x) => setTile(x, new Tile{type = Tile.Type.Ground, roomId=id}));
+
+		return id;
+	}
+
+	public IEnumerable<Vector2I> getCirclePoints(int radius)
+	{
+		var x = radius;
+		var y = 0;
+		var p = 1 - radius;
+		List<Vector2I> quadrants = [new Vector2I(1, 1),new Vector2I(1, -1),new Vector2I(-1, 1),new Vector2I(-1, -1)];
+		while (x >= y)
+		{
+			foreach (var quadrant in quadrants)
+			{
+				var j = quadrant.X;
+				var k = quadrant.Y;
+				yield return new Vector2I(j*x, k*y);
+				yield return new Vector2I(k*y, j*x);
+			}
+			x -= (p > 0 ? 1 : 0); 
+			y += 1;
+			p += p > 0
+					? 1 - 2 * x + 2 * y
+					: 1 + 2 * y;
+		}
+	}
+
+	private List<Vector2I> expandPath(List<Vector2I> path)
+	{
+		var newPath = new List<Vector2I>();
+		var dir = Vector2I.Zero;
+		var toExpand = Vector2I.Zero;
+		foreach (var i in Enumerable.Range(0, path.Count-1))
+		{
+			dir = path[i + 1] - path[i];
+			newPath.Add(path[i]);
+			toExpand = path[i] + new Vector2I(dir.Y, dir.X); 
+			if (getTile(toExpand).type != Tile.Type.Wall)
+			{
+				newPath.Add(toExpand);
+			}
+		}
+		newPath.Add(path.Last());
+		
+		toExpand = path.Last() + new Vector2I(dir.Y, dir.X); 
+		if (getTile(toExpand).type != Tile.Type.Wall)
+		{
+			newPath.Add(toExpand);
+		}
+		return newPath;
+	}
 }

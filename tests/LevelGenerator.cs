@@ -12,18 +12,13 @@ public class LevelGenerator
 		
 		map = new MapGenerator.Map();
 
-		var roomA = map.addRoomRect(new Vector2I(0, 0), new Vector2I(10, 6));
-		var roomB = map.addRoomRect(new Vector2I(0, 3), new Vector2I(12, 4), false, -1, roomA, Vector2I.Right);
-		var currRoomid = roomA;
-		foreach (var i in Enumerable.Range(0, 4))
-		{
-			var newRoomId = map.addRoomRect(new Vector2I(0, 0), new Vector2I(4, 4), false, -1, currRoomid, Vector2I.Right);
-			map.addDoor(newRoomId, roomB);
-			map.addDoor(newRoomId, roomA);
-			currRoomid = newRoomId;
-			GD.Print(newRoomId);
-		}
+		var roomA = map.addCircularRoom(new Vector2I(5, 0), 10);
+		var roomB = map.addRoomRect(new Vector2I(15, 15), new Vector2I(10, 10));
+		var roomC = map.addRoomRect(new Vector2I(30, 0), new Vector2I(10, 10));
 
+		// map.connectRoomsWithCorridor(roomA, roomB);
+		// map.connectRoomsWithCorridor(roomA, roomC);
+		map.connectRoomsWithCorridor(roomC, roomB);
 
 		var padding = new Vector2I(4, 4);
 		var enclosiong = map.addRoomRect(map.getTl() - padding, map.getSize() + padding * 2, true);
