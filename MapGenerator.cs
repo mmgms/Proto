@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using DataStructures;
 using Godot;
 
 using MathUtils;
@@ -21,16 +22,35 @@ public struct Tile
 }
 public class Room
 {
+	public int roomTypeId = -1;
 	public Rect2I rect;
 	public bool isHostile;
-	public List<CharacterScene.DisguiseType> disguisesAllowed = [];
-	
+	public List<CharacterScene.DisguiseType> disguisesAllowed = [];	
 }
+
+public class RoomType
+{
+	public String name;
+	public Vector2I size;
+
+	public String debugChar;
+}
+
 public class Map
 {
 	
 	public Dictionary<Vector2I, Tile> tiles = [];
 	public Dictionary<int, Room> rooms = [];
+	public Dictionary<int, RoomType> roomTypes = [];
+
+	private int currenRoomTypeid = 0;
+	public int addRoomType(RoomType roomType)
+	{
+		var id = currenRoomTypeid;
+		roomTypes[id] = roomType;
+		currenRoomTypeid += 1;
+		return id;
+	}
 
 	public Tile getTile(Vector2I pos)
 	{
@@ -68,6 +88,168 @@ public class Map
 		return getBr() - getTl() + Vector2I.One;
 	}
 
+	public IEnumerable<Vector2I> enumerateSize(Vector2I tl, Vector2I size)
+	{
+		foreach (var x in Enumerable.Range(0, size.X))
+		{
+			foreach (var y in Enumerable.Range(0, size.Y))
+			{
+				yield return tl + new Vector2I(x, y);
+			}	
+		}
+	}
+
+	private bool isOnCorner(Vector2I pos, Vector2I size)
+	{
+		return (pos.X == 0 && pos.Y == 0) || (pos.X == size.X-1 && pos.Y == size.Y-1) ||
+				(pos.X == 0 && pos.Y == size.Y -1) || (pos.X == size.X -1 && pos.Y == 0) ;
+	}
+
+	private bool isOnCorner(Vector2I posAbs, Vector2I tl, Vector2I size)
+	{
+		return isOnCorner(posAbs - tl, size) ;
+	}
+	private bool isOnBorder(Vector2I pos, Vector2I size)
+	{
+		return pos.X == 0 || pos.Y == 0 || pos.X == size.X-1 || pos.Y == size.Y-1;
+	}
+	private bool isOnBorder(Vector2I posAbs, Vector2I tl, Vector2I size)
+	{
+		var pos = posAbs - tl;
+		return isOnBorder(pos, size);
+	}
+
+	public bool canPlaceRoom(Vector2I tl, Vector2I size, int nextTo)
+	{
+		foreach (var pos in enumerateSize(tl, size))
+		{
+			var tile = getTile(pos);
+			if (tile.type == Tile.Type.Wall)
+			{
+				if (isOnBorder(pos - tl, size))
+				{
+					continue;
+				}
+			}
+			if (tile.type != Tile.Type.Free && tile.roomId != nextTo)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	public IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
+	{
+		if (side.X > 0)
+		{
+			foreach (var y in Enumerable.Range(0, size.Y))
+			{
+				yield return tl + new Vector2I(size.X-1, y);
+			}
+			yield break;
+		}
+		if (side.Y > 0)
+		{
+			foreach (var x in Enumerable.Range(0, size.X))
+			{
+				yield return tl + new Vector2I(x, size.Y-1);
+			}
+			yield break;
+		}
+
+		if (side.X < 0)
+		{
+			foreach (var y in Enumerable.Range(0, size.Y))
+			{
+				yield return tl + new Vector2I(0, y) - new Vector2I(offsetSize.X-1, 0);
+			}
+			yield break;
+		}
+		if (side.Y < 0)
+		{
+			foreach (var x in Enumerable.Range(0, size.X))
+			{
+				yield return tl + new Vector2I(0, x) - new Vector2I(0, offsetSize.Y-1);
+			}
+			yield break;
+		}
+	}
+
+	public Vector2I? findPosToPlaceRoomOnSide(int startingRoom, Vector2I side, Vector2I size)
+	{
+		var room = rooms[startingRoom];
+		foreach (var pos in enumerateSide(room.rect.Position, room.rect.Size, size, side))
+		{
+			if (canPlaceRoom(pos, size, startingRoom))
+			{
+				foreach (var border in Funtions.getBorders(pos, size))
+				{
+					if (getNeigh(border).Any((x) => x.type == Tile.Type.Ground && x.roomId == startingRoom) 
+					&& !isOnCorner(border, pos, side))
+					{		
+						return pos;
+					}
+				}
+			}
+		}
+		return null;
+	}
+
+	public void generateFromRoomTypes(Vector2I tl, Random random, int startingRoomType, Dictionary<int, int> roomTypeCount, Graph<int> roomConnections)
+	{
+		var currentCount = roomTypeCount.ToDictionary((x) => x.Key, (x) => x.Value );
+
+		var startingRoom = addRoomRect(tl, roomTypes[startingRoomType].size, false, -1, -1, null, startingRoomType);
+		currentCount[startingRoomType] -= 1;
+
+		var roomsToExpand = new Queue<int>();
+		roomsToExpand.Enqueue(startingRoom);
+		GD.Print(getRepr());
+		var sides = new List<Vector2I>(MathUtils.Definitions.FourDirections);
+		while (roomsToExpand.Count > 0)
+		{
+			var roomid = roomsToExpand.Dequeue();
+			var room = rooms[roomid];
+			var roomTypeId = rooms[roomid].roomTypeId;
+ 
+			foreach (var neighType in roomConnections.getNeighBours(roomTypeId))
+			{
+				if (currentCount[neighType] <= 0)
+				{
+					continue;
+				}
+				var neighRoomType = roomTypes[neighType];
+				GenericUtils.ListUtils.Shuffle(random, sides);
+				foreach (var side in sides)
+				{
+					var rotateSize = random.NextDouble() > 0.5;
+					var finalSize = rotateSize ? new Vector2I(neighRoomType.size.Y, neighRoomType.size.X) : neighRoomType.size;
+					if (currentCount[neighType] <= 0)
+					{
+						continue;
+					}
+					var pos = findPosToPlaceRoomOnSide(roomid, side, finalSize);
+					if (pos != null)
+					{
+						
+						var neighRoom = addRoomRect(pos.Value, finalSize, false, -1,  -1, null, neighType);
+						currentCount[neighType] -= 1;
+						addDoor(neighRoom, roomid);
+						roomsToExpand.Enqueue(neighRoom);
+						//break;
+					}
+
+				}
+			
+			}
+			GD.Print(getRepr());
+
+		}
+
+
+	}
+
 	public IEnumerable<Vector2I> iterateMap()
 	{
 		var size = getSize();
@@ -82,7 +264,7 @@ public class Map
 		}
 	}
 
-	public String getRepr(bool showRoomId = false)
+	public String getRepr(bool showRoomId = false, bool showRoomType = false)
 	{
 		var s = "";
 		var size = getSize();
@@ -101,6 +283,11 @@ public class Map
 						s += " ";
 						break;
 					case Tile.Type.Ground:
+						if (showRoomType && tile.roomId != -1)
+						{
+							s += roomTypes[rooms[tile.roomId].roomTypeId].debugChar;	
+							break;
+						} 
 						s += (showRoomId && tile.roomId != -1) ? tile.roomId : "_";
 						break;
 					case Tile.Type.Wall:
@@ -132,7 +319,7 @@ public class Map
 	}
 
 	private int currRoomId;
-	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1, int relativeToRoom=-1, Vector2I? relVec=null)
+	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1, int relativeToRoom=-1, Vector2I? relVec=null, int roomTypeId=-1)
 	{
 		var id = currRoomId;
 		if (mergeWith != -1)
@@ -151,7 +338,7 @@ public class Map
 				var whichSize = relVec.Value.X >= 0 && relVec.Value.Y >= 0 ? (rooms[relativeToRoom].rect.Size - Vector2I.One) : (size - Vector2I.One);
 				tl += rooms[relativeToRoom].rect.Position + relVec.Value * whichSize;
 			}
-			rooms[currRoomId] = new Room {rect = new Rect2I(tl, size)};
+			rooms[currRoomId] = new Room {rect = new Rect2I(tl, size), roomTypeId=roomTypeId};
 			currRoomId += 1;
 		}
 
