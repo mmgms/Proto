@@ -186,7 +186,7 @@ public class Map
 				foreach (var border in Funtions.getBorders(pos, size))
 				{
 					if (getNeigh(border).Any((x) => x.type == Tile.Type.Ground && x.roomId == startingRoom) 
-					&& !isOnCorner(border, pos, side))
+					&& !isOnCorner(border, pos, size))
 					{		
 						return pos;
 					}
@@ -196,7 +196,8 @@ public class Map
 		return null;
 	}
 
-	public void generateFromRoomTypes(Vector2I tl, Random random, int startingRoomType, Dictionary<int, int> roomTypeCount, Graph<int> roomConnections)
+	public void generateFromRoomTypes(Vector2I tl, Random random, int startingRoomType, 
+		Dictionary<int, int> roomTypeCount, Graph<int> roomConnections)
 	{
 		var currentCount = roomTypeCount.ToDictionary((x) => x.Key, (x) => x.Value );
 
@@ -239,7 +240,6 @@ public class Map
 						roomsToExpand.Enqueue(neighRoom);
 						//break;
 					}
-
 				}
 			
 			}
