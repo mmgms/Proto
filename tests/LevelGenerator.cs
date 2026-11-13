@@ -12,7 +12,8 @@ public class LevelGenerator
 	public void generate()
 	{
 		map = new MapGenerator.Map();
-		generateFromRoomTypesTest();
+		//generateFromRoomTypesTest();
+		generateAsConstraintSatisf();
 		GD.Print(map.getRepr(false, true));
 		return;
 
@@ -41,37 +42,6 @@ public class LevelGenerator
 
 	public void generateFromRoomTypesTest()
 	{
-		var kitchen = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Kitchen",
-			size = new Vector2I(7, 5),
-			debugChar = "K"
-		});
-		var bedroom = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "BedRoom",
-			size = new Vector2I(4, 5),
-			debugChar = "B"
-		});
-		var bathroom = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "BathRoom",
-			size = new Vector2I(3, 3),
-			debugChar = "S"
-		});
-		var corridor = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Corridor",
-			size = new Vector2I(7, 3),
-			debugChar = "="
-		});
-		var diningRoom = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "DiningRoom",
-			size = new Vector2I(4, 6),
-			debugChar = "@"
-		});
-
 		var mainHall = map.addRoomType(new MapGenerator.RoomType
 		{
 			name = "MainHall",
@@ -93,6 +63,7 @@ public class LevelGenerator
 			debugChar = "S"
 		});
 
+
 		var vault = map.addRoomType(new MapGenerator.RoomType
 		{
 			name = "Vault",
@@ -101,8 +72,8 @@ public class LevelGenerator
 		});
 
 		var connections = new Graph<int>();
-		connections.addConnection(mainHall, securityCheck, true);
 		connections.addConnection(entranceHall, securityCheck, true);
+		connections.addConnection(mainHall, securityCheck, true);
 		connections.addConnection(vault, securityCheck, true);
 
 		var seed = -533373796;
@@ -115,12 +86,70 @@ public class LevelGenerator
 		new Dictionary<int, int>
 		{
 			{vault, 1},
-			{securityCheck, 2},
+			{securityCheck, 1},
 			{entranceHall, 1},
 			{mainHall, 1},
 		},
 		connections
 		);
+	}
+
+	public void generateAsConstraintSatisf()
+	{
+		var mainHall = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "MainHall",
+			size = new Vector2I(7, 7),
+			debugChar = "M"
+		});
+
+		var entranceHall = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "EntranceHall",
+			size = new Vector2I(3, 3),
+			debugChar = "E"
+		});
+
+		var securityCheck = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Security",
+			size = new Vector2I(3, 4),
+			debugChar = "S"
+		});
+
+
+		var vault = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Vault",
+			size = new Vector2I(5, 5),
+			debugChar = "V"
+		});
+
+		var seed = -533373796;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var connectionGraph = new Graph<int>();
+		connectionGraph.addConnection(4, 1);
+		connectionGraph.addConnection(3, 1);
+		connectionGraph.addConnection(3, 2);
+		connectionGraph.addConnection(2, 0);
+
+		var sol = map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
+		{
+			roomInstances = new List<MapGenerator.Map.RoomInstance>
+			{
+				new MapGenerator.Map.RoomInstance {id = 0, roomTypeId = vault},
+				new MapGenerator.Map.RoomInstance {id = 1, roomTypeId = securityCheck},
+				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = securityCheck},
+				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = mainHall},
+				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = entranceHall},
+			},
+			roomInstancesConnections = connectionGraph
+		});
+
+		map.addSolution(sol);
 	}
 
 	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)

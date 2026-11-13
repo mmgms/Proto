@@ -10,6 +10,14 @@ public class Graph<T>
 		data[node] = [];
 	}
 
+	public IEnumerable<T> getNodes()
+	{
+		foreach (var (key, value) in data)
+		{
+			yield return key;
+		}
+	}
+
 	public void removeNode(T node)
 	{
 		data.Remove(node);

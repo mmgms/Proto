@@ -22,7 +22,9 @@ public struct Tile
 }
 public class Room
 {
+	public int roomId;
 	public int roomTypeId = -1;
+	public int roomRotid = 0;
 	public Rect2I rect;
 	public bool isHostile;
 	public List<CharacterScene.DisguiseType> disguisesAllowed = [];	
@@ -30,9 +32,11 @@ public class Room
 
 public class RoomType
 {
+	public int id;
 	public String name;
 	public Vector2I size;
 
+	public List<Vector2I> forcedDoorPositions = null;
 	public String debugChar;
 }
 
@@ -48,6 +52,7 @@ public class Map
 	{
 		var id = currenRoomTypeid;
 		roomTypes[id] = roomType;
+		roomType.id = id;
 		currenRoomTypeid += 1;
 		return id;
 	}
@@ -248,6 +253,243 @@ public class Map
 		}
 
 
+	}
+
+	public struct RoomPlacement
+	{
+		public int instanceId;
+		public Vector2I centerOfRotation;
+		public RoomType roomType;
+		public int rotationId;
+
+		public Rect2I getRect()
+		{
+			var size = rotationId % 2 == 0 ? roomType.size : new Vector2I(roomType.size.Y, roomType.size.X);
+			var tl = centerOfRotation;
+			if (rotationId == 1)
+			{
+				tl = centerOfRotation - new Vector2I(size.Y-1, 0);
+			}
+			else if (rotationId == 2)
+			{
+				tl = centerOfRotation - new Vector2I(size.Y-1, size.X-1);
+			}
+			else if (rotationId == 3)
+			{
+				tl = centerOfRotation - new Vector2I(0, size.X-1);
+			}
+			return new Rect2I(tl, size);
+		}
+
+		public void translate(Vector2I amount)
+		{
+			centerOfRotation += amount;
+		}
+
+		public Vector2I getTl()
+		{
+			return getRect().Position;
+		}
+
+		public Rect2I getInsideRect()
+		{
+			var newrect = getRect().Grow(-1);
+			return newrect;
+		}
+
+	}
+	public struct Connection
+	{
+		public int fromRoomId;
+		public int toRoomId;
+		public Vector2I relPosInFromRoom;
+	}
+	public class RoomPlacementPartialSolution
+	{
+		public List<RoomPlacement> rooms;
+		public List<Connection> connections;
+		public static RoomPlacementPartialSolution fromRoomPlacement(RoomPlacement roomPlacement)
+		{
+			var sol = new RoomPlacementPartialSolution();
+			sol.rooms = [roomPlacement];
+			sol.connections = [];
+			return sol;
+		}
+		public RoomPlacementPartialSolution expandSolution(RoomPlacement roomPlacement, Connection connection)
+		{
+			var newSol = new RoomPlacementPartialSolution();
+			newSol.rooms = rooms.Select((x) => x).ToList();
+			newSol.connections = connections.Select((x) => x).ToList();
+			newSol.rooms.Add(roomPlacement);
+			newSol.connections.Add(connection);
+			return newSol;
+		}
+
+		public bool areConnected(int roomA, int roomB)
+		{
+			foreach (var connection in connections)
+			{
+				if (connection.fromRoomId == roomA && connection.toRoomId == roomB)
+				{
+					return true;
+				}
+				if (connection.toRoomId == roomA && connection.fromRoomId == roomB)
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+
+		public bool intersects(RoomPlacement roomPlacement)
+		{
+			foreach (var existingRoomPlacement in rooms)
+			{
+				if (existingRoomPlacement.getInsideRect().Intersects(roomPlacement.getInsideRect()))
+				{
+					return true;
+				}
+			}
+			return false;
+		}
+	}
+
+	public class RoomInstance
+	{
+		public int id;
+		public int roomTypeId;
+	}
+
+	public class RoomPlacementProblem
+	{
+		public List<RoomInstance> roomInstances; 
+		public Graph<int> roomInstancesConnections;
+	}
+
+	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
+	{
+		foreach (var node in problem.roomInstancesConnections.getNodes())
+		{
+			foreach (var neigh in problem.roomInstancesConnections.getNeighBours(node))
+			{
+				if (!sol.areConnected(node, neigh))
+				{
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	public RoomPlacement getInitialRoomPlacement(Random random, RoomInstance instance)
+	{
+		var possibleRotationsIds = Enumerable.Range(0, 4).ToList();
+		GenericUtils.ListUtils.Shuffle(random, possibleRotationsIds);
+		
+		var roomPlacement = new RoomPlacement
+		{
+			instanceId = instance.id,
+			centerOfRotation = Vector2I.Zero,
+			rotationId = possibleRotationsIds[0],
+			roomType = roomTypes[instance.roomTypeId]
+		};
+		return roomPlacement;
+	}
+
+	public (RoomPlacement?, Connection?) getRandomRoomPlacement(Random random, RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to)
+	{
+		var possibleRotations = Enumerable.Range(0, 4).ToList();
+		GenericUtils.ListUtils.Shuffle(random, possibleRotations);
+		var possibleSides = new List<Vector2I>(MathUtils.Definitions.FourDirections);
+		GenericUtils.ListUtils.Shuffle(random, possibleSides);
+
+		var roomTypeTo = roomTypes[to.roomTypeId];
+
+		var fromRect = from.getRect();
+		foreach (var side in possibleSides)
+		{
+			foreach (var rotation in possibleRotations)
+			{
+				var offsetSize = rotation % 2 == 0 ? roomTypeTo.size : new Vector2I(roomTypeTo.size.Y, roomTypeTo.size.X); 
+				foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, offsetSize, side))
+				{
+					//if pos is tl and we are rotated where is the center of rotation
+					var toPlacement = new RoomPlacement
+					{
+						instanceId = to.id,
+						centerOfRotation = Vector2I.Zero, 
+						rotationId = rotation,
+						roomType = roomTypes[to.roomTypeId]
+					};
+					var amountToTranslate = pos - toPlacement.getTl();
+					toPlacement.translate(amountToTranslate);
+					if (!sol.intersects(toPlacement))
+					{
+						return (toPlacement, new Connection {fromRoomId = from.instanceId, toRoomId= to.id});
+					}
+				}
+			} 
+		}
+
+
+		return (null, null);
+	}
+
+	public RoomPlacementPartialSolution solveConstraintProblem(Random random, RoomPlacementProblem problem)
+	{
+		foreach(var instance in problem.roomInstances)
+		{
+			var sol = RoomPlacementPartialSolution.fromRoomPlacement(getInitialRoomPlacement(random, instance));
+			var newSol = solveConstraintProblem(random, problem, sol, instance.id);
+			if (newSol == null)
+			{
+				continue;
+			}
+			return newSol;
+		}
+		return null;
+	}
+
+	public RoomPlacementPartialSolution solveConstraintProblem(Random random, RoomPlacementProblem problem, RoomPlacementPartialSolution sol, int roomInstanceToExpand)
+	{
+		if (checkIfSatisfied(problem, sol))
+		{
+			return sol;
+		}
+
+		foreach (var instanceNeigh in problem.roomInstancesConnections.getNeighBours(roomInstanceToExpand))
+		{
+			if (sol.areConnected(roomInstanceToExpand, instanceNeigh))
+			{
+				continue;
+			}
+
+			var (roomPlacement, connection) = getRandomRoomPlacement(random, sol, 
+				sol.rooms.First((x) => x.instanceId == roomInstanceToExpand), 
+				problem.roomInstances.First((x) => x.id == instanceNeigh));
+			if (roomPlacement == null)
+			{
+				return null;
+			}
+
+			var expandedSol = sol.expandSolution(roomPlacement.Value, connection.Value);
+			var newSol = solveConstraintProblem(random, problem, expandedSol, instanceNeigh);
+			if (newSol == null)
+			{
+				continue;
+			}
+			return newSol;
+		}
+		return null;
+
+	} 
+
+	public void addSolution(RoomPlacementPartialSolution solution)
+	{
+		foreach (var placement in solution.rooms)
+		{
+			addRoomRect(placement.getTl(), placement.getRect().Size, false, -1, -1, null, placement.roomType.id);
+		}
 	}
 
 	public IEnumerable<Vector2I> iterateMap()
