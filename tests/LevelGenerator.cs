@@ -3,6 +3,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 public class LevelGenerator
 {
@@ -94,7 +95,7 @@ public class LevelGenerator
 		);
 	}
 
-	public void generateAsConstraintSatisf()
+	public async Task generateAsConstraintSatisf()
 	{
 		var mainHall = map.addRoomType(new MapGenerator.RoomType
 		{
@@ -164,7 +165,7 @@ public class LevelGenerator
 		connectionGraph.addConnection(7, 5);
 		connectionGraph.addConnection(3, 5);
 		
-		var sol = map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
+		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
 		{
 			roomInstances = new List<MapGenerator.Map.RoomInstance>
 			{

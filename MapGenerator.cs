@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using DataStructures;
 using Godot;
 
@@ -176,39 +177,38 @@ public class Map
 	}
 	public IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I side)
 	{
-		return enumerateSideForRoomPlacement(tl, size, Vector2I.Zero, side);
+		return enumerateSideForRoomPlacement(tl, size, Vector2I.One, side);
 	}
 
 	public IEnumerable<Vector2I> enumerateSideForRoomPlacement(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
 	{
-		if (side.X > 0)
+		if (side == Vector2I.Right)
 		{
-			foreach (var y in Enumerable.Range(0, size.Y))
+			foreach (var y in GenericUtils.ListUtils.Interval(-(offsetSize.Y - 1), size.Y-1))
 			{
 				yield return tl + new Vector2I(size.X-1, y);
 			}
 			yield break;
 		}
-		if (side.Y > 0)
+		else if (side == Vector2I.Down)
 		{
-			foreach (var x in Enumerable.Range(0, size.X))
+			foreach (var x in GenericUtils.ListUtils.Interval(-(offsetSize.X-1), size.X-1))
 			{
 				yield return tl + new Vector2I(x, size.Y-1);
 			}
 			yield break;
 		}
-
-		if (side.X < 0)
+		else if (side == Vector2I.Left)
 		{
-			foreach (var y in Enumerable.Range(0, size.Y))
+			foreach (var y in GenericUtils.ListUtils.Interval(-(offsetSize.Y-1), size.Y-1))
 			{
 				yield return tl + new Vector2I(0, y) - new Vector2I(offsetSize.X-1, 0);
 			}
 			yield break;
 		}
-		if (side.Y < 0)
+		else if (side == Vector2I.Up)
 		{
-			foreach (var x in Enumerable.Range(0, size.X))
+			foreach (var x in GenericUtils.ListUtils.Interval(-(offsetSize.X-1), size.X-1))
 			{
 				yield return tl + new Vector2I(0, x) - new Vector2I(0, offsetSize.Y-1);
 			}
@@ -489,25 +489,41 @@ public class Map
 	{
 		var fromRect = from.getRect();
 		var toRect = to.getRect();
+
 		foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, side))
 		{
-			if (isOnCorner(pos, fromRect.Position, fromRect.Size) || !from.canPlaceDoorOnSide(side, pos))
+			if (!toRect.HasPoint(pos))
 			{
 				continue;
 			}
-			if (toRect.HasPoint(pos))
+
+			if (isOnCorner(pos, fromRect.Position, fromRect.Size))
 			{
-				if (isOnCorner(pos, toRect.Position, toRect.Size) || !to.canPlaceDoorOnSide(-side, pos))
-				{
-					continue;
-				}
-				yield return new Connection
-				{
-					fromRoomId = from.instanceId,
-					toRoomId = to.instanceId,
-					relPosInFromRoom = pos - fromRect.Position 
-				};
+				continue;
 			}
+
+			if (isOnCorner(pos, toRect.Position, toRect.Size))
+			{
+				continue;
+			}
+
+			if (!from.canPlaceDoorOnSide(side, pos))
+			{
+				continue;
+			}
+
+			if (!to.canPlaceDoorOnSide(-side, pos))
+			{
+				continue;
+			}
+
+			yield return new Connection
+			{
+				fromRoomId = from.instanceId,
+				toRoomId = to.instanceId,
+				relPosInFromRoom = pos - fromRect.Position 
+			};
+			
 		}
 	}
 
@@ -547,10 +563,12 @@ public class Map
 	{
 		var possibleRotations = Enumerable.Range(0, 4).ToList();
 		GenericUtils.ListUtils.Shuffle(random, possibleRotations);
-		var possibleSides = new List<Vector2I>(MathUtils.Definitions.FourDirections).OrderBy((x) =>
+		var possibleSides = new List<Vector2I>(MathUtils.Definitions.FourDirections).OrderByDescending((x) =>
 		{
 			return rankExpansionSideByCurrentSol(sol, from, to, x);
-		});
+		}).ToList();
+
+		GenericUtils.ListUtils.Shuffle(random, possibleSides);
 
 		var roomTypeTo = roomTypes[to.roomTypeId];
 
@@ -593,14 +611,23 @@ public class Map
 		}
 	}
 
-	public RoomPlacementPartialSolution solveConstraintProblem(Random random, RoomPlacementProblem problem)
+	public float rankRoomBySize(RoomType roomType)
 	{
-		foreach(var instance in problem.roomInstances)
+		if (!roomType.isVariableSize)
+		{
+			return roomType.size.X * roomType.size.Y;
+		}
+		return roomType.minSize.X * roomType.minSize.Y;
+	}
+
+	public async Task<RoomPlacementPartialSolution> solveConstraintProblem(Random random, RoomPlacementProblem problem)
+	{
+		foreach(var instance in problem.roomInstances.OrderByDescending((x) => rankRoomBySize(roomTypes[x.roomTypeId])))
 		{
 			foreach (var initialRoomPlacement in enumerateInitialRoomPlacement(random, instance))
 			{
 				var sol = RoomPlacementPartialSolution.fromRoomPlacement(initialRoomPlacement);
-				var newSol = solveConstraintProblem(random, problem, sol, instance.id);
+				var newSol = await solveConstraintProblem(random, problem, sol, instance.id);
 				if (newSol == null)
 				{
 					continue;
@@ -656,8 +683,17 @@ public class Map
 		return null;
 	}
 
-	public RoomPlacementPartialSolution solveConstraintProblem(Random random, RoomPlacementProblem problem, RoomPlacementPartialSolution sol, int roomInstanceToExpand)
+	public RoomPlacementPartialSolution currentSol;
+	public float delaybetweenUpdates = 0.0001f;
+	public int currentStep = 0;
+
+	public async Task<RoomPlacementPartialSolution> solveConstraintProblem(Random random, RoomPlacementProblem problem, RoomPlacementPartialSolution sol, int roomInstanceToExpand)
 	{
+		currentStep += 1;
+		currentSol = sol;
+	
+		await Task.Delay(TimeSpan.FromSeconds(delaybetweenUpdates));
+
 		if (checkIfSatisfied(problem, sol))
 		{
 			return sol;
@@ -694,7 +730,7 @@ public class Map
 			{
 				
 				var expandedSol = sol.expandSolution(roomPlacement, connection);
-				var newSol = solveConstraintProblem(random, problem, expandedSol, instanceNeigh);
+				var newSol = await solveConstraintProblem(random, problem, expandedSol, instanceNeigh);
 				if (newSol == null)
 				{
 					continue;
@@ -707,7 +743,7 @@ public class Map
 		var nextNodeToExpand = findInstanceToExpandInSolution(problem, sol);
 		if (nextNodeToExpand != null)
 		{
-			return solveConstraintProblem(random, problem, sol, nextNodeToExpand.Value);
+			return await solveConstraintProblem(random, problem, sol, nextNodeToExpand.Value);
 		}
 		return sol;
 

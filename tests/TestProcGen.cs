@@ -2,6 +2,7 @@ using Godot;
 using System;
 using DataStructures;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 public partial class TestProcGen : Node2D
 {
@@ -11,13 +12,12 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		generateAsConstraintSatisf();
-		GD.Print(map.getRepr(false, true));
+		example2();
 		return;
 
 	}
 
-	public void generateAsConstraintSatisf()
+	public async Task example1()
 	{
 		var mainHall = map.addRoomType(new MapGenerator.RoomType
 		{
@@ -71,7 +71,7 @@ public partial class TestProcGen : Node2D
 		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
 
 
-		var seed = -460745186;
+		var seed = -441514561;
 		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
@@ -87,7 +87,7 @@ public partial class TestProcGen : Node2D
 		connectionGraph.addConnection(7, 5);
 		connectionGraph.addConnection(3, 5);
 		
-		var sol = map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
+		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
 		{
 			roomInstances = new List<MapGenerator.Map.RoomInstance>
 			{
@@ -104,22 +104,131 @@ public partial class TestProcGen : Node2D
 			roomInstancesConnections = connectionGraph
 		});
 
-		if (sol == null)
-		{
-			GD.Print("No solution found");
-			return;
-		}
 		map.addSolution(sol);
+
+		GD.Print(map.getRepr(false, true));
+
 	}
 
-	private Vector2 tileSize;
+	public async Task example2()
+	{
+		var entrance = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "entrance",
+			size = new Vector2I(3, 3),
+			debugChar = "E"
+		});
+
+		var keyA = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "KeyA",
+			size = new Vector2I(10, 4),
+			debugChar = "A"
+		});
+
+		var keyB = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "KeyB",
+			size = new Vector2I(10, 4),
+			debugChar = "B"
+		});
+
+		var lockA = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "LockA",
+			size = new Vector2I(4, 4),
+			debugChar = "@"
+		});
+
+		var lockB = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "LockB",
+			size = new Vector2I(4, 4),
+			debugChar = "§"
+		});
+
+		var exit = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Exit",
+			size = new Vector2I(3, 3),
+			debugChar = "x"
+		});
+
+		var corridor = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Corridor",
+			debugChar = "C",
+			isVariableSize = true,
+			size = new Vector2I(4, 3),
+			minSize = new Vector2I(4, 3),
+			maxSize = new Vector2I(6, 3),
+		}
+		);
+		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+
+		
+		var hub = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Hub",
+			debugChar = "h",
+			isVariableSize = true,
+			size = new Vector2I(4, 3),
+			minSize = new Vector2I(6, 6),
+			maxSize = new Vector2I(10, 10),
+		}
+		);
+
+		var seed = -441514561;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var connectionGraph = new Graph<int>();
+
+		connectionGraph.addConnection(6, 1);
+		connectionGraph.addConnection(6, 2);
+		connectionGraph.addConnection(6, 0);
+		connectionGraph.addConnection(6, 7);
+		connectionGraph.addConnection(7, 3);
+		
+
+		connectionGraph.addConnection(3, 4);
+		connectionGraph.addConnection(4, 5);
+		
+		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
+		{
+			roomInstances = new List<MapGenerator.Map.RoomInstance>
+			{
+				new MapGenerator.Map.RoomInstance {id = 0, roomTypeId = entrance},
+				new MapGenerator.Map.RoomInstance {id = 1, roomTypeId = keyA},
+				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = keyB},
+				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = lockA},
+				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = lockB},
+
+				new MapGenerator.Map.RoomInstance {id = 5, roomTypeId = exit},
+				new MapGenerator.Map.RoomInstance {id = 6, roomTypeId = hub},
+				new MapGenerator.Map.RoomInstance {id = 7, roomTypeId = corridor},
+			},
+			roomInstancesConnections = connectionGraph
+		});
+
+		map.addSolution(sol);
+
+		GD.Print(map.getRepr(false, true));
+
+	}
+
+	private Vector2 tileSize = Vector2.One * 16;
+	private Font font = new SystemFont();
 	public override void _Draw()
 	{
-		if (currentSolution == null)
+		if (map.currentSol == null)
 		{
 			return;
 		}
-		foreach (var room in currentSolution.rooms)
+		DrawString(font, new Vector2(-1, -1) * 100, map.currentStep.ToString(), HorizontalAlignment.Left, -1, 64);
+		foreach (var room in map.currentSol.rooms)
 		{
 			var rect = room.getRect();
 			var tl = rect.Position;
@@ -127,9 +236,16 @@ public partial class TestProcGen : Node2D
 			var tl1 = MathUtils.Funtions.GetCenteredPositionFromGridIdx(tl, tileSize) -  Vector2.One * tileSize /2;
 			var rect1 = new Rect2(tl1, size );
 			DrawRect(rect1, Colors.Red, false, 2, false);
+			DrawString(font, rect1.Position, room.roomType.debugChar);
 		}
 		
 	}
+
+	public override void _PhysicsProcess(double delta)
+	{
+		QueueRedraw();
+	}
+
 
 	public override void _UnhandledInput(InputEvent e)
 	{

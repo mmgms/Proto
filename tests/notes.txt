@@ -3,7 +3,6 @@ entrance is connected to mainHall via securityCheck
 entrance is more than 2 steps away from vault
 
 mainHall is connected to vault via securityCheck
-mainHall is connected to vault via securityCheck
 mainHall is connected to guardSecurityRoom
 
 
