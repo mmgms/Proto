@@ -127,7 +127,25 @@ public class LevelGenerator
 			debugChar = "V"
 		});
 
-		var seed = -470692686;
+		var guardRoom = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Guard",
+			size = new Vector2I(6, 6),
+			debugChar = "G"
+		});
+
+		var corridor = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "Corridor",
+			size = new Vector2I(4, 3),
+			debugChar = "C"
+		}
+		);
+		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+
+
+		var seed = -460745186;
 		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
@@ -138,6 +156,11 @@ public class LevelGenerator
 		connectionGraph.addConnection(3, 2);
 		connectionGraph.addConnection(2, 0);
 
+		connectionGraph.addConnection(0, 6);
+		connectionGraph.addConnection(7, 6);
+		connectionGraph.addConnection(7, 5);
+		connectionGraph.addConnection(3, 5);
+		
 		var sol = map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
 		{
 			roomInstances = new List<MapGenerator.Map.RoomInstance>
@@ -147,10 +170,19 @@ public class LevelGenerator
 				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = securityCheck},
 				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = mainHall},
 				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = entranceHall},
+
+				new MapGenerator.Map.RoomInstance {id = 5, roomTypeId = corridor},
+				new MapGenerator.Map.RoomInstance {id = 6, roomTypeId = corridor},
+				new MapGenerator.Map.RoomInstance {id = 7, roomTypeId = guardRoom},
 			},
 			roomInstancesConnections = connectionGraph
 		});
 
+		if (sol == null)
+		{
+			GD.Print("No solution found");
+			return;
+		}
 		map.addSolution(sol);
 	}
 
