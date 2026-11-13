@@ -143,8 +143,12 @@ public class Map
 		}
 		return true;
 	}
+	public IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I side)
+	{
+		return enumerateSideForRoomPlacement(tl, size, Vector2I.Zero, side);
+	}
 
-	public IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
+	public IEnumerable<Vector2I> enumerateSideForRoomPlacement(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
 	{
 		if (side.X > 0)
 		{
@@ -184,7 +188,7 @@ public class Map
 	public Vector2I? findPosToPlaceRoomOnSide(int startingRoom, Vector2I side, Vector2I size)
 	{
 		var room = rooms[startingRoom];
-		foreach (var pos in enumerateSide(room.rect.Position, room.rect.Size, size, side))
+		foreach (var pos in enumerateSideForRoomPlacement(room.rect.Position, room.rect.Size, size, side))
 		{
 			if (canPlaceRoom(pos, size, startingRoom))
 			{
@@ -396,6 +400,27 @@ public class Map
 		return roomPlacement;
 	}
 
+	public Connection? getRandomDoorPlacement(RoomPlacement from, RoomPlacement to, Vector2I side)
+	{
+		var fromRect = from.getRect();
+		var toRect = to.getRect();
+		foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, side))
+		{
+			if (toRect.HasPoint(pos) 
+				&& !isOnCorner(pos, toRect.Position, toRect.Size)
+				&& !isOnCorner(pos, fromRect.Position, fromRect.Size))
+			{
+				return new Connection
+				{
+					fromRoomId = from.instanceId,
+					toRoomId = to.instanceId,
+					relPosInFromRoom = pos - fromRect.Position 
+				};
+			}
+		}
+		return null;
+	}
+
 	public (RoomPlacement?, Connection?) getRandomRoomPlacement(Random random, RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to)
 	{
 		var possibleRotations = Enumerable.Range(0, 4).ToList();
@@ -411,7 +436,7 @@ public class Map
 			foreach (var rotation in possibleRotations)
 			{
 				var offsetSize = rotation % 2 == 0 ? roomTypeTo.size : new Vector2I(roomTypeTo.size.Y, roomTypeTo.size.X); 
-				foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, offsetSize, side))
+				foreach (var pos in enumerateSideForRoomPlacement(fromRect.Position, fromRect.Size, offsetSize, side))
 				{
 					//if pos is tl and we are rotated where is the center of rotation
 					var toPlacement = new RoomPlacement
@@ -425,8 +450,13 @@ public class Map
 					toPlacement.translate(amountToTranslate);
 					if (!sol.intersects(toPlacement))
 					{
-						return (toPlacement, new Connection {fromRoomId = from.instanceId, toRoomId= to.id});
+						var doorPlacement = getRandomDoorPlacement(from, toPlacement, side);
+						if (doorPlacement != null)
+						{
+							return (toPlacement, doorPlacement.Value);
+						}
 					}
+
 				}
 			} 
 		}
@@ -489,6 +519,12 @@ public class Map
 		foreach (var placement in solution.rooms)
 		{
 			addRoomRect(placement.getTl(), placement.getRect().Size, false, -1, -1, null, placement.roomType.id);
+		}
+		foreach (var connection in solution.connections)
+		{
+			var fromRoomTl = solution.rooms.First((x) => x.instanceId == connection.fromRoomId).getRect().Position;
+			var pos = fromRoomTl + connection.relPosInFromRoom;
+			setTile(pos, getTile(pos) with {type = Tile.Type.Door});
 		}
 	}
 
