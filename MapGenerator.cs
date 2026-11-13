@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Drawing;
 using System.Linq;
 using DataStructures;
 using Godot;
@@ -30,14 +31,39 @@ public class Room
 	public List<CharacterScene.DisguiseType> disguisesAllowed = [];	
 }
 
+public struct DoorSideConstraint
+{
+	public enum Constraint {None, CantPlace, OnlyOnCenter}
+	public Constraint constraint;
+}
+
 public class RoomType
 {
 	public int id;
 	public String name;
 	public Vector2I size;
-
-	public List<Vector2I> forcedDoorPositions = null;
 	public String debugChar;
+	public Dictionary<Vector2I, DoorSideConstraint> doorSideConstraints = [];
+
+	public RoomType()
+	{
+		setUnconstraintDoors();
+	}
+
+	public RoomType setUnconstraintDoors()
+	{
+		foreach (var side in MathUtils.Definitions.FourDirections)
+		{
+			doorSideConstraints[side] = new DoorSideConstraint{constraint= DoorSideConstraint.Constraint.None};
+		}
+		return this;
+	}
+
+	public RoomType setConstraintForSide(Vector2I side, DoorSideConstraint.Constraint constraint)
+	{
+		doorSideConstraints[side] = new DoorSideConstraint{constraint= constraint};
+		return this;
+	}
 }
 
 public class Map
@@ -301,6 +327,52 @@ public class Map
 			return newrect;
 		}
 
+		public Vector2I toLocalSide(Vector2I globalSide)
+		{
+			return Funtions.rotateVec2I(globalSide, -rotationId);
+		}
+
+		public Vector2I toLocal(Vector2I pos)
+		{
+			return toLocalSide(pos - centerOfRotation);
+		}
+
+		public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
+		{
+			var side = toLocalSide(globalSide);
+			var constraint = roomType.doorSideConstraints[side].constraint; 
+			if(constraint == DoorSideConstraint.Constraint.None)
+			{
+				return true;
+			}
+			if(constraint == DoorSideConstraint.Constraint.CantPlace)
+			{
+				return false;
+			}
+			if(constraint == DoorSideConstraint.Constraint.OnlyOnCenter)
+			{
+				var localPos = toLocal(pos);
+				if (localPos.X > 0 && localPos.X < roomType.size.X - 1)
+				{
+					if (localPos.X == (int)Math.Floor((float)roomType.size.X/2))
+					{
+						return true;
+					}
+					return false;
+				}
+				if (localPos.Y > 0 && localPos.Y < roomType.size.Y - 1)
+				{
+					if (localPos.Y == (int)Math.Floor((float)roomType.size.Y/2))
+					{
+						return true;
+					}
+					return false;
+				}
+				return false;
+			}
+			return false;
+		}
+
 	}
 	public struct Connection
 	{
@@ -406,10 +478,16 @@ public class Map
 		var toRect = to.getRect();
 		foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, side))
 		{
-			if (toRect.HasPoint(pos) 
-				&& !isOnCorner(pos, toRect.Position, toRect.Size)
-				&& !isOnCorner(pos, fromRect.Position, fromRect.Size))
+			if (isOnCorner(pos, fromRect.Position, fromRect.Size) || !from.canPlaceDoorOnSide(side, pos))
 			{
+				continue;
+			}
+			if (toRect.HasPoint(pos))
+			{
+				if (isOnCorner(pos, toRect.Position, toRect.Size) || !to.canPlaceDoorOnSide(-side, pos))
+				{
+					continue;
+				}
 				return new Connection
 				{
 					fromRoomId = from.instanceId,

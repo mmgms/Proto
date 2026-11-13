@@ -113,9 +113,11 @@ public class LevelGenerator
 		var securityCheck = map.addRoomType(new MapGenerator.RoomType
 		{
 			name = "Security",
-			size = new Vector2I(3, 4),
+			size = new Vector2I(4, 3),
 			debugChar = "S"
-		});
+		}
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
 
 
 		var vault = map.addRoomType(new MapGenerator.RoomType
@@ -125,7 +127,7 @@ public class LevelGenerator
 			debugChar = "V"
 		});
 
-		var seed = -533373796;
+		var seed = -470692686;
 		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
