@@ -42,6 +42,11 @@ public class RoomType
 	public int id;
 	public String name;
 	public Vector2I size;
+
+	public bool isVariableSize;
+	public Vector2I minSize;
+	public Vector2I maxSize;
+
 	public String debugChar;
 	public Dictionary<Vector2I, DoorSideConstraint> doorSideConstraints = [];
 
@@ -290,11 +295,12 @@ public class Map
 		public int instanceId;
 		public Vector2I centerOfRotation;
 		public RoomType roomType;
+		public Vector2I finalSize;
 		public int rotationId;
 
 		public Rect2I getRect()
 		{
-			var size = rotationId % 2 == 0 ? roomType.size : new Vector2I(roomType.size.Y, roomType.size.X);
+			var size = rotationId % 2 == 0 ? finalSize : new Vector2I(finalSize.Y, finalSize.X);
 			var tl = centerOfRotation;
 			if (rotationId == 1)
 			{
@@ -352,17 +358,17 @@ public class Map
 			if(constraint == DoorSideConstraint.Constraint.OnlyOnCenter)
 			{
 				var localPos = toLocal(pos);
-				if (localPos.X > 0 && localPos.X < roomType.size.X - 1)
+				if (localPos.X > 0 && localPos.X < finalSize.X - 1)
 				{
-					if (localPos.X == (int)Math.Floor((float)roomType.size.X/2))
+					if (localPos.X == (int)Math.Floor((float)finalSize.X/2))
 					{
 						return true;
 					}
 					return false;
 				}
-				if (localPos.Y > 0 && localPos.Y < roomType.size.Y - 1)
+				if (localPos.Y > 0 && localPos.Y < finalSize.Y - 1)
 				{
-					if (localPos.Y == (int)Math.Floor((float)roomType.size.Y/2))
+					if (localPos.Y == (int)Math.Floor((float)finalSize.Y/2))
 					{
 						return true;
 					}
@@ -457,19 +463,26 @@ public class Map
 		return true;
 	}
 
-	public RoomPlacement getInitialRoomPlacement(Random random, RoomInstance instance)
+	public IEnumerable<RoomPlacement> enumerateInitialRoomPlacement(Random random, RoomInstance instance)
 	{
 		var possibleRotationsIds = Enumerable.Range(0, 4).ToList();
 		GenericUtils.ListUtils.Shuffle(random, possibleRotationsIds);
+		var roomType = roomTypes[instance.roomTypeId];
+		var minSize = roomType.isVariableSize ? roomType.minSize : roomType.size;
+		var maxSize = roomType.isVariableSize ? roomType.maxSize : roomType.size;
+		foreach (var finalSize in enumerateSizes(minSize, maxSize))
+		{	
+			var roomPlacement = new RoomPlacement
+			{
+				instanceId = instance.id,
+				centerOfRotation = Vector2I.Zero,
+				rotationId = possibleRotationsIds[0],
+				roomType = roomTypes[instance.roomTypeId],
+				finalSize = finalSize
+			};
+			yield return roomPlacement;
+		}
 		
-		var roomPlacement = new RoomPlacement
-		{
-			instanceId = instance.id,
-			centerOfRotation = Vector2I.Zero,
-			rotationId = possibleRotationsIds[0],
-			roomType = roomTypes[instance.roomTypeId]
-		};
-		return roomPlacement;
 	}
 
 	public IEnumerable<Connection> enumerateRandomDoorPlacement(RoomPlacement from, RoomPlacement to, Vector2I side)
@@ -498,12 +511,46 @@ public class Map
 		}
 	}
 
+	public IEnumerable<Vector2I> enumerateSizes(Vector2I from, Vector2I to)
+	{
+		Debug.Assert(from.X <= to.X);
+		Debug.Assert(from.Y <= to.Y);
+		if (from == to)
+		{
+			yield return from;
+			yield break;
+		}
+
+		var maxOffX = to.X - from.X;
+		var maxOffY = to.Y - from.Y;
+		foreach (var offX in Enumerable.Range(0, maxOffX+1))
+		{
+			foreach (var offY in Enumerable.Range(0, maxOffY+1))
+			{
+				yield return new Vector2I(from.X + offX, from.Y + offY);
+			}
+		}
+	}
+
+	public float rankExpansionSideByCurrentSol(RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to, Vector2I side)
+	{
+		var currentScore = 0f;
+		foreach (var room in sol.rooms)
+		{
+			var directionToRoom = ((Vector2)from.getTl()).DirectionTo(room.getTl());
+			currentScore += directionToRoom.Dot(side);
+		}
+		return currentScore;
+	}
+
 	public IEnumerable<(RoomPlacement, Connection)> enumerateRandomRoomPlacements(Random random, RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to)
 	{
 		var possibleRotations = Enumerable.Range(0, 4).ToList();
 		GenericUtils.ListUtils.Shuffle(random, possibleRotations);
-		var possibleSides = new List<Vector2I>(MathUtils.Definitions.FourDirections);
-		GenericUtils.ListUtils.Shuffle(random, possibleSides);
+		var possibleSides = new List<Vector2I>(MathUtils.Definitions.FourDirections).OrderBy((x) =>
+		{
+			return rankExpansionSideByCurrentSol(sol, from, to, x);
+		});
 
 		var roomTypeTo = roomTypes[to.roomTypeId];
 
@@ -512,28 +559,35 @@ public class Map
 		{
 			foreach (var rotation in possibleRotations)
 			{
-				var offsetSize = rotation % 2 == 0 ? roomTypeTo.size : new Vector2I(roomTypeTo.size.Y, roomTypeTo.size.X); 
-				foreach (var pos in enumerateSideForRoomPlacement(fromRect.Position, fromRect.Size, offsetSize, side))
+				var minSize = roomTypeTo.isVariableSize ? roomTypeTo.minSize : roomTypeTo.size;
+				var maxSize = roomTypeTo.isVariableSize ? roomTypeTo.maxSize : roomTypeTo.size;
+				foreach (var finalSize in enumerateSizes(minSize, maxSize))
 				{
-					//if pos is tl and we are rotated where is the center of rotation
-					var toPlacement = new RoomPlacement
+					
+					var offsetSize = rotation % 2 == 0 ? finalSize : new Vector2I(finalSize.Y, finalSize.X); 
+					foreach (var pos in enumerateSideForRoomPlacement(fromRect.Position, fromRect.Size, offsetSize, side))
 					{
-						instanceId = to.id,
-						centerOfRotation = Vector2I.Zero, 
-						rotationId = rotation,
-						roomType = roomTypes[to.roomTypeId]
-					};
-					var amountToTranslate = pos - toPlacement.getTl();
-					toPlacement.translate(amountToTranslate);
-					if (!sol.intersects(toPlacement))
-					{
-						foreach (var doorPlacement in enumerateRandomDoorPlacement(from, toPlacement, side))
+						//if pos is tl and we are rotated where is the center of rotation
+						var toPlacement = new RoomPlacement
 						{
-							
-							yield return (toPlacement, doorPlacement);
+							instanceId = to.id,
+							centerOfRotation = Vector2I.Zero, 
+							rotationId = rotation,
+							roomType = roomTypes[to.roomTypeId],
+							finalSize = finalSize
+						};
+						var amountToTranslate = pos - toPlacement.getTl();
+						toPlacement.translate(amountToTranslate);
+						if (!sol.intersects(toPlacement))
+						{
+							foreach (var doorPlacement in enumerateRandomDoorPlacement(from, toPlacement, side))
+							{
+								
+								yield return (toPlacement, doorPlacement);
+							}
 						}
-					}
 
+					}
 				}
 			} 
 		}
@@ -543,13 +597,16 @@ public class Map
 	{
 		foreach(var instance in problem.roomInstances)
 		{
-			var sol = RoomPlacementPartialSolution.fromRoomPlacement(getInitialRoomPlacement(random, instance));
-			var newSol = solveConstraintProblem(random, problem, sol, instance.id);
-			if (newSol == null)
+			foreach (var initialRoomPlacement in enumerateInitialRoomPlacement(random, instance))
 			{
-				continue;
+				var sol = RoomPlacementPartialSolution.fromRoomPlacement(initialRoomPlacement);
+				var newSol = solveConstraintProblem(random, problem, sol, instance.id);
+				if (newSol == null)
+				{
+					continue;
+				}
+				return newSol;
 			}
-			return newSol;
 		}
 		return null;
 	}

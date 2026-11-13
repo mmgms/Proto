@@ -1,0 +1,8 @@
+[gd_scene format=3 uid="uid://chba4ori3kaau"]
+
+[ext_resource type="Script" uid="uid://b2hj0j6fc5d2j" path="res://tests/TestProcGen.cs" id="1_06vvn"]
+
+[node name="TestProcGen" type="Node2D" unique_id=639865398]
+script = ExtResource("1_06vvn")
+
+[node name="Camera2D" type="Camera2D" parent="." unique_id=1368242122]

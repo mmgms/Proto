@@ -137,8 +137,11 @@ public class LevelGenerator
 		var corridor = map.addRoomType(new MapGenerator.RoomType
 		{
 			name = "Corridor",
+			debugChar = "C",
+			isVariableSize = true,
 			size = new Vector2I(4, 3),
-			debugChar = "C"
+			minSize = new Vector2I(4, 3),
+			maxSize = new Vector2I(6, 3),
 		}
 		);
 		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
