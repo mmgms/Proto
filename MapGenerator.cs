@@ -210,7 +210,7 @@ public class Map
 		{
 			foreach (var x in GenericUtils.ListUtils.Interval(-(offsetSize.X-1), size.X-1))
 			{
-				yield return tl + new Vector2I(0, x) - new Vector2I(0, offsetSize.Y-1);
+				yield return tl + new Vector2I(x, 0) - new Vector2I(0, offsetSize.Y-1);
 			}
 			yield break;
 		}
