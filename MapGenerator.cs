@@ -122,19 +122,14 @@ public struct RoomPlacement
 		return newrect;
 	}
 
-	public Vector2I toLocalSide(Vector2I globalSide)
-	{
-		return Functions.rotateVec2I(globalSide, rotationId);
-	}
-
 	public Vector2I toLocal(Vector2I pos)
 	{
-		return toLocalSide(pos - centerOfRotation);
+		return Functions.vec2IGlobalToLoc(pos, rotationId, centerOfRotation);
 	}
 
 	public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
 	{
-		var side = toLocalSide(globalSide);
+		var side = Functions.vec2IGlobalToLoc(globalSide, rotationId, Vector2I.Zero);
 		var constraint = roomType.doorSideConstraints[side];
 		var constraintType = constraint.type; 
 		if(constraintType == DoorSideConstraint.Type.None)
@@ -596,7 +591,7 @@ public class Map
 				continue;
 			}
 
-			var relPosInFromRoom = vec2IGlobalToLoc(pos, from.rotationId, from.centerOfRotation); 
+			var relPosInFromRoom = Functions.vec2IGlobalToLoc(pos, from.rotationId, from.centerOfRotation); 
 			yield return new Connection
 			{
 				fromRoomId = from.instanceId,
@@ -838,7 +833,7 @@ public class Map
 	{
 		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId);
 
-		var ownGlobalCoR = vec2ILocToGlobal(placement.centerOfRotation, parentRotationId, parentCenterOfRotation);
+		var ownGlobalCoR = Functions.vec2ILocToGlobal(placement.centerOfRotation, parentRotationId, parentCenterOfRotation);
 
 		if (placement.roomType.isCompound)
 		{
@@ -878,21 +873,11 @@ public class Map
 
 	}
 
-	public Vector2I vec2ILocToGlobal(Vector2I local, int frameRot, Vector2I frameOrigin)
-	{
-		return frameOrigin + Functions.rotateVec2I(local, -frameRot);
-	}
-
-	public Vector2I vec2IGlobalToLoc(Vector2I global, int frameRot, Vector2I frameOrigin)
-	{
-		return Functions.rotateVec2I(global - frameOrigin, frameRot);
-	}
-
 	private void placeDoorsInRefFrame(IEnumerable<Connection> connectionsToPlace, int rotation, Vector2I origin)
 	{
 		foreach (var connection in connectionsToPlace)
 		{
-			var pos = vec2ILocToGlobal(connection.relPosInFromRoom, rotation, origin);
+			var pos = Functions.vec2ILocToGlobal(connection.relPosInFromRoom, rotation, origin);
 			setTile(pos, getTile(pos) with { type = Tile.Type.Door });
 			GD.Print($"Door: {pos}");
 		}

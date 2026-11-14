@@ -300,8 +300,8 @@ public partial class TestProcGen : Node2D
 		});
 
 
-		var seed = -361990874;
-		seed = System.Environment.TickCount;
+		var seed = -354826264;
+		//seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
