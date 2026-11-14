@@ -13,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		example3();
+		example2();
 		return;
 
 	}

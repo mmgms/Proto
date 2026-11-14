@@ -91,15 +91,15 @@ public struct RoomPlacement
 		var tl = centerOfRotation;
 		if (rotationId == 1)
 		{
-			tl = centerOfRotation - new Vector2I(size.Y-1, 0);
+			tl = centerOfRotation - new Vector2I(finalSize.Y-1, 0);
 		}
 		else if (rotationId == 2)
 		{
-			tl = centerOfRotation - new Vector2I(size.Y-1, size.X-1);
+			tl = centerOfRotation - new Vector2I(finalSize.X-1, finalSize.Y-1);
 		}
 		else if (rotationId == 3)
 		{
-			tl = centerOfRotation - new Vector2I(0, size.X-1);
+			tl = centerOfRotation - new Vector2I(0, finalSize.X-1);
 		}
 		return new Rect2I(tl, size);
 	}
@@ -823,7 +823,10 @@ public class Map
 				rotationId = ownGlobalRotation,
 				finalSize = placement.roomType.size
 			};
-			addRoomRect(temp.getRect().Position, temp.getRect().Size, false, -1, -1, null, placement.roomType.id);
+			var tl = temp.getRect().Position;
+			var size = temp.getRect().Size;
+			GD.Print($"   tl {tl} size {size}");
+			addRoomRect(tl, size, false, -1, -1, null, placement.roomType.id);
 			
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
 			{
