@@ -13,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		example3();
+		example4();
 		return;
 
 	}
@@ -40,8 +40,8 @@ public partial class TestProcGen : Node2D
 			size = new Vector2I(5, 3),
 			debugChar = "S"
 		}
-		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
-		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Type.CantPlace));
 
 
 		var vault = map.addRoomType(new MapGenerator.RoomType
@@ -194,7 +194,7 @@ public partial class TestProcGen : Node2D
 			size = new Vector2I(6, 5),
 			debugChar = "L"
 		}
-		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
 		//.setConstraintForSide(Vector2I.Left, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
 		//.setConstraintForSide(Vector2I.Right, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
 		);
@@ -273,6 +273,47 @@ public partial class TestProcGen : Node2D
 		map.addSolution(sol2);
 
 		GD.Print(map.getRepr(false, true));
+
+	}
+	
+	public async Task example4()
+	{
+		var A = map.addRoomType(new RoomType
+		{
+			name = "A",
+			size = new Vector2I(7, 5),
+			debugChar = "A"
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Right, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Up, DoorSideConstraint.Type.OnlyOnCenter)
+		//.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Constraint.CantPlace)
+		//.setConstraintForSide(Vector2I.Right, DoorSideConstraint.Constraint.CantPlace)
+		);
+
+		var B = map.addRoomType(new RoomType
+		{
+			name = "B",
+			size = new Vector2I(3, 3),
+			debugChar = "B"
+		});
+
+
+		var seed = -361990874;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(A, 0, B, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		map.addSolution(sol);
+
+		GD.Print(map.getRepr(false, true));
+		return;
 
 	}
 

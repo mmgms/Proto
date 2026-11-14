@@ -34,8 +34,10 @@ public class Room
 
 public struct DoorSideConstraint
 {
-	public enum Constraint {None, CantPlace, OnlyOnCenter}
-	public Constraint constraint;
+	public enum Type {None, CantPlace, OnlyOnCenter, Interval}
+	public Type type;
+	public int intervalA;
+	public int intervalB;
 }
 
 public class RoomType
@@ -64,14 +66,14 @@ public class RoomType
 	{
 		foreach (var side in MathUtils.Definitions.FourDirections)
 		{
-			doorSideConstraints[side] = new DoorSideConstraint{constraint= DoorSideConstraint.Constraint.None};
+			doorSideConstraints[side] = new DoorSideConstraint{type= DoorSideConstraint.Type.None};
 		}
 		return this;
 	}
 
-	public RoomType setConstraintForSide(Vector2I side, DoorSideConstraint.Constraint constraint)
+	public RoomType setConstraintForSide(Vector2I side, DoorSideConstraint.Type constraint, int intervalA=0, int intervalB=0 )
 	{
-		doorSideConstraints[side] = new DoorSideConstraint{constraint= constraint};
+		doorSideConstraints[side] = new DoorSideConstraint{type= constraint, intervalA=intervalA, intervalB=intervalB};
 		return this;
 	}
 }
@@ -122,7 +124,7 @@ public struct RoomPlacement
 
 	public Vector2I toLocalSide(Vector2I globalSide)
 	{
-		return Functions.rotateVec2I(globalSide, -rotationId);
+		return Functions.rotateVec2I(globalSide, rotationId);
 	}
 
 	public Vector2I toLocal(Vector2I pos)
@@ -133,16 +135,17 @@ public struct RoomPlacement
 	public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
 	{
 		var side = toLocalSide(globalSide);
-		var constraint = roomType.doorSideConstraints[side].constraint; 
-		if(constraint == DoorSideConstraint.Constraint.None)
+		var constraint = roomType.doorSideConstraints[side];
+		var constraintType = constraint.type; 
+		if(constraintType == DoorSideConstraint.Type.None)
 		{
 			return true;
 		}
-		if(constraint == DoorSideConstraint.Constraint.CantPlace)
+		if(constraintType == DoorSideConstraint.Type.CantPlace)
 		{
 			return false;
 		}
-		if(constraint == DoorSideConstraint.Constraint.OnlyOnCenter)
+		if(constraintType == DoorSideConstraint.Type.OnlyOnCenter)
 		{
 			var localPos = toLocal(pos);
 			if (localPos.X > 0 && localPos.X < finalSize.X - 1)
@@ -162,6 +165,27 @@ public struct RoomPlacement
 				return false;
 			}
 			return false;
+		}
+		if(constraintType == DoorSideConstraint.Type.Interval)
+		{
+			var localPos = toLocal(pos);
+			if (side == Vector2I.Up || side == Vector2I.Down)
+			{
+				if (localPos.X >= constraint.intervalA && localPos.X <= constraint.intervalB)
+				{
+					return true;
+				}
+				return false;
+			}
+			if (side == Vector2I.Left || side == Vector2I.Right)
+			{
+				if (localPos.Y >= constraint.intervalA && localPos.Y <= constraint.intervalB)
+				{
+					return true;
+				}
+				return false;
+			}
+			
 		}
 		return false;
 	}
