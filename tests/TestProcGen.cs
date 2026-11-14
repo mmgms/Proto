@@ -13,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		example2();
+		example3();
 		return;
 
 	}
@@ -242,18 +242,18 @@ public partial class TestProcGen : Node2D
 			debugChar = "e"
 		});
 
-		var seed = -377022577;
-		//seed = System.Environment.TickCount;
+		var seed = -366693124;
+		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
 		var problem = new RoomPlacementProblem();
 		problem.connect(livingRoom, 0, corridor, 0);
-		// problem.connect(livingRoom, 0, entrance, 0);
-		// problem.connect(livingRoom, 0, kitchen, 0);
-		// problem.connect(corridor, 0, stairs, 0);
-		// problem.connect(corridor, 0, bedroom, 0);
-		// problem.connect(bathroom, 0, bedroom, 0);
+		problem.connect(livingRoom, 0, entrance, 0);
+		problem.connect(livingRoom, 0, kitchen, 0);
+		problem.connect(corridor, 0, stairs, 0);
+		problem.connect(corridor, 0, bedroom, 0);
+		problem.connect(bathroom, 0, bedroom, 0);
 
 		var sol = await map.solveConstraintProblem(random, problem);
 

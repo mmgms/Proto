@@ -812,7 +812,8 @@ public class Map
 	public void drawPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation)
 	{
 		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId); 
-		var ownGlobalCoR = parentCenterOfRotation + Functions.rotateVec2I(placement.centerOfRotation, parentRotationId);	
+		
+		var ownGlobalCoR = parentCenterOfRotation + Functions.rotateVec2I(placement.centerOfRotation, -parentRotationId);	
 
 		if (placement.roomType.isCompound)
 		{
@@ -840,6 +841,8 @@ public class Map
 			centerOfRotation = ownGlobalCoR};
 
 		GD.Print($"placement {placement.roomType.debugChar} with rotation {shiftedPlacement.rotationId} cor {shiftedPlacement.centerOfRotation}");
+		GD.Print($"   local rot {placement.rotationId} local cor {placement.centerOfRotation}");
+		GD.Print($"   tl {shiftedPlacement.getRect().Position} size {shiftedPlacement.getRect().Size}");
 
 		addRoomRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, false, -1, -1, null, placement.roomType.id);
 
