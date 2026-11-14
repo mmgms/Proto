@@ -51,6 +51,8 @@ public class RoomType
 	public String debugChar;
 	public Dictionary<Vector2I, DoorSideConstraint> doorSideConstraints = [];
 
+	public bool isCompound;
+
 	public RoomType()
 	{
 		setUnconstraintDoors();
@@ -125,45 +127,14 @@ public class Map
 		return getBr() - getTl() + Vector2I.One;
 	}
 
-	public IEnumerable<Vector2I> enumerateSize(Vector2I tl, Vector2I size)
-	{
-		foreach (var x in Enumerable.Range(0, size.X))
-		{
-			foreach (var y in Enumerable.Range(0, size.Y))
-			{
-				yield return tl + new Vector2I(x, y);
-			}	
-		}
-	}
-
-	private bool isOnCorner(Vector2I pos, Vector2I size)
-	{
-		return (pos.X == 0 && pos.Y == 0) || (pos.X == size.X-1 && pos.Y == size.Y-1) ||
-				(pos.X == 0 && pos.Y == size.Y -1) || (pos.X == size.X -1 && pos.Y == 0) ;
-	}
-
-	private bool isOnCorner(Vector2I posAbs, Vector2I tl, Vector2I size)
-	{
-		return isOnCorner(posAbs - tl, size) ;
-	}
-	private bool isOnBorder(Vector2I pos, Vector2I size)
-	{
-		return pos.X == 0 || pos.Y == 0 || pos.X == size.X-1 || pos.Y == size.Y-1;
-	}
-	private bool isOnBorder(Vector2I posAbs, Vector2I tl, Vector2I size)
-	{
-		var pos = posAbs - tl;
-		return isOnBorder(pos, size);
-	}
-
 	public bool canPlaceRoom(Vector2I tl, Vector2I size, int nextTo)
 	{
-		foreach (var pos in enumerateSize(tl, size))
+		foreach (var pos in Funtions.enumerateSize(tl, size))
 		{
 			var tile = getTile(pos);
 			if (tile.type == Tile.Type.Wall)
 			{
-				if (isOnBorder(pos - tl, size))
+				if (Funtions.isOnBorder(pos - tl, size))
 				{
 					continue;
 				}
@@ -226,7 +197,7 @@ public class Map
 				foreach (var border in Funtions.getBorders(pos, size))
 				{
 					if (getNeigh(border).Any((x) => x.type == Tile.Type.Ground && x.roomId == startingRoom) 
-					&& !isOnCorner(border, pos, size))
+					&& !Funtions.isOnCorner(border, pos, size))
 					{		
 						return pos;
 					}
@@ -536,12 +507,12 @@ public class Map
 				continue;
 			}
 
-			if (isOnCorner(pos, fromRect.Position, fromRect.Size))
+			if (Funtions.isOnCorner(pos, fromRect.Position, fromRect.Size))
 			{
 				continue;
 			}
 
-			if (isOnCorner(pos, toRect.Position, toRect.Size))
+			if (Funtions.isOnCorner(pos, toRect.Position, toRect.Size))
 			{
 				continue;
 			}
