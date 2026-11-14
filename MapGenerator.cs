@@ -572,11 +572,12 @@ public class Map
 				continue;
 			}
 
+			var relPosInFromRoom = vec2IGlobalToLoc(pos, from.rotationId, from.centerOfRotation); 
 			yield return new Connection
 			{
 				fromRoomId = from.instanceId,
 				toRoomId = to.instanceId,
-				relPosInFromRoom = pos - fromRect.Position 
+				relPosInFromRoom = relPosInFromRoom 
 			};
 			
 		}
@@ -809,11 +810,11 @@ public class Map
 		return Mathf.Wrap(from + to, 0, 4);
 	}
 
-	public void drawPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation)
+	public void drawPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace)
 	{
-		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId); 
-		
-		var ownGlobalCoR = parentCenterOfRotation + Functions.rotateVec2I(placement.centerOfRotation, -parentRotationId);	
+		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId);
+
+		var ownGlobalCoR = vec2ILocToGlobal(placement.centerOfRotation, parentRotationId, parentCenterOfRotation);
 
 		if (placement.roomType.isCompound)
 		{
@@ -828,31 +829,57 @@ public class Map
 			var size = temp.getRect().Size;
 			GD.Print($"   tl {tl} size {size}");
 			addRoomRect(tl, size, false, -1, -1, null, placement.roomType.id);
-			
+
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
 			{
-				drawPlacement(room, ownGlobalRotation, ownGlobalCoR);
+				var connections = placement.roomType.compoundRoomPlacement.connections.Where((x) => x.fromRoomId == room.instanceId);
+				drawPlacement(room, ownGlobalRotation, ownGlobalCoR, connections.ToList());
 			}
+			placeDoorsInRefFrame(connectionsToPlace.ToList(), ownGlobalRotation, ownGlobalCoR);
 			return;
 		}
 
-		var shiftedPlacement = placement with { 
-			rotationId = ownGlobalRotation, 
-			centerOfRotation = ownGlobalCoR};
+		var shiftedPlacement = placement with
+		{
+			rotationId = ownGlobalRotation,
+			centerOfRotation = ownGlobalCoR
+		};
 
 		GD.Print($"placement {placement.roomType.debugChar} with rotation {shiftedPlacement.rotationId} cor {shiftedPlacement.centerOfRotation}");
 		GD.Print($"   local rot {placement.rotationId} local cor {placement.centerOfRotation}");
 		GD.Print($"   tl {shiftedPlacement.getRect().Position} size {shiftedPlacement.getRect().Size}");
 
 		addRoomRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, false, -1, -1, null, placement.roomType.id);
+		placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
 
 	}
+
+	public Vector2I vec2ILocToGlobal(Vector2I local, int frameRot, Vector2I frameOrigin)
+	{
+		return frameOrigin + Functions.rotateVec2I(local, -frameRot);
+	}
+
+	public Vector2I vec2IGlobalToLoc(Vector2I global, int frameRot, Vector2I frameOrigin)
+	{
+		return Functions.rotateVec2I(global - frameOrigin, frameRot);
+	}
+
+	private void placeDoorsInRefFrame(IEnumerable<Connection> connectionsToPlace, int rotation, Vector2I origin)
+	{
+		foreach (var connection in connectionsToPlace)
+		{
+			var pos = vec2ILocToGlobal(connection.relPosInFromRoom, rotation, origin);
+			setTile(pos, getTile(pos) with { type = Tile.Type.Door });
+			GD.Print($"Door: {pos}");
+		}
+	}
+
 
 	public void addSolution(RoomPlacementPartialSolution solution)
 	{
 		foreach (var placement in solution.rooms)
 		{
-			drawPlacement(placement, 0, Vector2I.Zero);
+			drawPlacement(placement, 0, Vector2I.Zero, solution.connections.Where((x) => x.fromRoomId == placement.instanceId).ToList());
 		}
 	}
 
@@ -957,6 +984,10 @@ public class Map
 				{
 					continue;
 				}
+				if (getTile(pos).type == Tile.Type.Door)
+				{
+					continue;
+				}
 				setTile(pos, new Tile{type = Tile.Type.Ground, roomId = id});
 			}
 		}
@@ -964,6 +995,10 @@ public class Map
 		foreach(var border in Functions.getBorders(size))
 		{
 			var pos = tl + border;
+			if (getTile(pos).type == Tile.Type.Door)
+			{
+				continue;
+			}
 			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
 		}
 
