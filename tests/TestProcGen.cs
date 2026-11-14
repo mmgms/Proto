@@ -3,6 +3,7 @@ using System;
 using DataStructures;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using MapGenerator;
 
 public partial class TestProcGen : Node2D
 {
@@ -12,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		example2();
+		example3();
 		return;
 
 	}
@@ -36,7 +37,7 @@ public partial class TestProcGen : Node2D
 		var securityCheck = map.addRoomType(new MapGenerator.RoomType
 		{
 			name = "Security",
-			size = new Vector2I(4, 3),
+			size = new Vector2I(5, 3),
 			debugChar = "S"
 		}
 		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
@@ -76,33 +77,18 @@ public partial class TestProcGen : Node2D
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
-		var connectionGraph = new Graph<int>();
-		connectionGraph.addConnection(4, 1);
-		connectionGraph.addConnection(3, 1);
-		connectionGraph.addConnection(3, 2);
-		connectionGraph.addConnection(2, 0);
+		var problem = new MapGenerator.Map.RoomPlacementProblem();
+		problem.connect(entranceHall, 0, securityCheck, 0);
+		problem.connect(securityCheck, 0, mainHall, 0);
+		problem.connect(securityCheck, 1, mainHall, 0);
+		problem.connect(securityCheck, 1, vault, 0);
+		problem.connect(corridor, 0, vault, 0);
+		problem.connect(corridor, 0, guardRoom, 0);
+		problem.connect(corridor, 1, guardRoom, 0);
+		problem.connect(corridor, 1, mainHall, 0);
 
-		connectionGraph.addConnection(0, 6);
-		connectionGraph.addConnection(7, 6);
-		connectionGraph.addConnection(7, 5);
-		connectionGraph.addConnection(3, 5);
 		
-		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
-		{
-			roomInstances = new List<MapGenerator.Map.RoomInstance>
-			{
-				new MapGenerator.Map.RoomInstance {id = 0, roomTypeId = vault},
-				new MapGenerator.Map.RoomInstance {id = 1, roomTypeId = securityCheck},
-				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = securityCheck},
-				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = mainHall},
-				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = entranceHall},
-
-				new MapGenerator.Map.RoomInstance {id = 5, roomTypeId = corridor},
-				new MapGenerator.Map.RoomInstance {id = 6, roomTypeId = corridor},
-				new MapGenerator.Map.RoomInstance {id = 7, roomTypeId = guardRoom},
-			},
-			roomInstancesConnections = connectionGraph
-		});
+		var sol = await map.solveConstraintProblem(random, problem);
 
 		map.addSolution(sol);
 
@@ -184,34 +170,93 @@ public partial class TestProcGen : Node2D
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
-		var connectionGraph = new Graph<int>();
+		var problem = new MapGenerator.Map.RoomPlacementProblem();
 
-		connectionGraph.addConnection(6, 1);
-		connectionGraph.addConnection(6, 2);
-		connectionGraph.addConnection(6, 0);
-		connectionGraph.addConnection(6, 7);
-		connectionGraph.addConnection(7, 3);
+		problem.connect(entrance, 0, hub, 0);
+		problem.connect(keyA, 0, hub, 0);
+		problem.connect(keyB, 0, hub, 0);
+		problem.connect(hub, 0, corridor, 0);
+		problem.connect(lockA, 0, corridor, 0);
+		problem.connect(lockA, 0, lockB, 0);
+		problem.connect(exit, 0, lockB, 0);
 		
+		var sol = await map.solveConstraintProblem(random, problem); 
 
-		connectionGraph.addConnection(3, 4);
-		connectionGraph.addConnection(4, 5);
-		
-		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
+		map.addSolution(sol);
+
+		GD.Print(map.getRepr(false, true));
+
+	}
+	public async Task example3()
+	{
+		var livingRoom = map.addRoomType(new MapGenerator.RoomType
 		{
-			roomInstances = new List<MapGenerator.Map.RoomInstance>
-			{
-				new MapGenerator.Map.RoomInstance {id = 0, roomTypeId = entrance},
-				new MapGenerator.Map.RoomInstance {id = 1, roomTypeId = keyA},
-				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = keyB},
-				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = lockA},
-				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = lockB},
+			name = "liv",
+			size = new Vector2I(6, 5),
+			debugChar = "L"
+		}
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		//.setConstraintForSide(Vector2I.Left, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		//.setConstraintForSide(Vector2I.Right, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		);
 
-				new MapGenerator.Map.RoomInstance {id = 5, roomTypeId = exit},
-				new MapGenerator.Map.RoomInstance {id = 6, roomTypeId = hub},
-				new MapGenerator.Map.RoomInstance {id = 7, roomTypeId = corridor},
-			},
-			roomInstancesConnections = connectionGraph
+		
+		var kitchen = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "k",
+			size = new Vector2I(4, 5),
+			debugChar = "K"
 		});
+
+		var bathroom = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "b",
+			size = new Vector2I(3, 4),
+			debugChar = "B"
+		});
+
+		var corridor = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "c",
+			size = new Vector2I(4, 9),
+			debugChar = "c"
+		});
+
+		var bedroom = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "b",
+			size = new Vector2I(7, 5),
+			debugChar = "b"
+		});
+
+		var stairs = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "s",
+			size = new Vector2I(5, 5),
+			debugChar = "s"
+		});
+
+		var entrance = map.addRoomType(new MapGenerator.RoomType
+		{
+			name = "e",
+			size = new Vector2I(4, 4),
+			debugChar = "e"
+		});
+
+		var seed = -435972124;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new MapGenerator.Map.RoomPlacementProblem();
+		problem.connect(livingRoom, 0, corridor, 0);
+		problem.connect(livingRoom, 0, entrance, 0);
+		problem.connect(livingRoom, 0, kitchen, 0);
+		problem.connect(corridor, 0, stairs, 0);
+		problem.connect(corridor, 0, bedroom, 0);
+		problem.connect(bathroom, 0, bedroom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
 
 		map.addSolution(sol);
 

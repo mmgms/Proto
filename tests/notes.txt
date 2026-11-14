@@ -1,4 +1,15 @@
 -- Topology
+
+E --> SC(1) --> M
+M --> SC(2) --> V
+G --> C(1) --> M
+G --> C(2) --> V
+M --> C(3) --> S
+M --> C(4) --> B
+
+
+
+
 entrance is connected to mainHall via securityCheck
 entrance is more than 2 steps away from vault
 

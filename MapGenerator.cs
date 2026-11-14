@@ -444,8 +444,47 @@ public class Map
 
 	public class RoomPlacementProblem
 	{
-		public List<RoomInstance> roomInstances; 
+		public List<RoomInstance> roomInstances = []; 
 		public Graph<int> roomInstancesConnections;
+
+		private Dictionary<(int, int), int> tempInstances = [];
+		private int currentInstanceId = 0;
+
+		public void addNode(int roomTypeId, int instanceNumber = 0)
+		{
+			if (tempInstances.ContainsKey((roomTypeId, instanceNumber)))
+			{
+				return;
+			}
+			tempInstances[(roomTypeId, instanceNumber)] = currentInstanceId;
+			roomInstances.Add(new RoomInstance
+			{
+				id = currentInstanceId,
+				roomTypeId = roomTypeId,
+			});
+			currentInstanceId += 1;
+		}
+
+		public void connect(int roomTypeIdA, int instanceNumberA, int roomTypeIdB, int instanceNumberB)
+		{
+			if (roomInstancesConnections == null)
+			{
+				roomInstancesConnections = new Graph<int>();
+			}
+			if (!tempInstances.ContainsKey((roomTypeIdA, instanceNumberA)))
+			{
+				addNode(roomTypeIdA, instanceNumberA);
+			}
+			if (!tempInstances.ContainsKey((roomTypeIdB, instanceNumberB)))
+			{
+				addNode(roomTypeIdB, instanceNumberB);
+			}
+			var instanceIdA = tempInstances[(roomTypeIdA, instanceNumberA)];
+			var instanceIdB = tempInstances[(roomTypeIdB, instanceNumberB)];
+
+			roomInstancesConnections.addConnection(instanceIdA, instanceIdB);
+		}
+
 	}
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
