@@ -34,7 +34,7 @@ public class Room
 
 public struct DoorSideConstraint
 {
-	public enum Type {None, CantPlace, OnlyOnCenter, Interval}
+	public enum Type {None, CantPlace, OnlyOnCenter, Interval, ReservedForEntrance}
 	public Type type;
 	public int intervalA;
 	public int intervalB;
@@ -53,6 +53,7 @@ public class RoomType
 	public String debugChar;
 	public Dictionary<Vector2I, DoorSideConstraint> doorSideConstraints = [];
 
+	public bool isEntrance;
 	public bool isCompound;
 	public CompoundRoomPlacement compoundRoomPlacement;
 
@@ -74,6 +75,10 @@ public class RoomType
 	public RoomType setConstraintForSide(Vector2I side, DoorSideConstraint.Type constraint, int intervalA=0, int intervalB=0 )
 	{
 		doorSideConstraints[side] = new DoorSideConstraint{type= constraint, intervalA=intervalA, intervalB=intervalB};
+		if (constraint == DoorSideConstraint.Type.ReservedForEntrance)
+		{
+			isEntrance = true;
+		}
 		return this;
 	}
 }
@@ -137,6 +142,10 @@ public struct RoomPlacement
 			return true;
 		}
 		if(constraintType == DoorSideConstraint.Type.CantPlace)
+		{
+			return false;
+		}
+		if(constraintType == DoorSideConstraint.Type.ReservedForEntrance)
 		{
 			return false;
 		}
@@ -245,6 +254,75 @@ public class RoomPlacementPartialSolution
 				return true;
 			}
 		}
+		return false;
+	}
+
+	public struct Plane
+	{
+		public Vector2I origin;
+		public Vector2I normal;
+	}
+
+	private bool intersectsWithPlane(Rect2I rect, Plane plane)
+	{
+		if (plane.normal == Vector2I.Left)
+		{
+			return rect.Position.X <= plane.origin.X;
+		}
+		if (plane.normal == Vector2I.Right)
+		{
+			return rect.End.X - 1 >= plane.origin.X;			
+		}
+		if (plane.normal == Vector2I.Up)
+		{
+			return rect.Position.Y <= plane.origin.Y;			
+		}
+		if (plane.normal == Vector2I.Down)
+		{
+			return rect.End.Y - 1 >= plane.origin.Y;			
+		}
+		return false;
+	}
+
+	private IEnumerable<Plane> getOutsidePlanes()
+	{
+		foreach (var room in rooms)
+		{
+			if (room.roomType.isEntrance)
+			{
+				continue;
+			}
+			foreach (var side in MathUtils.Definitions.FourDirections)
+			{
+				if (room.roomType.doorSideConstraints[side].type == DoorSideConstraint.Type.ReservedForEntrance)
+				{
+					var globalSide = Functions.vec2ILocToGlobal(side, room.rotationId, Vector2I.Zero);
+					var roomRect = room.getRect();
+					var origin = Map.enumerateSide(roomRect.Position, roomRect.Size, globalSide).First();
+					yield return new Plane
+					{
+						origin = origin + globalSide,
+						normal = globalSide,
+					};
+					break;
+				}
+			}
+		}
+		yield break;
+	}
+
+	public bool intersectsWithEntrancesBoundaries(RoomPlacement roomPlacement)
+	{
+		var entrances = rooms.Where((x) => x.roomType.isEntrance);
+		var boundaryPlanes = getOutsidePlanes();
+		foreach (var plane in boundaryPlanes)
+		{
+			if (intersectsWithPlane(roomPlacement.getRect(), plane))
+			{
+				return true;
+			}
+		}
+	
 		return false;
 	}
 }
@@ -406,12 +484,12 @@ public class Map
 		}
 		return true;
 	}
-	public IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I side)
+	public static IEnumerable<Vector2I> enumerateSide(Vector2I tl, Vector2I size, Vector2I side)
 	{
 		return enumerateSideForRoomPlacement(tl, size, Vector2I.One, side);
 	}
 
-	public IEnumerable<Vector2I> enumerateSideForRoomPlacement(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
+	public static IEnumerable<Vector2I> enumerateSideForRoomPlacement(Vector2I tl, Vector2I size, Vector2I offsetSize, Vector2I side)
 	{
 		if (side == Vector2I.Right)
 		{
@@ -524,6 +602,7 @@ public class Map
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
 	{
+
 		foreach (var node in problem.roomInstancesConnections.getNodes())
 		{
 			foreach (var neigh in problem.roomInstancesConnections.getNeighBours(node))
@@ -671,7 +750,7 @@ public class Map
 						};
 						var amountToTranslate = pos - toPlacement.getTl();
 						toPlacement.translate(amountToTranslate);
-						if (!sol.intersects(toPlacement))
+						if (!sol.intersects(toPlacement) && !sol.intersectsWithEntrancesBoundaries(toPlacement))
 						{
 							foreach (var doorPlacement in enumerateRandomDoorPlacement(from, toPlacement, side))
 							{
@@ -686,8 +765,12 @@ public class Map
 		}
 	}
 
-	public float rankRoomBySize(RoomType roomType)
+	public float rankRoom(RoomType roomType)
 	{
+		if (roomType.isEntrance)
+		{
+			return float.PositiveInfinity;
+		}
 		if (!roomType.isVariableSize)
 		{
 			return roomType.size.X * roomType.size.Y;
@@ -697,7 +780,7 @@ public class Map
 
 	public async Task<RoomPlacementPartialSolution> solveConstraintProblem(Random random, RoomPlacementProblem problem)
 	{
-		foreach(var instance in problem.roomInstances.OrderByDescending((x) => rankRoomBySize(roomTypes[x.roomTypeId])))
+		foreach(var instance in problem.roomInstances.OrderByDescending((x) => rankRoom(roomTypes[x.roomTypeId])))
 		{
 			foreach (var initialRoomPlacement in enumerateInitialRoomPlacement(random, instance))
 			{

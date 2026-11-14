@@ -13,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new MapGenerator.Map();
-		example4();
+		example3();
 		return;
 
 	}
@@ -240,10 +240,10 @@ public partial class TestProcGen : Node2D
 			name = "e",
 			size = new Vector2I(4, 4),
 			debugChar = "e"
-		});
+		}.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance));
 
 		var seed = -361990874;
-		//seed = System.Environment.TickCount;
+		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
