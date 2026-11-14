@@ -52,6 +52,8 @@ public class RoomType
 	public Dictionary<Vector2I, DoorSideConstraint> doorSideConstraints = [];
 
 	public bool isCompound;
+	public CompoundRoomPlacement compoundRoomPlacement;
+
 
 	public RoomType()
 	{
@@ -120,7 +122,7 @@ public struct RoomPlacement
 
 	public Vector2I toLocalSide(Vector2I globalSide)
 	{
-		return Funtions.rotateVec2I(globalSide, -rotationId);
+		return Functions.rotateVec2I(globalSide, -rotationId);
 	}
 
 	public Vector2I toLocal(Vector2I pos)
@@ -171,6 +173,13 @@ public struct Connection
 	public int toRoomId;
 	public Vector2I relPosInFromRoom;
 }
+
+public class CompoundRoomPlacement
+{
+	public List<RoomPlacement> rooms = [];
+	public List<Connection> connections = [];
+}
+
 public class RoomPlacementPartialSolution
 {
 	public List<RoomPlacement> rooms;
@@ -288,6 +297,41 @@ public class Map
 		return id;
 	}
 
+	public int addCompoundRoomType(RoomPlacementPartialSolution sol)
+	{
+		var id = currenRoomTypeid;
+		var enclosingRect = sol.rooms.First().getRect();
+		foreach (var room in sol.rooms)
+		{
+			enclosingRect = enclosingRect.Merge(room.getRect());
+		}
+
+		var compoundRoomPlacement = new CompoundRoomPlacement();
+
+		foreach (var room in sol.rooms)
+		{
+			compoundRoomPlacement.rooms.Add(room with {centerOfRotation = room.centerOfRotation - enclosingRect.Position});
+		}
+		foreach (var connection in sol.connections)
+		{
+			compoundRoomPlacement.connections.Add(connection);
+		}
+
+		var roomType = new RoomType
+		{
+			size = enclosingRect.Size,
+			isVariableSize = false,
+			isCompound = true,
+			compoundRoomPlacement = compoundRoomPlacement,
+			debugChar = "_"
+			
+		};
+		roomTypes[id] = roomType;
+		roomType.id = id;
+		currenRoomTypeid += 1;
+		return id;
+	}
+
 	public Tile getTile(Vector2I pos)
 	{
 		if (!tiles.TryGetValue(pos, out Tile value))
@@ -326,12 +370,12 @@ public class Map
 
 	public bool canPlaceRoom(Vector2I tl, Vector2I size, int nextTo)
 	{
-		foreach (var pos in Funtions.enumerateSize(tl, size))
+		foreach (var pos in Functions.enumerateSize(tl, size))
 		{
 			var tile = getTile(pos);
 			if (tile.type == Tile.Type.Wall)
 			{
-				if (Funtions.isOnBorder(pos - tl, size))
+				if (Functions.isOnBorder(pos - tl, size))
 				{
 					continue;
 				}
@@ -391,10 +435,10 @@ public class Map
 		{
 			if (canPlaceRoom(pos, size, startingRoom))
 			{
-				foreach (var border in Funtions.getBorders(pos, size))
+				foreach (var border in Functions.getBorders(pos, size))
 				{
 					if (getNeigh(border).Any((x) => x.type == Tile.Type.Ground && x.roomId == startingRoom) 
-					&& !Funtions.isOnCorner(border, pos, size))
+					&& !Functions.isOnCorner(border, pos, size))
 					{		
 						return pos;
 					}
@@ -508,12 +552,12 @@ public class Map
 				continue;
 			}
 
-			if (Funtions.isOnCorner(pos, fromRect.Position, fromRect.Size))
+			if (Functions.isOnCorner(pos, fromRect.Position, fromRect.Size))
 			{
 				continue;
 			}
 
-			if (Funtions.isOnCorner(pos, toRect.Position, toRect.Size))
+			if (Functions.isOnCorner(pos, toRect.Position, toRect.Size))
 			{
 				continue;
 			}
@@ -760,17 +804,49 @@ public class Map
 
 	} 
 
+	public int addRotations(int from, int to)
+	{
+		return Mathf.Wrap(from + to, 0, 4);
+	}
+
+	public void drawPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation)
+	{
+		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId); 
+		var ownGlobalCoR = parentCenterOfRotation + Functions.rotateVec2I(placement.centerOfRotation, parentRotationId);	
+
+		if (placement.roomType.isCompound)
+		{
+			GD.Print($"placement {placement.roomType.debugChar} with rotation {ownGlobalRotation} cor {ownGlobalCoR}");
+			var temp = new RoomPlacement
+			{
+				centerOfRotation = ownGlobalCoR,
+				rotationId = ownGlobalRotation,
+				finalSize = placement.roomType.size
+			};
+			addRoomRect(temp.getRect().Position, temp.getRect().Size, false, -1, -1, null, placement.roomType.id);
+			
+			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
+			{
+				drawPlacement(room, ownGlobalRotation, ownGlobalCoR);
+			}
+			return;
+		}
+
+		var shiftedPlacement = placement with { 
+			rotationId = ownGlobalRotation, 
+			centerOfRotation = ownGlobalCoR};
+
+		GD.Print($"placement {placement.roomType.debugChar} with rotation {shiftedPlacement.rotationId} cor {shiftedPlacement.centerOfRotation}");
+
+		addRoomRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, false, -1, -1, null, placement.roomType.id);
+
+	}
+
 	public void addSolution(RoomPlacementPartialSolution solution)
 	{
 		foreach (var placement in solution.rooms)
 		{
-			addRoomRect(placement.getTl(), placement.getRect().Size, false, -1, -1, null, placement.roomType.id);
-		}
-		foreach (var connection in solution.connections)
-		{
-			var fromRoomTl = solution.rooms.First((x) => x.instanceId == connection.fromRoomId).getRect().Position;
-			var pos = fromRoomTl + connection.relPosInFromRoom;
-			setTile(pos, getTile(pos) with {type = Tile.Type.Door});
+			drawPlacement(placement, 0, Vector2I.Zero);
 		}
 	}
 
@@ -879,7 +955,7 @@ public class Map
 			}
 		}
 
-		foreach(var border in Funtions.getBorders(size))
+		foreach(var border in Functions.getBorders(size))
 		{
 			var pos = tl + border;
 			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
@@ -888,7 +964,7 @@ public class Map
 		if(mergeWith != -1)
 		{
 			var wallsToRemove = new List<Vector2I>();
-			foreach(var border in Funtions.getBorders(size))
+			foreach(var border in Functions.getBorders(size))
 			{
 				var pos = tl + border;
 				if (getNeigh(pos).Count((x) => x.type == Tile.Type.Ground && x.roomId==id) > 1)
@@ -908,7 +984,7 @@ public class Map
 
 	private IEnumerable<Tile> getNeigh(Vector2I pos)
 	{
-		return Funtions.getNeighbours4(pos).Select((x) => getTile(x));
+		return Functions.getNeighbours4(pos).Select((x) => getTile(x));
 	}
 
 	public void addDoor(int from, int to)
@@ -942,7 +1018,7 @@ public class Map
 		var closestDistance = float.PositiveInfinity;
 		var roomFrom = rooms[from];
 		var roomTo = rooms[to];
-		foreach (var tileFrom in Funtions.getBorders(roomFrom.rect.Position, roomFrom.rect.Size))
+		foreach (var tileFrom in Functions.getBorders(roomFrom.rect.Position, roomFrom.rect.Size))
 		{
 			if (getTile(tileFrom).roomId != from)
 			{
@@ -952,7 +1028,7 @@ public class Map
 			{
 				continue;
 			}
-			foreach (var tileTo in Funtions.getBorders(roomTo.rect.Position, roomTo.rect.Size))
+			foreach (var tileTo in Functions.getBorders(roomTo.rect.Position, roomTo.rect.Size))
 			{
 				if (getTile(tileTo).roomId != to)
 				{
@@ -962,7 +1038,7 @@ public class Map
 				{
 					continue;
 				}
-				var distance = Funtions.manhattanDistance(tileFrom, tileTo);
+				var distance = Functions.manhattanDistance(tileFrom, tileTo);
 				if (distance < closestDistance)
 				{
 					closestTileFrom = tileFrom;
@@ -977,14 +1053,14 @@ public class Map
 		setTile(closestTileTo, getTile(closestTileTo) with {type = Tile.Type.Ground});
 
 		var path = GenericUtils.GraphSearchUtils.AStar(closestTileFrom, closestTileTo, 
-			(x) => Funtions.getNeighbours4(x).Where((x) => 
+			(x) => Functions.getNeighbours4(x).Where((x) => 
 			{
 				var t = getTile(x);
 				return t.type == Tile.Type.Free || t.type == Tile.Type.Ground;
 			}),
 			EqualityComparer<Vector2I>.Default,
-			(a, b) => Funtions.manhattanDistance(a, b),
-			(a, b) => Funtions.manhattanDistance(a, b),
+			(a, b) => Functions.manhattanDistance(a, b),
+			(a, b) => Functions.manhattanDistance(a, b),
 			null, true
 			);
 
@@ -1001,7 +1077,7 @@ public class Map
 	{
 		foreach (var tile in tiles)
 		{
-			foreach (var neigh in Funtions.getNeighbours8(tile))
+			foreach (var neigh in Functions.getNeighbours8(tile))
 			{
 				if (!tiles.Contains(neigh) && getTile(neigh).roomId == -1)
 				{
@@ -1025,7 +1101,7 @@ public class Map
 			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
 		}
 
-		var floodFilledPoints = GenericUtils.GraphSearchUtils.FloodFill(center, (x) => Funtions.getNeighbours4(x)
+		var floodFilledPoints = GenericUtils.GraphSearchUtils.FloodFill(center, (x) => Functions.getNeighbours4(x)
 			.Where((n) => getTile(n).type != Tile.Type.Wall));
 		
 		floodFilledPoints.ForEach((x) => setTile(x, new Tile{type = Tile.Type.Ground, roomId=id}));

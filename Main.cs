@@ -261,7 +261,7 @@ public partial class Main : Node3D
 		foreach (var child in ladderBlocksParent.GetChildren())
 		{
 			var ladderBlock = child as Node3D;
-			var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(ladderBlock.GlobalPosition, Vector3.One);
+			var gridIdx = MathUtils.Functions.GetGridIdxFromPos(ladderBlock.GlobalPosition, Vector3.One);
 			world.setTile(gridIdx, new Tile { isLadder = true, facingDirection = -ladderBlock.GlobalBasis.Z });
 		}
 
@@ -300,8 +300,8 @@ public partial class Main : Node3D
 					{
 
 
-						var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(csg.GlobalPosition - csg.Size / 2 + new Vector3(x, y, z) + Vector3.One / 2, Vector3.One);
-						var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
+						var gridIdx = MathUtils.Functions.GetGridIdxFromPos(csg.GlobalPosition - csg.Size / 2 + new Vector3(x, y, z) + Vector3.One / 2, Vector3.One);
+						var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
 						//DebugDraw3D.DrawBox(pos, Quaternion.Identity, Vector3.One *1.1f, Colors.Red, true, 10);
 						//GD.Print(pos);
 
@@ -446,7 +446,7 @@ public partial class Main : Node3D
 
 	private Vector3I getGridIdxPerCharacter(CharacterScene characterScene)
 	{
-		return MathUtils.Funtions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		return MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 	}
 
 
@@ -822,7 +822,7 @@ public partial class Main : Node3D
 	{
 		foreach (var id in instance.keys)
 		{
-			spawnKey(instance.Position + MathUtils.Funtions.RandomDirectionXZ() * 0.5f + Vector3.Up, id);
+			spawnKey(instance.Position + MathUtils.Functions.RandomDirectionXZ() * 0.5f + Vector3.Up, id);
 		}
 	}
 
@@ -891,7 +891,7 @@ public partial class Main : Node3D
 			}
 		};
 		doorScenes.Add(instance);
-		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(transform3D.Origin + Vector3.Up * 0.5f, Vector3.One);
+		var gridIdx = MathUtils.Functions.GetGridIdxFromPos(transform3D.Origin + Vector3.Up * 0.5f, Vector3.One);
 		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
 	}
 
@@ -934,13 +934,13 @@ public partial class Main : Node3D
 
 	public Vector3 getDirectionIntoLadder(Vector3 positionInLadderTile)
 	{
-		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(positionInLadderTile, Vector3.One);
+		var gridIdx = MathUtils.Functions.GetGridIdxFromPos(positionInLadderTile, Vector3.One);
 		return  -world.getTile(gridIdx).facingDirection;
 	}
 
 	public bool getIsInLadderTile(Vector3 position)
 	{
-		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(position, Vector3.One);
+		var gridIdx = MathUtils.Functions.GetGridIdxFromPos(position, Vector3.One);
 		return world.getTile(gridIdx).isLadder;
 	}
 
@@ -997,13 +997,13 @@ public partial class Main : Node3D
 			return info;
 		}
 		info.canClimb = true;
-		var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(targetPosition, Vector3.One);
+		var gridIdx = MathUtils.Functions.GetGridIdxFromPos(targetPosition, Vector3.One);
 		var emptyIdx = gridIdx + Vector3I.Up;
 		if(world.getTile(emptyIdx).type != Tile.Type.Free)
 		{
 			info.canClimb = false;
 		}
-		info.endPostition = MathUtils.Funtions.GetCenteredPositionFromGridIdx(emptyIdx, Vector3.One)+Vector3.Down * 0.5f;
+		info.endPostition = MathUtils.Functions.GetCenteredPositionFromGridIdx(emptyIdx, Vector3.One)+Vector3.Down * 0.5f;
 
 		return info;
 	}
@@ -1181,7 +1181,7 @@ public partial class Main : Node3D
 				if (item.id == ItemId.GrapplingHook)
 				{
 					
-					var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(p, Vector3.One);
+					var gridIdx = MathUtils.Functions.GetGridIdxFromPos(p, Vector3.One);
 					//var p = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
 					//DebugDraw3D.DrawSphere(p, 0.5f, null, 1);
 					if (world.getTile(gridIdx).material != Tile.Material.Wood)
@@ -1280,14 +1280,14 @@ public partial class Main : Node3D
 
 	public IEnumerable<Vector3I> collectAllMossAffectedTiles(Vector3 pos, float maxRange)
 	{
-		var posIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
+		var posIdx = MathUtils.Functions.GetGridIdxFromPos(pos, Vector3.One);
 		if (!isTileWalkable(posIdx))
 		{
 			return [];
 		}
 		var tiles = GenericUtils.GraphSearchUtils.FloodFill(posIdx, (x) =>
 		{
-			return MathUtils.Funtions.getNeighbours6(x)
+			return MathUtils.Functions.getNeighbours6(x)
 				.Where((n) => n.DistanceTo(posIdx) <= maxRange)
 				.Where((n) => isTileWalkable(n));
 		});
@@ -1299,7 +1299,7 @@ public partial class Main : Node3D
 	{
 		var instance = mossScene.Instantiate() as MossScene;
 		GetTree().CurrentScene.AddChild(instance);
-		var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(tilePos, Vector3.One) + Vector3.Down/2;
+		var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(tilePos, Vector3.One) + Vector3.Down/2;
 		mossScenes.Add(instance);
 		world.setTile(tilePos, world.getTile(tilePos) with {isMoss = true});
 		instance.setup(pos, mossLifetime, () =>
@@ -1399,7 +1399,7 @@ public partial class Main : Node3D
 
 	public void alertNoise(Vector3 pos, float range)
 	{
-		var posIdx = MathUtils.Funtions.GetGridIdxFromPos(pos, Vector3.One);
+		var posIdx = MathUtils.Functions.GetGridIdxFromPos(pos, Vector3.One);
 		var affectedCharacters = collectCharactersInRange(pos, range)
 			.Where((x) => x != playerCharacterScene && !x.isDead && !x.isUnconcious);
 		
@@ -1428,8 +1428,8 @@ public partial class Main : Node3D
 
 	private int getPathLengthToNoiseSource(Vector3 noiseSource, Vector3 to, float maxRange)
 	{
-		var fromIdx = MathUtils.Funtions.GetGridIdxFromPos(noiseSource, Vector3.One);
-		var toIdx = MathUtils.Funtions.GetGridIdxFromPos(to, Vector3.One);
+		var fromIdx = MathUtils.Functions.GetGridIdxFromPos(noiseSource, Vector3.One);
+		var toIdx = MathUtils.Functions.GetGridIdxFromPos(to, Vector3.One);
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
 			(x) => getNeighBourTiles(x, false).Where((x) => x.DistanceTo(fromIdx) < maxRange), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null);
@@ -1462,17 +1462,17 @@ public partial class Main : Node3D
 
 	private IEnumerable<Vector3> getPath(Vector3 from, Vector3 to, bool ignoreDoor)
 	{
-		var fromIdx = MathUtils.Funtions.GetGridIdxFromPos(from, Vector3.One);
-		var toIdx = MathUtils.Funtions.GetGridIdxFromPos(to, Vector3.One);
+		var fromIdx = MathUtils.Functions.GetGridIdxFromPos(from, Vector3.One);
+		var toIdx = MathUtils.Functions.GetGridIdxFromPos(to, Vector3.One);
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
 			(x) => getNeighBourTiles(x, ignoreDoor).Where((x) => x.DistanceTo(fromIdx) < 10), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null, true );
-		return path.Select((x) => MathUtils.Funtions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f);
+		return path.Select((x) => MathUtils.Functions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f);
 	}
 
 	private IEnumerable<Vector3I> getNeighBourTiles(Vector3I from, bool ignoreDoor)
 	{
-		return MathUtils.Funtions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
+		return MathUtils.Functions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
 				.Where((x) => 
 				{
 					if (world.getTile(x + Vector3I.Down).type != Tile.Type.Solid)
@@ -1514,12 +1514,12 @@ public partial class Main : Node3D
 	
 	private Vector3? getTargetingPosition(Vector3 source, Vector3 target, float desiredRange)
 	{
-		var targetIdx = MathUtils.Funtions.GetGridIdxFromPos(target, Vector3.One);
-		var sourceIdx = MathUtils.Funtions.GetGridIdxFromPos(source, Vector3.One);
+		var targetIdx = MathUtils.Functions.GetGridIdxFromPos(target, Vector3.One);
+		var sourceIdx = MathUtils.Functions.GetGridIdxFromPos(source, Vector3.One);
 
 		var allowedPositions = GenericUtils.GraphSearchUtils.FloodFill(sourceIdx, (x) =>
 		{
-			return MathUtils.Funtions.getNeighbours6(x)
+			return MathUtils.Functions.getNeighbours6(x)
 				.Where((pos) => world.getTile(pos).type == Tile.Type.Free)
 				.Where((pos) => world.getTile(pos+Vector3I.Down).type == Tile.Type.Solid)
 				.Where((pos) => pos.DistanceTo(sourceIdx) <= maxTargetingQueryRange);
@@ -1536,7 +1536,7 @@ public partial class Main : Node3D
 		var maxScore = score(posIdx);
 		var minScore = score(minIdx);
 
-		var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(posIdx, Vector3.One);
+		var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(posIdx, Vector3.One);
 		// GD.Print($"------------------Winning{score(posIdx)}");
 		// foreach (var x in allowedPositions)
 		// {
@@ -1613,7 +1613,7 @@ public partial class Main : Node3D
 
 	private void processDebug()
 	{
-		var playerTileIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
+		var playerTileIdx = MathUtils.Functions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
 		DebugDraw2D.SetText("tile Idx: ", playerTileIdx.ToString());
 		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
@@ -1639,7 +1639,7 @@ public partial class Main : Node3D
 		if(timeSinceLastFoostep > footstepCooldown)
 		{
 			timeSinceLastFoostep = 0;
-			var gridIdx = MathUtils.Funtions.GetGridIdxFromPos(playerCharacterScene.Position, Vector3.One);
+			var gridIdx = MathUtils.Functions.GetGridIdxFromPos(playerCharacterScene.Position, Vector3.One);
 
 	
 			var blockUnder = world.getTile(gridIdx + Vector3I.Down);

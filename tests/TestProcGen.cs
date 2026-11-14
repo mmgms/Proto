@@ -242,22 +242,35 @@ public partial class TestProcGen : Node2D
 			debugChar = "e"
 		});
 
-		var seed = -435972124;
-		seed = System.Environment.TickCount;
+		var seed = -377022577;
+		//seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
 		var problem = new RoomPlacementProblem();
 		problem.connect(livingRoom, 0, corridor, 0);
-		problem.connect(livingRoom, 0, entrance, 0);
-		problem.connect(livingRoom, 0, kitchen, 0);
-		problem.connect(corridor, 0, stairs, 0);
-		problem.connect(corridor, 0, bedroom, 0);
-		problem.connect(bathroom, 0, bedroom, 0);
+		// problem.connect(livingRoom, 0, entrance, 0);
+		// problem.connect(livingRoom, 0, kitchen, 0);
+		// problem.connect(corridor, 0, stairs, 0);
+		// problem.connect(corridor, 0, bedroom, 0);
+		// problem.connect(bathroom, 0, bedroom, 0);
 
 		var sol = await map.solveConstraintProblem(random, problem);
 
-		map.addSolution(sol);
+		// map.addSolution(sol);
+
+		// GD.Print(map.getRepr(false, true));
+		// return;
+
+		var house = map.addCompoundRoomType(sol);
+
+		var problem2 = new RoomPlacementProblem();
+		problem2.connect(house, 0, house, 1);
+
+		var sol2 = await map.solveConstraintProblem(random, problem2);
+	
+
+		map.addSolution(sol2);
 
 		GD.Print(map.getRepr(false, true));
 
@@ -277,7 +290,7 @@ public partial class TestProcGen : Node2D
 			var rect = room.getRect();
 			var tl = rect.Position;
 			var size = rect.Size * tileSize;
-			var tl1 = MathUtils.Funtions.GetCenteredPositionFromGridIdx(tl, tileSize) -  Vector2.One * tileSize /2;
+			var tl1 = MathUtils.Functions.GetCenteredPositionFromGridIdx(tl, tileSize) -  Vector2.One * tileSize /2;
 			var rect1 = new Rect2(tl1, size );
 			DrawRect(rect1, Colors.Red, false, 2, false);
 			DrawString(font, rect1.Position, room.roomType.debugChar);

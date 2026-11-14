@@ -106,14 +106,14 @@ public class LevelGenerator
 		if (playerTile != null)
 		{
 			var cell = new Vector3I(playerTile.Value.X, 0, playerTile.Value.Y);
-			var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+			var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
 			spawnPlayerAction(new Transform3D(Basis.Identity, pos));
 		}
 
 		if (npcTile != null)
 		{
 			var cell = new Vector3I(npcTile.Value.X, 0, npcTile.Value.Y);
-			var pos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+			var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
 			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.FollowWall);
 			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.PatrolPosition);
 		}
@@ -132,7 +132,7 @@ public class LevelGenerator
 			{
 				case MapGenerator.Tile.Type.Door:
 					var transform3D = new Transform3D(Basis.Identity, Vector3.Zero);
-					transform3D.Origin = MathUtils.Funtions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+					transform3D.Origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
 					spawnDoorAction(transform3D);
 
 					gridMap.SetCellItem(cell, groundItem);

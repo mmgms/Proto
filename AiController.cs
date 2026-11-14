@@ -317,8 +317,8 @@ public class AiController
 			{
 				DebugDraw2D.SetText("target dir", currentPatrolDirection.ToString());
 				DebugDraw2D.SetText("target tile", targetTile.ToString());
-				DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One), 0.05f);
-				var targetTilePos = MathUtils.Funtions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One)+ Vector3.Down/2;
+				DebugDraw3D.DrawSphere(MathUtils.Functions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One), 0.05f);
+				var targetTilePos = MathUtils.Functions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One)+ Vector3.Down/2;
 				if (characterScene.GlobalPosition.DistanceTo(targetTilePos) < 0.2)
 				{
 					updatePatrolDirection(isTileWalkable);
@@ -354,13 +354,13 @@ public class AiController
 
 	private void updatePatrolDirection(Func<Vector3I, bool> isTileWalkable)
 	{
-		var currentTile = MathUtils.Funtions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
-		var tileToRight = currentTile + MathUtils.Funtions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, 3*Mathf.Pi/2));
-		var tileForward = currentTile + MathUtils.Funtions.toVec3I(currentPatrolDirection);
+		var currentTile = MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		var tileToRight = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, 3*Mathf.Pi/2));
+		var tileForward = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection);
 		if (!isTileWalkable(tileForward))
 		{
 			targetTile = Enumerable.Range(0, 4)
-					.Select((rotid) => MathUtils.Funtions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, patrolRotations[rotid])))
+					.Select((rotid) => MathUtils.Functions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, patrolRotations[rotid])))
 					.Where((dir) => 
 					{
 						return isTileWalkable(currentTile + dir);
@@ -469,7 +469,7 @@ public class AiController
 			characterScene.setGlobalMovementDirection(Vector3.Zero);
 			return true;
 		}
-		var tileIdx = MathUtils.Funtions.GetGridIdxFromPos(currentPath[currentPathIdx], Vector3.One);
+		var tileIdx = MathUtils.Functions.GetGridIdxFromPos(currentPath[currentPathIdx], Vector3.One);
 		var doorInfo = getTileDoorInfo(tileIdx);
 		if (doorInfo != null)
 		{
