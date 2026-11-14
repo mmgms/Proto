@@ -8,7 +8,7 @@ using MapGenerator;
 public partial class TestProcGen : Node2D
 {
 	MapGenerator.Map map;
-	MapGenerator.Map.RoomPlacementPartialSolution currentSolution;
+	RoomPlacementPartialSolution currentSolution;
 	public override void _Ready()
 	{
 		base._Ready();
@@ -77,7 +77,7 @@ public partial class TestProcGen : Node2D
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
-		var problem = new MapGenerator.Map.RoomPlacementProblem();
+		var problem = new RoomPlacementProblem();
 		problem.connect(entranceHall, 0, securityCheck, 0);
 		problem.connect(securityCheck, 0, mainHall, 0);
 		problem.connect(securityCheck, 1, mainHall, 0);
@@ -87,7 +87,6 @@ public partial class TestProcGen : Node2D
 		problem.connect(corridor, 1, guardRoom, 0);
 		problem.connect(corridor, 1, mainHall, 0);
 
-		
 		var sol = await map.solveConstraintProblem(random, problem);
 
 		map.addSolution(sol);
@@ -170,7 +169,7 @@ public partial class TestProcGen : Node2D
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
-		var problem = new MapGenerator.Map.RoomPlacementProblem();
+		var problem = new RoomPlacementProblem();
 
 		problem.connect(entrance, 0, hub, 0);
 		problem.connect(keyA, 0, hub, 0);
@@ -248,7 +247,7 @@ public partial class TestProcGen : Node2D
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
-		var problem = new MapGenerator.Map.RoomPlacementProblem();
+		var problem = new RoomPlacementProblem();
 		problem.connect(livingRoom, 0, corridor, 0);
 		problem.connect(livingRoom, 0, entrance, 0);
 		problem.connect(livingRoom, 0, kitchen, 0);

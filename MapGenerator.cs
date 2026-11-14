@@ -74,6 +74,203 @@ public class RoomType
 	}
 }
 
+
+public struct RoomPlacement
+{
+	public int instanceId;
+	public Vector2I centerOfRotation;
+	public RoomType roomType;
+	public Vector2I finalSize;
+	public int rotationId;
+
+	public Rect2I getRect()
+	{
+		var size = rotationId % 2 == 0 ? finalSize : new Vector2I(finalSize.Y, finalSize.X);
+		var tl = centerOfRotation;
+		if (rotationId == 1)
+		{
+			tl = centerOfRotation - new Vector2I(size.Y-1, 0);
+		}
+		else if (rotationId == 2)
+		{
+			tl = centerOfRotation - new Vector2I(size.Y-1, size.X-1);
+		}
+		else if (rotationId == 3)
+		{
+			tl = centerOfRotation - new Vector2I(0, size.X-1);
+		}
+		return new Rect2I(tl, size);
+	}
+
+	public void translate(Vector2I amount)
+	{
+		centerOfRotation += amount;
+	}
+
+	public Vector2I getTl()
+	{
+		return getRect().Position;
+	}
+
+	public Rect2I getInsideRect()
+	{
+		var newrect = getRect().Grow(-1);
+		return newrect;
+	}
+
+	public Vector2I toLocalSide(Vector2I globalSide)
+	{
+		return Funtions.rotateVec2I(globalSide, -rotationId);
+	}
+
+	public Vector2I toLocal(Vector2I pos)
+	{
+		return toLocalSide(pos - centerOfRotation);
+	}
+
+	public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
+	{
+		var side = toLocalSide(globalSide);
+		var constraint = roomType.doorSideConstraints[side].constraint; 
+		if(constraint == DoorSideConstraint.Constraint.None)
+		{
+			return true;
+		}
+		if(constraint == DoorSideConstraint.Constraint.CantPlace)
+		{
+			return false;
+		}
+		if(constraint == DoorSideConstraint.Constraint.OnlyOnCenter)
+		{
+			var localPos = toLocal(pos);
+			if (localPos.X > 0 && localPos.X < finalSize.X - 1)
+			{
+				if (localPos.X == (int)Math.Floor((float)finalSize.X/2))
+				{
+					return true;
+				}
+				return false;
+			}
+			if (localPos.Y > 0 && localPos.Y < finalSize.Y - 1)
+			{
+				if (localPos.Y == (int)Math.Floor((float)finalSize.Y/2))
+				{
+					return true;
+				}
+				return false;
+			}
+			return false;
+		}
+		return false;
+	}
+
+}
+public struct Connection
+{
+	public int fromRoomId;
+	public int toRoomId;
+	public Vector2I relPosInFromRoom;
+}
+public class RoomPlacementPartialSolution
+{
+	public List<RoomPlacement> rooms;
+	public List<Connection> connections;
+	public static RoomPlacementPartialSolution fromRoomPlacement(RoomPlacement roomPlacement)
+	{
+		var sol = new RoomPlacementPartialSolution();
+		sol.rooms = [roomPlacement];
+		sol.connections = [];
+		return sol;
+	}
+	public RoomPlacementPartialSolution expandSolution(RoomPlacement roomPlacement, Connection connection)
+	{
+		var newSol = new RoomPlacementPartialSolution();
+		newSol.rooms = rooms.Select((x) => x).ToList();
+		newSol.connections = connections.Select((x) => x).ToList();
+		newSol.rooms.Add(roomPlacement);
+		newSol.connections.Add(connection);
+		return newSol;
+	}
+
+	public bool areConnected(int roomA, int roomB)
+	{
+		foreach (var connection in connections)
+		{
+			if (connection.fromRoomId == roomA && connection.toRoomId == roomB)
+			{
+				return true;
+			}
+			if (connection.toRoomId == roomA && connection.fromRoomId == roomB)
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public bool intersects(RoomPlacement roomPlacement)
+	{
+		foreach (var existingRoomPlacement in rooms)
+		{
+			if (existingRoomPlacement.getInsideRect().Intersects(roomPlacement.getRect()))
+			{
+				return true;
+			}
+		}
+		return false;
+	}
+}
+
+public class RoomInstance
+{
+	public int id;
+	public int roomTypeId;
+}
+
+public class RoomPlacementProblem
+{
+	public List<RoomInstance> roomInstances = []; 
+	public Graph<int> roomInstancesConnections;
+
+	private Dictionary<(int, int), int> tempInstances = [];
+	private int currentInstanceId = 0;
+
+	public void addNode(int roomTypeId, int instanceNumber = 0)
+	{
+		if (tempInstances.ContainsKey((roomTypeId, instanceNumber)))
+		{
+			return;
+		}
+		tempInstances[(roomTypeId, instanceNumber)] = currentInstanceId;
+		roomInstances.Add(new RoomInstance
+		{
+			id = currentInstanceId,
+			roomTypeId = roomTypeId,
+		});
+		currentInstanceId += 1;
+	}
+
+	public void connect(int roomTypeIdA, int instanceNumberA, int roomTypeIdB, int instanceNumberB)
+	{
+		if (roomInstancesConnections == null)
+		{
+			roomInstancesConnections = new Graph<int>();
+		}
+		if (!tempInstances.ContainsKey((roomTypeIdA, instanceNumberA)))
+		{
+			addNode(roomTypeIdA, instanceNumberA);
+		}
+		if (!tempInstances.ContainsKey((roomTypeIdB, instanceNumberB)))
+		{
+			addNode(roomTypeIdB, instanceNumberB);
+		}
+		var instanceIdA = tempInstances[(roomTypeIdA, instanceNumberA)];
+		var instanceIdB = tempInstances[(roomTypeIdB, instanceNumberB)];
+
+		roomInstancesConnections.addConnection(instanceIdA, instanceIdB);
+	}
+
+}
 public class Map
 {
 	
@@ -261,202 +458,6 @@ public class Map
 
 	}
 
-	public struct RoomPlacement
-	{
-		public int instanceId;
-		public Vector2I centerOfRotation;
-		public RoomType roomType;
-		public Vector2I finalSize;
-		public int rotationId;
-
-		public Rect2I getRect()
-		{
-			var size = rotationId % 2 == 0 ? finalSize : new Vector2I(finalSize.Y, finalSize.X);
-			var tl = centerOfRotation;
-			if (rotationId == 1)
-			{
-				tl = centerOfRotation - new Vector2I(size.Y-1, 0);
-			}
-			else if (rotationId == 2)
-			{
-				tl = centerOfRotation - new Vector2I(size.Y-1, size.X-1);
-			}
-			else if (rotationId == 3)
-			{
-				tl = centerOfRotation - new Vector2I(0, size.X-1);
-			}
-			return new Rect2I(tl, size);
-		}
-
-		public void translate(Vector2I amount)
-		{
-			centerOfRotation += amount;
-		}
-
-		public Vector2I getTl()
-		{
-			return getRect().Position;
-		}
-
-		public Rect2I getInsideRect()
-		{
-			var newrect = getRect().Grow(-1);
-			return newrect;
-		}
-
-		public Vector2I toLocalSide(Vector2I globalSide)
-		{
-			return Funtions.rotateVec2I(globalSide, -rotationId);
-		}
-
-		public Vector2I toLocal(Vector2I pos)
-		{
-			return toLocalSide(pos - centerOfRotation);
-		}
-
-		public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
-		{
-			var side = toLocalSide(globalSide);
-			var constraint = roomType.doorSideConstraints[side].constraint; 
-			if(constraint == DoorSideConstraint.Constraint.None)
-			{
-				return true;
-			}
-			if(constraint == DoorSideConstraint.Constraint.CantPlace)
-			{
-				return false;
-			}
-			if(constraint == DoorSideConstraint.Constraint.OnlyOnCenter)
-			{
-				var localPos = toLocal(pos);
-				if (localPos.X > 0 && localPos.X < finalSize.X - 1)
-				{
-					if (localPos.X == (int)Math.Floor((float)finalSize.X/2))
-					{
-						return true;
-					}
-					return false;
-				}
-				if (localPos.Y > 0 && localPos.Y < finalSize.Y - 1)
-				{
-					if (localPos.Y == (int)Math.Floor((float)finalSize.Y/2))
-					{
-						return true;
-					}
-					return false;
-				}
-				return false;
-			}
-			return false;
-		}
-
-	}
-	public struct Connection
-	{
-		public int fromRoomId;
-		public int toRoomId;
-		public Vector2I relPosInFromRoom;
-	}
-	public class RoomPlacementPartialSolution
-	{
-		public List<RoomPlacement> rooms;
-		public List<Connection> connections;
-		public static RoomPlacementPartialSolution fromRoomPlacement(RoomPlacement roomPlacement)
-		{
-			var sol = new RoomPlacementPartialSolution();
-			sol.rooms = [roomPlacement];
-			sol.connections = [];
-			return sol;
-		}
-		public RoomPlacementPartialSolution expandSolution(RoomPlacement roomPlacement, Connection connection)
-		{
-			var newSol = new RoomPlacementPartialSolution();
-			newSol.rooms = rooms.Select((x) => x).ToList();
-			newSol.connections = connections.Select((x) => x).ToList();
-			newSol.rooms.Add(roomPlacement);
-			newSol.connections.Add(connection);
-			return newSol;
-		}
-
-		public bool areConnected(int roomA, int roomB)
-		{
-			foreach (var connection in connections)
-			{
-				if (connection.fromRoomId == roomA && connection.toRoomId == roomB)
-				{
-					return true;
-				}
-				if (connection.toRoomId == roomA && connection.fromRoomId == roomB)
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-
-		public bool intersects(RoomPlacement roomPlacement)
-		{
-			foreach (var existingRoomPlacement in rooms)
-			{
-				if (existingRoomPlacement.getInsideRect().Intersects(roomPlacement.getRect()))
-				{
-					return true;
-				}
-			}
-			return false;
-		}
-	}
-
-	public class RoomInstance
-	{
-		public int id;
-		public int roomTypeId;
-	}
-
-	public class RoomPlacementProblem
-	{
-		public List<RoomInstance> roomInstances = []; 
-		public Graph<int> roomInstancesConnections;
-
-		private Dictionary<(int, int), int> tempInstances = [];
-		private int currentInstanceId = 0;
-
-		public void addNode(int roomTypeId, int instanceNumber = 0)
-		{
-			if (tempInstances.ContainsKey((roomTypeId, instanceNumber)))
-			{
-				return;
-			}
-			tempInstances[(roomTypeId, instanceNumber)] = currentInstanceId;
-			roomInstances.Add(new RoomInstance
-			{
-				id = currentInstanceId,
-				roomTypeId = roomTypeId,
-			});
-			currentInstanceId += 1;
-		}
-
-		public void connect(int roomTypeIdA, int instanceNumberA, int roomTypeIdB, int instanceNumberB)
-		{
-			if (roomInstancesConnections == null)
-			{
-				roomInstancesConnections = new Graph<int>();
-			}
-			if (!tempInstances.ContainsKey((roomTypeIdA, instanceNumberA)))
-			{
-				addNode(roomTypeIdA, instanceNumberA);
-			}
-			if (!tempInstances.ContainsKey((roomTypeIdB, instanceNumberB)))
-			{
-				addNode(roomTypeIdB, instanceNumberB);
-			}
-			var instanceIdA = tempInstances[(roomTypeIdA, instanceNumberA)];
-			var instanceIdB = tempInstances[(roomTypeIdB, instanceNumberB)];
-
-			roomInstancesConnections.addConnection(instanceIdA, instanceIdB);
-		}
-
-	}
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
 	{

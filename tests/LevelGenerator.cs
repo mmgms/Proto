@@ -14,7 +14,7 @@ public class LevelGenerator
 	{
 		map = new MapGenerator.Map();
 		//generateFromRoomTypesTest();
-		generateAsConstraintSatisf();
+		
 		GD.Print(map.getRepr(false, true));
 		return;
 
@@ -93,101 +93,6 @@ public class LevelGenerator
 		},
 		connections
 		);
-	}
-
-	public async Task generateAsConstraintSatisf()
-	{
-		var mainHall = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "MainHall",
-			size = new Vector2I(7, 7),
-			debugChar = "M"
-		});
-
-		var entranceHall = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "EntranceHall",
-			size = new Vector2I(3, 3),
-			debugChar = "E"
-		});
-
-		var securityCheck = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Security",
-			size = new Vector2I(4, 3),
-			debugChar = "S"
-		}
-		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
-		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
-
-
-		var vault = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Vault",
-			size = new Vector2I(5, 5),
-			debugChar = "V"
-		});
-
-		var guardRoom = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Guard",
-			size = new Vector2I(6, 6),
-			debugChar = "G"
-		});
-
-		var corridor = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Corridor",
-			debugChar = "C",
-			isVariableSize = true,
-			size = new Vector2I(4, 3),
-			minSize = new Vector2I(4, 3),
-			maxSize = new Vector2I(6, 3),
-		}
-		);
-		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
-		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
-
-
-		var seed = -460745186;
-		seed = System.Environment.TickCount;
-		var random = new Random(seed);
-		GD.Print($"Seed: {seed}");
-
-		var connectionGraph = new Graph<int>();
-		connectionGraph.addConnection(4, 1);
-		connectionGraph.addConnection(3, 1);
-		connectionGraph.addConnection(3, 2);
-		connectionGraph.addConnection(2, 0);
-
-		connectionGraph.addConnection(0, 6);
-		connectionGraph.addConnection(7, 6);
-		connectionGraph.addConnection(7, 5);
-		connectionGraph.addConnection(3, 5);
-		
-		var sol = await map.solveConstraintProblem(random, new MapGenerator.Map.RoomPlacementProblem
-		{
-			roomInstances = new List<MapGenerator.Map.RoomInstance>
-			{
-				new MapGenerator.Map.RoomInstance {id = 0, roomTypeId = vault},
-				new MapGenerator.Map.RoomInstance {id = 1, roomTypeId = securityCheck},
-				new MapGenerator.Map.RoomInstance {id = 2, roomTypeId = securityCheck},
-				new MapGenerator.Map.RoomInstance {id = 3, roomTypeId = mainHall},
-				new MapGenerator.Map.RoomInstance {id = 4, roomTypeId = entranceHall},
-
-				new MapGenerator.Map.RoomInstance {id = 5, roomTypeId = corridor},
-				new MapGenerator.Map.RoomInstance {id = 6, roomTypeId = corridor},
-				new MapGenerator.Map.RoomInstance {id = 7, roomTypeId = guardRoom},
-			},
-			roomInstancesConnections = connectionGraph
-		});
-
-		if (sol == null)
-		{
-			GD.Print("No solution found");
-			return;
-		}
-		map.addSolution(sol);
 	}
 
 	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)
