@@ -34,10 +34,11 @@ public class Room
 
 public struct DoorSideConstraint
 {
-	public enum Type {None, CantPlace, OnlyOnCenter, Interval, ReservedForEntrance}
+	public enum Type {None, CantPlace, OnlyOnCenter, Interval, ReservedForEntrance, Intervals}
 	public Type type;
 	public int intervalA;
 	public int intervalB;
+	public List<(int, int)> intervals;
 }
 
 public class RoomType
@@ -80,6 +81,13 @@ public class RoomType
 			isEntrance = true;
 		}
 		return this;
+	}
+
+	public RoomType setIntervalsConstraint(Vector2I side, List<(int, int)> intervals)
+	{
+		doorSideConstraints[side] = new DoorSideConstraint{type= DoorSideConstraint.Type.Intervals, intervals=intervals};
+		return this;
+		
 	}
 }
 
@@ -186,6 +194,33 @@ public struct RoomPlacement
 				if (localPos.Y >= constraint.intervalA && localPos.Y <= constraint.intervalB)
 				{
 					return true;
+				}
+				return false;
+			}
+			
+		}
+		if(constraintType == DoorSideConstraint.Type.Intervals)
+		{
+			var localPos = toLocal(pos);
+			if (side == Vector2I.Up || side == Vector2I.Down)
+			{
+				foreach (var (a, b) in constraint.intervals)
+				{
+					if (localPos.X >= a && localPos.X <= b)
+					{
+						return true;
+					}
+				}
+				return false;
+			}
+			if (side == Vector2I.Left || side == Vector2I.Right)
+			{
+				foreach (var (a, b) in constraint.intervals)
+				{	
+					if (localPos.Y >= a && localPos.Y <= b)
+					{
+						return true;
+					}
 				}
 				return false;
 			}
@@ -421,8 +456,45 @@ public class Map
 			isCompound = true,
 			compoundRoomPlacement = compoundRoomPlacement,
 			debugChar = "_"
-			
 		};
+		foreach (var side in MathUtils.Definitions.FourDirections)
+		{
+			roomType.setConstraintForSide(side, DoorSideConstraint.Type.CantPlace);
+			var intervals = new List<(int, int)>();
+			foreach (var room in compoundRoomPlacement.rooms)
+			{
+				if (!room.roomType.isEntrance)
+				{
+					continue;
+				}
+
+				foreach (var localSide in MathUtils.Definitions.FourDirections)
+				{
+					if (room.roomType.doorSideConstraints[localSide].type == DoorSideConstraint.Type.ReservedForEntrance)
+					{
+						var globalSide = Functions.vec2ILocToGlobal(localSide, room.rotationId, Vector2I.Zero);
+						if (globalSide == side)
+						{
+							var roomRect = room.getRect();
+							var coordinates = enumerateSide(roomRect.Position, roomRect.Size, globalSide)
+								.Skip(1)
+								.SkipLast(1)
+								.Select((pos) => Math.Abs(pos.X * globalSide.Y + pos.Y * globalSide.X)).ToList();
+							
+							intervals.Add((coordinates.Min(), coordinates.Max()));
+						}
+						break;
+					}
+				}
+			}
+			if (intervals.Count > 0)
+			{
+				roomType.setIntervalsConstraint(side, intervals);
+			}
+
+		}
+
+
 		roomTypes[id] = roomType;
 		roomType.id = id;
 		currenRoomTypeid += 1;
