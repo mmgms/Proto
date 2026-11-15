@@ -427,8 +427,8 @@ public partial class Main : Node3D
 		var standingTile = world.getTile(getGridIdxPerCharacter(who) + Vector3I.Down);
 		if (standingTile.roomId != -1)
 		{
-			var room = world.getRoom(standingTile.roomId);
-			if (room.isHostile && !room.disguisesAllowed.Contains(who.disguiseWearing.Value))
+			var room = world.getRoom(standingTile.roomId).Value;
+			if (room.roomType.isHostile && !room.roomType.allowedDisguises.Contains(who.disguiseWearing.Value))
 			{
 				return true;
 			}

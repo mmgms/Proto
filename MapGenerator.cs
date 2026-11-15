@@ -1,4 +1,3 @@
-
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -21,15 +20,6 @@ public struct Tile
 	public Tile()
 	{
 	}
-}
-public class Room
-{
-	public int roomId;
-	public int roomTypeId = -1;
-	public int roomRotid = 0;
-	public Rect2I rect;
-	public bool isHostile;
-	public List<CharacterScene.DisguiseType> disguisesAllowed = [];	
 }
 
 public struct DoorSideConstraint
@@ -56,6 +46,9 @@ public class RoomType
 
 	public bool isEntrance;
 	public bool isCompound;
+
+	public bool isHostile;
+	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 	public CompoundRoomPlacement compoundRoomPlacement;
 
 
@@ -95,6 +88,8 @@ public class RoomType
 public struct RoomPlacement
 {
 	public int instanceId;
+	public int uniqueId;
+	public int parentId;
 	public Vector2I centerOfRotation;
 	public RoomType roomType;
 	public Vector2I finalSize;
@@ -443,7 +438,7 @@ public class Map
 {
 	
 	public Dictionary<Vector2I, Tile> tiles = [];
-	public Dictionary<int, Room> rooms = [];
+	public Dictionary<int, RoomPlacement> rooms = [];
 	public Dictionary<int, RoomType> roomTypes = [];
 
 	private int currenRoomTypeid = 0;
@@ -623,81 +618,6 @@ public class Map
 			yield break;
 		}
 	}
-
-	public Vector2I? findPosToPlaceRoomOnSide(int startingRoom, Vector2I side, Vector2I size)
-	{
-		var room = rooms[startingRoom];
-		foreach (var pos in enumerateSideForRoomPlacement(room.rect.Position, room.rect.Size, size, side))
-		{
-			if (canPlaceRoom(pos, size, startingRoom))
-			{
-				foreach (var border in Functions.getBorders(pos, size))
-				{
-					if (getNeigh(border).Any((x) => x.type == Tile.Type.Ground && x.roomId == startingRoom) 
-					&& !Functions.isOnCorner(border, pos, size))
-					{		
-						return pos;
-					}
-				}
-			}
-		}
-		return null;
-	}
-
-	public void generateFromRoomTypes(Vector2I tl, Random random, int startingRoomType, 
-		Dictionary<int, int> roomTypeCount, Graph<int> roomConnections)
-	{
-		var currentCount = roomTypeCount.ToDictionary((x) => x.Key, (x) => x.Value );
-
-		var startingRoom = addRoomRect(tl, roomTypes[startingRoomType].size, false, -1, -1, null, startingRoomType);
-		currentCount[startingRoomType] -= 1;
-
-		var roomsToExpand = new Queue<int>();
-		roomsToExpand.Enqueue(startingRoom);
-		GD.Print(getRepr());
-		var sides = new List<Vector2I>(MathUtils.Definitions.FourDirections);
-		while (roomsToExpand.Count > 0)
-		{
-			var roomid = roomsToExpand.Dequeue();
-			var room = rooms[roomid];
-			var roomTypeId = rooms[roomid].roomTypeId;
- 
-			foreach (var neighType in roomConnections.getNeighBours(roomTypeId))
-			{
-				if (currentCount[neighType] <= 0)
-				{
-					continue;
-				}
-				var neighRoomType = roomTypes[neighType];
-				GenericUtils.ListUtils.Shuffle(random, sides);
-				foreach (var side in sides)
-				{
-					var rotateSize = random.NextDouble() > 0.5;
-					var finalSize = rotateSize ? new Vector2I(neighRoomType.size.Y, neighRoomType.size.X) : neighRoomType.size;
-					if (currentCount[neighType] <= 0)
-					{
-						continue;
-					}
-					var pos = findPosToPlaceRoomOnSide(roomid, side, finalSize);
-					if (pos != null)
-					{
-						
-						var neighRoom = addRoomRect(pos.Value, finalSize, false, -1,  -1, null, neighType);
-						currentCount[neighType] -= 1;
-						addDoor(neighRoom, roomid);
-						roomsToExpand.Enqueue(neighRoom);
-						//break;
-					}
-				}
-			
-			}
-			GD.Print(getRepr());
-
-		}
-
-
-	}
-
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
 	{
@@ -1014,8 +934,12 @@ public class Map
 		return Mathf.Wrap(from + to, 0, 4);
 	}
 
-	public void drawPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace)
+	public void addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId)
 	{
+		var uniqueId = currRoomId;
+		currRoomId += 1;
+		rooms[uniqueId] = placement with {uniqueId = uniqueId, parentId = parentId};
+
 		var ownGlobalRotation = addRotations(parentRotationId, placement.rotationId);
 
 		var ownGlobalCoR = Functions.vec2ILocToGlobal(placement.centerOfRotation, parentRotationId, parentCenterOfRotation);
@@ -1032,12 +956,12 @@ public class Map
 			var tl = temp.getRect().Position;
 			var size = temp.getRect().Size;
 			GD.Print($"   tl {tl} size {size}");
-			addRoomRect(tl, size, false, -1, -1, null, placement.roomType.id);
+			setTilesInRect(tl, size, uniqueId);
 
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
 			{
 				var connections = placement.roomType.compoundRoomPlacement.connections.Where((x) => x.fromRoomId == room.instanceId);
-				drawPlacement(room, ownGlobalRotation, ownGlobalCoR, connections.ToList());
+				addRoomPlacement(room, ownGlobalRotation, ownGlobalCoR, connections.ToList(), uniqueId);
 			}
 			placeDoorsInRefFrame(connectionsToPlace.ToList(), ownGlobalRotation, ownGlobalCoR);
 			return;
@@ -1053,7 +977,7 @@ public class Map
 		GD.Print($"   local rot {placement.rotationId} local cor {placement.centerOfRotation}");
 		GD.Print($"   tl {shiftedPlacement.getRect().Position} size {shiftedPlacement.getRect().Size}");
 
-		addRoomRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, false, -1, -1, null, placement.roomType.id);
+		setTilesInRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, uniqueId);
 		placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
 
 	}
@@ -1073,7 +997,9 @@ public class Map
 	{
 		foreach (var placement in solution.rooms)
 		{
-			drawPlacement(placement, 0, Vector2I.Zero, solution.connections.Where((x) => x.fromRoomId == placement.instanceId).ToList());
+			addRoomPlacement(placement, 0, Vector2I.Zero, 
+				solution.connections.Where((x) => x.fromRoomId == placement.instanceId).ToList(),
+				-1);
 		}
 	}
 
@@ -1112,7 +1038,7 @@ public class Map
 					case Tile.Type.Ground:
 						if (showRoomType && tile.roomId != -1)
 						{
-							s += roomTypes[rooms[tile.roomId].roomTypeId].debugChar;	
+							s += rooms[tile.roomId].roomType.debugChar;	
 							break;
 						} 
 						s += (showRoomId && tile.roomId != -1) ? tile.roomId : "_";
@@ -1146,38 +1072,13 @@ public class Map
 	}
 
 	private int currRoomId;
-	public int addRoomRect(Vector2I tl, Vector2I size, bool keep=false, int mergeWith=-1, int relativeToRoom=-1, Vector2I? relVec=null, int roomTypeId=-1)
+	public int setTilesInRect(Vector2I tl, Vector2I size, int id)
 	{
-		var id = currRoomId;
-		if (mergeWith != -1)
-		{
-			var existingRect = rooms[currRoomId].rect; 
-			rooms[currRoomId].rect = existingRect.Merge(new Rect2I(tl, size));
-			id = mergeWith;
-		}
-		else
-		{
-			if (relativeToRoom != -1)
-			{
-				Debug.Assert(relVec != null);
-				Debug.Assert(rooms.ContainsKey(relativeToRoom), "Room Does not exist.");
-
-				var whichSize = relVec.Value.X >= 0 && relVec.Value.Y >= 0 ? (rooms[relativeToRoom].rect.Size - Vector2I.One) : (size - Vector2I.One);
-				tl += rooms[relativeToRoom].rect.Position + relVec.Value * whichSize;
-			}
-			rooms[currRoomId] = new Room {rect = new Rect2I(tl, size), roomTypeId=roomTypeId};
-			currRoomId += 1;
-		}
-
 		foreach (var x in Enumerable.Range(0, size.X))
 		{
 			foreach (var y in Enumerable.Range(0, size.Y))
 			{
 				var pos = tl + new Vector2I(x, y);
-				if (keep && getTile(pos).type != Tile.Type.Free)
-				{
-					continue;
-				}
 				if (getTile(pos).type == Tile.Type.Door)
 				{
 					continue;
@@ -1196,175 +1097,11 @@ public class Map
 			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
 		}
 
-		if(mergeWith != -1)
-		{
-			var wallsToRemove = new List<Vector2I>();
-			foreach(var border in Functions.getBorders(size))
-			{
-				var pos = tl + border;
-				if (getNeigh(pos).Count((x) => x.type == Tile.Type.Ground && x.roomId==id) > 1)
-				{
-					wallsToRemove.Add(pos);
-				}
-			}
-
-			foreach (var wallPos in wallsToRemove)
-			{
-				
-				setTile(wallPos, getTile(wallPos) with {type = Tile.Type.Ground});
-			}
-		}
 		return id;
 	}
 
 	private IEnumerable<Tile> getNeigh(Vector2I pos)
 	{
 		return Functions.getNeighbours4(pos).Select((x) => getTile(x));
-	}
-
-	public void addDoor(int from, int to)
-	{
-		var size = getSize();
-		var tl = getTl();
-
-		foreach (var y in Enumerable.Range(0, size.Y))
-		{
-			foreach (var x in Enumerable.Range(0, size.X))
-			{
-				var pos = tl + new Vector2I(x, y);
-				if (getNeigh(pos).Any((x) => x.type == Tile.Type.Ground && x.roomId == from) &&
-					getNeigh(pos).Any((x) => x.type == Tile.Type.Ground && x.roomId == to))
-				{
-					setTile(pos, getTile(pos) with {type = Tile.Type.Door});
-					return;
-				}
-			}	
-		}	
-	}
-
-	public void connectRoomsWithCorridor(int from, int to, int width=1)
-	{
-		Debug.Assert(rooms.ContainsKey(from));
-		Debug.Assert(rooms.ContainsKey(to));
-		Debug.Assert(!rooms[from].rect.Intersects(rooms[to].rect));
-
-		var closestTileFrom = Vector2I.Zero;
-		var closestTileTo = Vector2I.Zero;
-		var closestDistance = float.PositiveInfinity;
-		var roomFrom = rooms[from];
-		var roomTo = rooms[to];
-		foreach (var tileFrom in Functions.getBorders(roomFrom.rect.Position, roomFrom.rect.Size))
-		{
-			if (getTile(tileFrom).roomId != from)
-			{
-				continue;
-			}
-			if (getNeigh(tileFrom).Count((x) => x.roomId != from) > 1)
-			{
-				continue;
-			}
-			foreach (var tileTo in Functions.getBorders(roomTo.rect.Position, roomTo.rect.Size))
-			{
-				if (getTile(tileTo).roomId != to)
-				{
-					continue;
-				}
-				if (getNeigh(tileTo).Count((x) => x.roomId != to) > 1)
-				{
-					continue;
-				}
-				var distance = Functions.manhattanDistance(tileFrom, tileTo);
-				if (distance < closestDistance)
-				{
-					closestTileFrom = tileFrom;
-					closestTileTo = tileTo;
-
-					closestDistance = distance;
-				}
-			}
-		}
-
-		setTile(closestTileFrom, getTile(closestTileFrom) with {type = Tile.Type.Ground});
-		setTile(closestTileTo, getTile(closestTileTo) with {type = Tile.Type.Ground});
-
-		var path = GenericUtils.GraphSearchUtils.AStar(closestTileFrom, closestTileTo, 
-			(x) => Functions.getNeighbours4(x).Where((x) => 
-			{
-				var t = getTile(x);
-				return t.type == Tile.Type.Free || t.type == Tile.Type.Ground;
-			}),
-			EqualityComparer<Vector2I>.Default,
-			(a, b) => Functions.manhattanDistance(a, b),
-			(a, b) => Functions.manhattanDistance(a, b),
-			null, true
-			);
-
-		var originalPath = path.Skip(1).SkipLast(1).ToList();
-		var expandedPath = expandPath(originalPath);
-		var finalPath = expandedPath;
-		encloseTilesWithWalls(expandedPath);
-		setTile(closestTileFrom, getTile(closestTileFrom) with {type = Tile.Type.Door});
-		setTile(closestTileTo, getTile(closestTileTo) with {type = Tile.Type.Door});
-
-	}
-
-	private void encloseTilesWithWalls(List<Vector2I> tiles)
-	{
-		foreach (var tile in tiles)
-		{
-			foreach (var neigh in Functions.getNeighbours8(tile))
-			{
-				if (!tiles.Contains(neigh) && getTile(neigh).roomId == -1)
-				{
-					setTile(neigh, getTile(neigh) with {type = Tile.Type.Wall});
-				}
-			}
-		}
-	}
-
-	public int addCircularRoom(Vector2I center, int radius)
-	{
-		var id = currRoomId;
-		var tl = center - Vector2I.One * radius;
-		var size = Vector2I.One * radius * 2;
-		rooms[currRoomId] = new Room {rect = new Rect2I(tl, size)};
-		currRoomId += 1;
-
-		foreach (var circlePoint in GenericUtils.GridShapes.circle(radius))
-		{
-			var pos = center + circlePoint;
-			setTile(pos, getTile(pos) with {type = Tile.Type.Wall, roomId = id});
-		}
-
-		var floodFilledPoints = GenericUtils.GraphSearchUtils.FloodFill(center, (x) => Functions.getNeighbours4(x)
-			.Where((n) => getTile(n).type != Tile.Type.Wall));
-		
-		floodFilledPoints.ForEach((x) => setTile(x, new Tile{type = Tile.Type.Ground, roomId=id}));
-
-		return id;
-	}
-	private List<Vector2I> expandPath(List<Vector2I> path)
-	{
-		var newPath = new List<Vector2I>();
-		var dir = Vector2I.Zero;
-		var toExpand = Vector2I.Zero;
-		foreach (var i in Enumerable.Range(0, path.Count-1))
-		{
-			dir = path[i + 1] - path[i];
-			newPath.Add(path[i]);
-			toExpand = path[i] + new Vector2I(dir.Y, dir.X); 
-			if (getTile(toExpand).type != Tile.Type.Wall)
-			{
-				newPath.Add(toExpand);
-			}
-		}
-		newPath.Add(path.Last());
-		
-		toExpand = path.Last() + new Vector2I(dir.Y, dir.X); 
-		if (getTile(toExpand).type != Tile.Type.Wall)
-		{
-			newPath.Add(toExpand);
-		}
-		return newPath;
 	}
 }

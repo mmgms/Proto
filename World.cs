@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Godot;
+using MapGenerator;
 
 public struct Tile
 {
@@ -23,7 +24,7 @@ public class World
 {
 
 	private Dictionary<Vector3I, Tile> tiles;
-	public Dictionary<int, MapGenerator.Room> rooms;
+	public Dictionary<int, RoomPlacement> rooms;
 
 	public World()
 	{
@@ -44,11 +45,7 @@ public class World
 		}
 		return val;
 	}
-	public void addRoom(int id, MapGenerator.Room room)
-	{
-		rooms[id] = room;
-	}
-	public MapGenerator.Room getRoom(int id)
+	public RoomPlacement? getRoom(int id)
 	{
 		if (!rooms.TryGetValue(id, out var val))
 		{
