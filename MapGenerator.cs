@@ -1017,6 +1017,29 @@ public class Map
 		}
 	}
 
+	public int getDoorRotationId(Vector2I pos)
+	{
+		var neighs = Functions.getNeighbours4(pos).Where((p) => getTile(p).type == Tile.Type.Ground).Take(2).ToList();
+		var diff = (neighs[0] - neighs[1]);
+		if (diff.X > 0)
+		{
+			return 0;
+		}
+		if (diff.X < 0)
+		{
+			return 2;
+		}
+		if (diff.Y > 0)
+		{
+			return 1;
+		}
+		if (diff.Y < 0)
+		{
+			return 3;
+		}
+		return 0;
+	}
+
 	public int? findRoomPlacementByRoomTypeId(int id)
 	{
 		foreach (var (roomId, room) in rooms)

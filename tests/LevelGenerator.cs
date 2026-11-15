@@ -54,8 +54,11 @@ public class LevelGenerator
 			switch (tile.type)
 			{
 				case MapGenerator.Tile.Type.Door:
+					var rotId = map.getDoorRotationId(pos);
 					var transform3D = new Transform3D(Basis.Identity, Vector3.Zero);
 					transform3D.Origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+					transform3D = transform3D.RotatedLocal(Vector3.Up, Mathf.Pi/2);
+					transform3D = transform3D.RotatedLocal(Vector3.Up, MathUtils.Definitions.Rotations[rotId]);
 					spawnDoorAction(transform3D);
 
 					gridMap.SetCellItem(cell, groundItem);
