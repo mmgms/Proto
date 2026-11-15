@@ -10,89 +10,12 @@ public class LevelGenerator
 	public MapGenerator.Map map;
 	private Vector2I? playerTile;
 	private Vector2I? npcTile;
-	public void generate()
+	public async Task generate()
 	{
 		map = new MapGenerator.Map();
-		//generateFromRoomTypesTest();
-		
+		await MapDefinitionsTests.test(map);		
 		GD.Print(map.getRepr(false, true));
-		return;
-
-		var roomA = map.addCircularRoom(new Vector2I(5, 0), 10);
-		var roomB = map.addRoomRect(new Vector2I(15, 15), new Vector2I(10, 10));
-		var roomC = map.addRoomRect(new Vector2I(30, 0), new Vector2I(10, 10));
-
-		// map.connectRoomsWithCorridor(roomA, roomB);
-		// map.connectRoomsWithCorridor(roomA, roomC);
-		map.connectRoomsWithCorridor(roomC, roomB);
-
-		var padding = new Vector2I(4, 4);
-		var enclosiong = map.addRoomRect(map.getTl() - padding, map.getSize() + padding * 2, true);
-		//map.addDoor(roomA, roomB);
-		map.addDoor(roomA, enclosiong);
-
-		map.rooms[roomA].isHostile = true;
-		map.rooms[roomA].disguisesAllowed = [CharacterScene.DisguiseType.Guard];
-
-		playerTile = map.getPositionInRoom(enclosiong);
-		npcTile = map.getPositionInRoom(roomA);
-
-		GD.Print(map.getRepr());
 		
-	}
-
-	public void generateFromRoomTypesTest()
-	{
-		var mainHall = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "MainHall",
-			size = new Vector2I(7, 7),
-			debugChar = "M"
-		});
-
-		var entranceHall = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "EntranceHall",
-			size = new Vector2I(3, 3),
-			debugChar = "E"
-		});
-
-		var securityCheck = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Security",
-			size = new Vector2I(3, 4),
-			debugChar = "S"
-		});
-
-
-		var vault = map.addRoomType(new MapGenerator.RoomType
-		{
-			name = "Vault",
-			size = new Vector2I(5, 5),
-			debugChar = "V"
-		});
-
-		var connections = new Graph<int>();
-		connections.addConnection(entranceHall, securityCheck, true);
-		connections.addConnection(mainHall, securityCheck, true);
-		connections.addConnection(vault, securityCheck, true);
-
-		var seed = -533373796;
-		//seed = System.Environment.TickCount;
-		var random = new Random(seed);
-		GD.Print($"Seed: {seed}");
-
-
-		map.generateFromRoomTypes(Vector2I.Zero, random, entranceHall,
-		new Dictionary<int, int>
-		{
-			{vault, 1},
-			{securityCheck, 1},
-			{entranceHall, 1},
-			{mainHall, 1},
-		},
-		connections
-		);
 	}
 
 	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)

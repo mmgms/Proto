@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 
 public partial class Main : Node3D
 {
@@ -155,52 +156,6 @@ public partial class Main : Node3D
 
 		setupCamera();
 
-		world = new World();
-		//
-		var levelGenerator = new LevelGenerator();
-		levelGenerator.generate();
-
-		world.rooms = levelGenerator.map.rooms;
-
-		foreach(var pos in levelGenerator.map.iterateMap())
-		{
-			var tile = levelGenerator.map.getTile(pos);
-			var cell = new Vector3I(pos.X, -1, pos.Y);
-			switch (tile.type)
-			{
-				case MapGenerator.Tile.Type.Ground:
-					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
-					break;
-				case MapGenerator.Tile.Type.Wall:
-					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
-					foreach (var i in Enumerable.Range(0, 3))
-					{	
-						world.setTile(cell + Vector3I.Up * i, new Tile{type = Tile.Type.Solid, material= Tile.Material.Stone});
-					}
-					break;
-				case MapGenerator.Tile.Type.Door:
-					world.setTile(cell, new Tile{type = Tile.Type.Solid, material= Tile.Material.Grass});
-					break;
-			}
-			world.setTile(cell, world.getTile(cell) with {roomId = tile.roomId} );
-		}
-
-		levelGenerator.spawn(gridMap, 
-			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
-			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
-			(transf) => spawnDoor(transf, null, false));
-		
-
-
-		// setupWorldFromCsg();
-
-		// setupCharactersFromSpawners();
-		// setupDoorsFromSpawners();
-		//
-
-
-		setupAggroWaypointUi();
-
 		setupInteractionHsm();
 		setupGameHsm();
 
@@ -208,6 +163,45 @@ public partial class Main : Node3D
 		getCamera().Fov = regularCameraFov;
 
 	}
+
+	private async Task generateMapAndSpawnCharacters()
+	{
+		world = new World();
+		//
+		var levelGenerator = new LevelGenerator();
+		await levelGenerator.generate();
+
+		world.rooms = levelGenerator.map.rooms;
+
+		foreach (var pos in levelGenerator.map.iterateMap())
+		{
+			var tile = levelGenerator.map.getTile(pos);
+			var cell = new Vector3I(pos.X, -1, pos.Y);
+			switch (tile.type)
+			{
+				case MapGenerator.Tile.Type.Ground:
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					break;
+				case MapGenerator.Tile.Type.Wall:
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					foreach (var i in Enumerable.Range(0, 3))
+					{
+						world.setTile(cell + Vector3I.Up * i, new Tile { type = Tile.Type.Solid, material = Tile.Material.Stone });
+					}
+					break;
+				case MapGenerator.Tile.Type.Door:
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					break;
+			}
+			world.setTile(cell, world.getTile(cell) with { roomId = tile.roomId });
+		}
+
+		levelGenerator.spawn(gridMap,
+			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
+			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
+			(transf) => spawnDoor(transf, null, false));
+	}
+
 
 	private void setupCamera()
 	{
@@ -220,7 +214,7 @@ public partial class Main : Node3D
 	}
 
 
-	private void setupAggroWaypointUi()
+	private void setupAggroWaypointUiPerAiCharacters()
 	{
 		aggroWaypointsManager = new AggroWaypointsManager(getCamera(), aggroAudioPlayer, GetTree().CurrentScene, aggroWaypointUiScene,
 
@@ -543,6 +537,7 @@ public partial class Main : Node3D
 	}
 
 	private Event gameOverEvent = new Event("GameOver");
+	private Event mapGeneratedEvent = new Event("MapGenerated");
 	private Event seeThroughRequest = new Event("SeeThroughRequest");
 
 	private void setupGameHsm()
@@ -579,6 +574,16 @@ public partial class Main : Node3D
 			.addTransition(seeNormal.getId(), seeThrough.getId(), seeThroughRequest)
 			.addTransition(seeThrough.getId(), seeNormal.getId(), seeThroughRequest);
 
+		var generatingMapState = new AtomicState("GeneratingMap", new StateCallbacks()
+		{
+			onEnterAction = async () => 
+			{
+				await generateMapAndSpawnCharacters();
+				setupAggroWaypointUiPerAiCharacters();
+				gameHsm.handleEvent(mapGeneratedEvent);
+			}
+		});
+
 		var playingState = new CompoundState("Playing", [seeHsm], new StateCallbacks
 		{
 			onProcessAction = (delta) =>
@@ -604,9 +609,13 @@ public partial class Main : Node3D
 
 		var gameOver = new AtomicState("GameOver", new StateCallbacks
 		{
-			
+			onEnterAction = () =>
+			{
+				
+			}
 		});
-		gameHsm = new CompoundState("Game", [playingState, gameOver], new StateCallbacks
+
+		gameHsm = new CompoundState("Game", [generatingMapState, playingState, gameOver], new StateCallbacks
 			{
 				onProcessAction = (delta) =>
 				{
@@ -619,7 +628,8 @@ public partial class Main : Node3D
 
 				}
 			})
-			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
+			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent)
+			.addTransition(generatingMapState.getId(), playingState.getId(), mapGeneratedEvent);
 	}
 
 	

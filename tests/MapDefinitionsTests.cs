@@ -1,0 +1,306 @@
+using Godot;
+using System;
+using System.Threading.Tasks;
+using MapGenerator;
+
+public static class MapDefinitionsTests
+{	
+	public static async Task test(Map map)
+	{
+		await vaultExample(map);
+		// await keyLockExample(map);
+		// await houseExample(map);
+		// await constraintTest(map);
+
+		GD.Print(map.getRepr(false, true));
+
+	}
+
+	public static async Task vaultExample(Map map)
+	{
+		var mainHall = map.addRoomType(new RoomType
+		{
+			name = "MainHall",
+			size = new Vector2I(7, 7),
+			debugChar = "M"
+		});
+
+		var entranceHall = map.addRoomType(new RoomType
+		{
+			name = "EntranceHall",
+			size = new Vector2I(3, 3),
+			debugChar = "E"
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
+		);
+
+		var securityCheck = map.addRoomType(new RoomType
+		{
+			name = "Security",
+			size = new Vector2I(5, 3),
+			debugChar = "S"
+		}
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Type.CantPlace));
+
+
+		var vault = map.addRoomType(new RoomType
+		{
+			name = "Vault",
+			size = new Vector2I(5, 5),
+			debugChar = "V"
+		});
+
+		var guardRoom = map.addRoomType(new RoomType
+		{
+			name = "Guard",
+			size = new Vector2I(6, 6),
+			debugChar = "G"
+		});
+
+		var corridor = map.addRoomType(new RoomType
+		{
+			name = "Corridor",
+			debugChar = "C",
+			isVariableSize = true,
+			size = new Vector2I(4, 3),
+			minSize = new Vector2I(4, 3),
+			maxSize = new Vector2I(6, 3),
+		}
+		);
+		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+
+
+		var seed = -299402592;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(entranceHall, 0, securityCheck, 0);
+		problem.connect(securityCheck, 0, mainHall, 0);
+		problem.connect(securityCheck, 1, mainHall, 0);
+		problem.connect(securityCheck, 1, vault, 0);
+		problem.connect(corridor, 0, vault, 0);
+		problem.connect(corridor, 0, guardRoom, 0);
+		problem.connect(corridor, 1, guardRoom, 0);
+		problem.connect(corridor, 1, mainHall, 0);
+		problem.connect(entranceHall, 1, guardRoom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+		map.addSolution(sol);
+	}
+
+	public static async Task keyLockExample(Map map)
+	{
+		var entrance = map.addRoomType(new RoomType
+		{
+			name = "entrance",
+			size = new Vector2I(3, 3),
+			debugChar = "E"
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
+		);
+
+		var keyA = map.addRoomType(new RoomType
+		{
+			name = "KeyA",
+			size = new Vector2I(10, 4),
+			debugChar = "A"
+		});
+
+		var keyB = map.addRoomType(new RoomType
+		{
+			name = "KeyB",
+			size = new Vector2I(10, 4),
+			debugChar = "B"
+		});
+
+		var lockA = map.addRoomType(new RoomType
+		{
+			name = "LockA",
+			size = new Vector2I(4, 4),
+			debugChar = "@"
+		});
+
+		var lockB = map.addRoomType(new RoomType
+		{
+			name = "LockB",
+			size = new Vector2I(4, 4),
+			debugChar = "§"
+		});
+
+		var exit = map.addRoomType(new RoomType
+		{
+			name = "Exit",
+			size = new Vector2I(3, 3),
+			debugChar = "x"
+		});
+
+		var corridor = map.addRoomType(new RoomType
+		{
+			name = "Corridor",
+			debugChar = "C",
+			isVariableSize = true,
+			size = new Vector2I(4, 3),
+			minSize = new Vector2I(4, 3),
+			maxSize = new Vector2I(6, 3),
+		}
+		);
+		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+
+		
+		var hub = map.addRoomType(new RoomType
+		{
+			name = "Hub",
+			debugChar = "h",
+			isVariableSize = true,
+			size = new Vector2I(4, 3),
+			minSize = new Vector2I(6, 6),
+			maxSize = new Vector2I(10, 10),
+		}
+		);
+
+		var seed = -350601530;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+
+		problem.connect(entrance, 0, hub, 0);
+		problem.connect(keyA, 0, hub, 0);
+		problem.connect(keyB, 0, hub, 0);
+		problem.connect(hub, 0, corridor, 0);
+		problem.connect(lockA, 0, corridor, 0);
+		problem.connect(lockA, 0, lockB, 0);
+		problem.connect(exit, 0, lockB, 0);
+		
+		var sol = await map.solveConstraintProblem(random, problem); 
+		map.addSolution(sol);
+	}
+
+	public static async Task houseExample(Map map)
+	{
+		var livingRoom = map.addRoomType(new RoomType
+		{
+			name = "liv",
+			size = new Vector2I(6, 5),
+			debugChar = "L"
+		}
+		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
+		//.setConstraintForSide(Vector2I.Left, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		//.setConstraintForSide(Vector2I.Right, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		);
+
+		
+		var kitchen = map.addRoomType(new RoomType
+		{
+			name = "k",
+			size = new Vector2I(4, 5),
+			debugChar = "K"
+		});
+
+		var bathroom = map.addRoomType(new RoomType
+		{
+			name = "b",
+			size = new Vector2I(3, 4),
+			debugChar = "B"
+		});
+
+		var corridor = map.addRoomType(new RoomType
+		{
+			name = "c",
+			size = new Vector2I(4, 9),
+			debugChar = "c"
+		});
+
+		var bedroom = map.addRoomType(new RoomType
+		{
+			name = "b",
+			size = new Vector2I(7, 5),
+			debugChar = "b"
+		});
+
+		var stairs = map.addRoomType(new RoomType
+		{
+			name = "s",
+			size = new Vector2I(5, 5),
+			debugChar = "s"
+		});
+
+		var entrance = map.addRoomType(new RoomType
+		{
+			name = "e",
+			size = new Vector2I(4, 4),
+			debugChar = "e"
+		}.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance));
+
+		var seed = -361990874;
+		seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(livingRoom, 0, corridor, 0);
+		problem.connect(livingRoom, 0, entrance, 0);
+		problem.connect(livingRoom, 0, kitchen, 0);
+		problem.connect(corridor, 0, stairs, 0);
+		problem.connect(corridor, 0, bedroom, 0);
+		problem.connect(bathroom, 0, bedroom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		// map.addSolution(sol);
+
+		// return;
+
+		var house = map.addCompoundRoomType(sol);
+
+		var problem2 = new RoomPlacementProblem();
+		problem2.connect(house, 0, house, 1);
+
+		var sol2 = await map.solveConstraintProblem(random, problem2);
+		map.addSolution(sol2);
+	}
+	
+	public static async Task constraintTest(Map map)
+	{
+		var A = map.addRoomType(new RoomType
+		{
+			name = "A",
+			size = new Vector2I(7, 5),
+			debugChar = "A"
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Right, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Up, DoorSideConstraint.Type.OnlyOnCenter)
+		//.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Constraint.CantPlace)
+		//.setConstraintForSide(Vector2I.Right, DoorSideConstraint.Constraint.CantPlace)
+		);
+
+		var B = map.addRoomType(new RoomType
+		{
+			name = "B",
+			size = new Vector2I(3, 3),
+			debugChar = "B"
+		});
+
+
+		var seed = -354826264;
+		//seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(A, 0, B, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		map.addSolution(sol);
+	}
+
+}
