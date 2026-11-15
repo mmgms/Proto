@@ -7,12 +7,12 @@ using MapGenerator;
 
 public partial class TestProcGen : Node2D
 {
-	MapGenerator.Map map;
+	Map map;
 	RoomPlacementPartialSolution currentSolution;
 	public override void _Ready()
 	{
 		base._Ready();
-		map = new MapGenerator.Map();
+		map = new Map();
 		example3();
 		return;
 
@@ -20,14 +20,14 @@ public partial class TestProcGen : Node2D
 
 	public async Task example1()
 	{
-		var mainHall = map.addRoomType(new MapGenerator.RoomType
+		var mainHall = map.addRoomType(new RoomType
 		{
 			name = "MainHall",
 			size = new Vector2I(7, 7),
 			debugChar = "M"
 		});
 
-		var entranceHall = map.addRoomType(new MapGenerator.RoomType
+		var entranceHall = map.addRoomType(new RoomType
 		{
 			name = "EntranceHall",
 			size = new Vector2I(3, 3),
@@ -36,7 +36,7 @@ public partial class TestProcGen : Node2D
 		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
 		);
 
-		var securityCheck = map.addRoomType(new MapGenerator.RoomType
+		var securityCheck = map.addRoomType(new RoomType
 		{
 			name = "Security",
 			size = new Vector2I(5, 3),
@@ -46,21 +46,21 @@ public partial class TestProcGen : Node2D
 		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Type.CantPlace));
 
 
-		var vault = map.addRoomType(new MapGenerator.RoomType
+		var vault = map.addRoomType(new RoomType
 		{
 			name = "Vault",
 			size = new Vector2I(5, 5),
 			debugChar = "V"
 		});
 
-		var guardRoom = map.addRoomType(new MapGenerator.RoomType
+		var guardRoom = map.addRoomType(new RoomType
 		{
 			name = "Guard",
 			size = new Vector2I(6, 6),
 			debugChar = "G"
 		});
 
-		var corridor = map.addRoomType(new MapGenerator.RoomType
+		var corridor = map.addRoomType(new RoomType
 		{
 			name = "Corridor",
 			debugChar = "C",
@@ -99,7 +99,7 @@ public partial class TestProcGen : Node2D
 
 	public async Task example2()
 	{
-		var entrance = map.addRoomType(new MapGenerator.RoomType
+		var entrance = map.addRoomType(new RoomType
 		{
 			name = "entrance",
 			size = new Vector2I(3, 3),
@@ -108,42 +108,42 @@ public partial class TestProcGen : Node2D
 		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
 		);
 
-		var keyA = map.addRoomType(new MapGenerator.RoomType
+		var keyA = map.addRoomType(new RoomType
 		{
 			name = "KeyA",
 			size = new Vector2I(10, 4),
 			debugChar = "A"
 		});
 
-		var keyB = map.addRoomType(new MapGenerator.RoomType
+		var keyB = map.addRoomType(new RoomType
 		{
 			name = "KeyB",
 			size = new Vector2I(10, 4),
 			debugChar = "B"
 		});
 
-		var lockA = map.addRoomType(new MapGenerator.RoomType
+		var lockA = map.addRoomType(new RoomType
 		{
 			name = "LockA",
 			size = new Vector2I(4, 4),
 			debugChar = "@"
 		});
 
-		var lockB = map.addRoomType(new MapGenerator.RoomType
+		var lockB = map.addRoomType(new RoomType
 		{
 			name = "LockB",
 			size = new Vector2I(4, 4),
 			debugChar = "§"
 		});
 
-		var exit = map.addRoomType(new MapGenerator.RoomType
+		var exit = map.addRoomType(new RoomType
 		{
 			name = "Exit",
 			size = new Vector2I(3, 3),
 			debugChar = "x"
 		});
 
-		var corridor = map.addRoomType(new MapGenerator.RoomType
+		var corridor = map.addRoomType(new RoomType
 		{
 			name = "Corridor",
 			debugChar = "C",
@@ -157,7 +157,7 @@ public partial class TestProcGen : Node2D
 		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
 
 		
-		var hub = map.addRoomType(new MapGenerator.RoomType
+		var hub = map.addRoomType(new RoomType
 		{
 			name = "Hub",
 			debugChar = "h",
@@ -192,7 +192,7 @@ public partial class TestProcGen : Node2D
 	}
 	public async Task example3()
 	{
-		var livingRoom = map.addRoomType(new MapGenerator.RoomType
+		var livingRoom = map.addRoomType(new RoomType
 		{
 			name = "liv",
 			size = new Vector2I(6, 5),
@@ -204,42 +204,42 @@ public partial class TestProcGen : Node2D
 		);
 
 		
-		var kitchen = map.addRoomType(new MapGenerator.RoomType
+		var kitchen = map.addRoomType(new RoomType
 		{
 			name = "k",
 			size = new Vector2I(4, 5),
 			debugChar = "K"
 		});
 
-		var bathroom = map.addRoomType(new MapGenerator.RoomType
+		var bathroom = map.addRoomType(new RoomType
 		{
 			name = "b",
 			size = new Vector2I(3, 4),
 			debugChar = "B"
 		});
 
-		var corridor = map.addRoomType(new MapGenerator.RoomType
+		var corridor = map.addRoomType(new RoomType
 		{
 			name = "c",
 			size = new Vector2I(4, 9),
 			debugChar = "c"
 		});
 
-		var bedroom = map.addRoomType(new MapGenerator.RoomType
+		var bedroom = map.addRoomType(new RoomType
 		{
 			name = "b",
 			size = new Vector2I(7, 5),
 			debugChar = "b"
 		});
 
-		var stairs = map.addRoomType(new MapGenerator.RoomType
+		var stairs = map.addRoomType(new RoomType
 		{
 			name = "s",
 			size = new Vector2I(5, 5),
 			debugChar = "s"
 		});
 
-		var entrance = map.addRoomType(new MapGenerator.RoomType
+		var entrance = map.addRoomType(new RoomType
 		{
 			name = "e",
 			size = new Vector2I(4, 4),
