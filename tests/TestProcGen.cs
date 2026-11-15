@@ -32,7 +32,9 @@ public partial class TestProcGen : Node2D
 			name = "EntranceHall",
 			size = new Vector2I(3, 3),
 			debugChar = "E"
-		});
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
+		);
 
 		var securityCheck = map.addRoomType(new MapGenerator.RoomType
 		{
@@ -102,7 +104,9 @@ public partial class TestProcGen : Node2D
 			name = "entrance",
 			size = new Vector2I(3, 3),
 			debugChar = "E"
-		});
+		}
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
+		);
 
 		var keyA = map.addRoomType(new MapGenerator.RoomType
 		{
@@ -164,7 +168,7 @@ public partial class TestProcGen : Node2D
 		}
 		);
 
-		var seed = -441514561;
+		var seed = -350601530;
 		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");

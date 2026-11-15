@@ -288,7 +288,7 @@ public class RoomPlacementPartialSolution
 	{
 		foreach (var room in rooms)
 		{
-			if (room.roomType.isEntrance)
+			if (!room.roomType.isEntrance)
 			{
 				continue;
 			}
@@ -858,13 +858,16 @@ public class Map
 		}
 
 		var roomInstancePlacement = sol.rooms.First((x) => x.instanceId == roomInstanceToExpand);
-		foreach (var instanceNeigh in problem.roomInstancesConnections.getNeighBours(roomInstanceToExpand))
-		{
-			if (sol.areConnected(roomInstanceToExpand, instanceNeigh))
+		var neighboursToPlace = problem.roomInstancesConnections.getNeighBours(roomInstanceToExpand)
+			.Where((neigh) => !sol.areConnected(roomInstanceToExpand, neigh))
+			.OrderByDescending ((neigh) =>
 			{
-				continue;
-			}
+				var roomType = roomTypes[problem.roomInstances.First((x) => x.id == neigh).roomTypeId];	
+				return rankRoom(roomType);
+			});
 
+		foreach (var instanceNeigh in neighboursToPlace)
+		{
 			var alreadyPlacedRoom = sol.rooms.Select((x) => (RoomPlacement?)x).FirstOrDefault((x) => x.Value.instanceId == instanceNeigh); 
 			if (alreadyPlacedRoom != null)
 			{
