@@ -540,6 +540,9 @@ public partial class Main : Node3D
 	private Event mapGeneratedEvent = new Event("MapGenerated");
 	private Event seeThroughRequest = new Event("SeeThroughRequest");
 
+	private InputEvent latestInputEvent;
+	private Event unhandledInputEvent = new Event("UnhandledInput");
+
 	private void setupGameHsm()
 	{
 
@@ -604,6 +607,14 @@ public partial class Main : Node3D
 				}
 
 				updateAreaInfoLabel();
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(unhandledInputEvent))
+				{
+					fPSCameraController3D.handleInput(latestInputEvent);
+					playerController.handleInput(latestInputEvent);
+				}
 			}
 		});
 
@@ -615,7 +626,7 @@ public partial class Main : Node3D
 			}
 		});
 
-		gameHsm = new CompoundState("Game", [generatingMapState, playingState, gameOver], new StateCallbacks
+		var mapGeneratedState = new CompoundState("MapGenerated", [playingState, gameOver], new StateCallbacks
 			{
 				onProcessAction = (delta) =>
 				{
@@ -625,11 +636,14 @@ public partial class Main : Node3D
 					processObjects(delta);
 					processDebug();
 					processBodies();
-
 				}
 			})
-			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent)
-			.addTransition(generatingMapState.getId(), playingState.getId(), mapGeneratedEvent);
+			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
+
+		gameHsm = new CompoundState("Game", [generatingMapState, mapGeneratedState])
+			.addTransition(generatingMapState.getId(), mapGeneratedState.getId(), mapGeneratedEvent);
+
+		gameHsm.enterInitial();
 	}
 
 	
@@ -1730,8 +1744,8 @@ public partial class Main : Node3D
 		{
 			gameHsm.handleEvent(seeThroughRequest);
 		}
-		fPSCameraController3D.handleInput(e);
-		playerController.handleInput(e);
+		latestInputEvent = e;
+		gameHsm.handleEvent(unhandledInputEvent);
 	}
 
 	

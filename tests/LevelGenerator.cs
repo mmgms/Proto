@@ -8,14 +8,12 @@ using System.Threading.Tasks;
 public class LevelGenerator
 {
 	public MapGenerator.Map map;
-	private Vector2I? playerTile;
-	private Vector2I? npcTile;
+	private MapDefinitionsTests.CharactersSpawnPositions spawns;
 	public async Task generate()
 	{
 		map = new MapGenerator.Map();
-		await MapDefinitionsTests.test(map);		
-		GD.Print(map.getRepr(false, true));
-		
+		spawns = await MapDefinitionsTests.test(map);		
+		GD.Print(map.getRepr(false, true));	
 	}
 
 	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)
@@ -26,22 +24,24 @@ public class LevelGenerator
 
 	private void spawnCharacters(Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction)
 	{
-		if (playerTile != null)
+		Vector3 pos = getVec3FromMapTileCoord(spawns.playerSpawn);
+		spawnPlayerAction(new Transform3D(Basis.Identity, pos));
+
+		foreach (var npcSpawn in spawns.npcSpawns)
 		{
-			var cell = new Vector3I(playerTile.Value.X, 0, playerTile.Value.Y);
-			var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
-			spawnPlayerAction(new Transform3D(Basis.Identity, pos));
+			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawn);
+			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), AiController.IdleMode.PatrolPosition);
+
 		}
 
-		if (npcTile != null)
-		{
-			var cell = new Vector3I(npcTile.Value.X, 0, npcTile.Value.Y);
-			var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
-			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.FollowWall);
-			spawnNpcAction(new Transform3D(Basis.Identity, pos), AiController.IdleMode.PatrolPosition);
-		}
 	}
 
+	private static Vector3 getVec3FromMapTileCoord(Vector2I npcSpawn)
+	{
+		var cell = new Vector3I(npcSpawn.X, 0, npcSpawn.Y);
+		var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+		return pos;
+	}
 
 	private void spawnGridMapAndDoors(GridMap gridMap, Action<Transform3D> spawnDoorAction)
 	{

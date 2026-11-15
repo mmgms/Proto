@@ -2,21 +2,30 @@ using Godot;
 using System;
 using System.Threading.Tasks;
 using MapGenerator;
+using System.Collections.Generic;
+using MathUtils;
 
 public static class MapDefinitionsTests
 {	
-	public static async Task test(Map map)
+	public class CharactersSpawnPositions
 	{
-		await vaultExample(map);
+		public Vector2I playerSpawn;
+		public List<Vector2I> npcSpawns;
+	}
+
+	public static async Task<CharactersSpawnPositions> test(Map map)
+	{
+		var spawns = await vaultExample(map);
 		// await keyLockExample(map);
 		// await houseExample(map);
 		// await constraintTest(map);
 
 		GD.Print(map.getRepr(false, true));
+		return spawns;
 
 	}
 
-	public static async Task vaultExample(Map map)
+	public static async Task<CharactersSpawnPositions> vaultExample(Map map)
 	{
 		var mainHall = map.addRoomType(new RoomType
 		{
@@ -48,7 +57,9 @@ public static class MapDefinitionsTests
 		{
 			name = "Vault",
 			size = new Vector2I(5, 5),
-			debugChar = "V"
+			debugChar = "V",
+			isHostile = true,
+			allowedDisguises = [CharacterScene.DisguiseType.Guard]
 		});
 
 		var guardRoom = map.addRoomType(new RoomType
@@ -72,8 +83,8 @@ public static class MapDefinitionsTests
 		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
 
 
-		var seed = -299402592;
-		seed = System.Environment.TickCount;
+		var seed = -284409592;
+		//seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 
@@ -89,7 +100,31 @@ public static class MapDefinitionsTests
 		problem.connect(entranceHall, 1, guardRoom, 0);
 
 		var sol = await map.solveConstraintProblem(random, problem);
-		map.addSolution(sol);
+
+		var bank = map.addCompoundRoomType(sol);
+		var outside = map.addRoomType(new RoomType
+		{
+			name = "Outside",
+			debugChar = "O",
+			size = new Vector2I(10, 20),
+		});
+
+		var problem1 = new RoomPlacementProblem();
+		problem1.connect(bank, 0, outside, 0);
+
+		var sol1 = await map.solveConstraintProblem(random, problem1);
+
+		map.addSolution(sol1);
+
+		var playerRoom = map.findRoomPlacementByRoomTypeId(outside);
+		var npcRoom = map.findRoomPlacementByRoomTypeId(vault);
+
+		var characterSpawns = new CharactersSpawnPositions
+		{
+			playerSpawn = Functions.sampleInRect(random, playerRoom.Value.getInsideRect()),
+			npcSpawns = [Functions.sampleInRect(random, npcRoom.Value.getInsideRect()),]
+		};
+		return characterSpawns;
 	}
 
 	public static async Task keyLockExample(Map map)

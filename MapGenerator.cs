@@ -1017,6 +1017,18 @@ public class Map
 		}
 	}
 
+	public RoomPlacement? findRoomPlacementByRoomTypeId(int id)
+	{
+		foreach (var (roomId, room) in rooms)
+		{
+			if (room.roomType.id == id)
+			{
+				return room;
+			}
+		}
+		return null;
+	}
+
 	public String getRepr(bool showRoomId = false, bool showRoomType = false)
 	{
 		var s = "";
