@@ -327,29 +327,56 @@ public class RoomPlacementPartialSolution
 			{
 				continue;
 			}
-			foreach (var side in MathUtils.Definitions.FourDirections)
-			{
-				if (room.roomType.doorSideConstraints[side].type == DoorSideConstraint.Type.ReservedForEntrance)
-				{
-					var globalSide = Functions.vec2ILocToGlobal(side, room.rotationId, Vector2I.Zero);
-					var roomRect = room.getRect();
-					var origin = Map.enumerateSide(roomRect.Position, roomRect.Size, globalSide).First();
-					yield return new Plane
-					{
-						origin = origin + globalSide,
-						normal = globalSide,
-					};
-					break;
-				}
-			}
+			var plane = planeFromEntranceRoomPlacement(room);
+			yield return plane.Value;
 		}
 		yield break;
 	}
 
+	private static Plane? planeFromEntranceRoomPlacement(RoomPlacement room)
+	{
+		foreach (var side in MathUtils.Definitions.FourDirections)
+		{
+			if (room.roomType.doorSideConstraints[side].type == DoorSideConstraint.Type.ReservedForEntrance)
+			{
+				var globalSide = Functions.vec2ILocToGlobal(side, room.rotationId, Vector2I.Zero);
+				var roomRect = room.getRect();
+				var origin = Map.enumerateSide(roomRect.Position, roomRect.Size, globalSide).First();
+				return new Plane
+				{
+					origin = origin + globalSide,
+					normal = globalSide,
+				};
+			}
+		}
+		return null;
+	}
+
+
 	public bool intersectsWithEntrancesBoundaries(RoomPlacement roomPlacement)
 	{
 		var entrances = rooms.Where((x) => x.roomType.isEntrance);
-		var boundaryPlanes = getOutsidePlanes();
+		var boundaryPlanes = getOutsidePlanes().ToList();
+		if (roomPlacement.roomType.isEntrance)
+		{
+			if (roomPlacement.rotationId == 3 && roomPlacement.centerOfRotation == new Vector2I(3, 1))
+			{
+				
+			}
+			var plane = planeFromEntranceRoomPlacement(roomPlacement);
+			boundaryPlanes.Add(plane.Value);
+			foreach (var room in rooms)
+			{		
+				foreach (var p in boundaryPlanes)
+				{
+					if (intersectsWithPlane(room.getRect(), p))
+					{
+						return true;
+					}
+				}
+			}
+			return false;
+		}
 		foreach (var plane in boundaryPlanes)
 		{
 			if (intersectsWithPlane(roomPlacement.getRect(), plane))

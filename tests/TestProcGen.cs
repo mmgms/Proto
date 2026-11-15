@@ -13,7 +13,7 @@ public partial class TestProcGen : Node2D
 	{
 		base._Ready();
 		map = new Map();
-		example3();
+		example1();
 		return;
 
 	}
@@ -74,7 +74,7 @@ public partial class TestProcGen : Node2D
 		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
 
 
-		var seed = -441514561;
+		var seed = -299402592;
 		seed = System.Environment.TickCount;
 		var random = new Random(seed);
 		GD.Print($"Seed: {seed}");
@@ -88,6 +88,7 @@ public partial class TestProcGen : Node2D
 		problem.connect(corridor, 0, guardRoom, 0);
 		problem.connect(corridor, 1, guardRoom, 0);
 		problem.connect(corridor, 1, mainHall, 0);
+		problem.connect(entranceHall, 1, guardRoom, 0);
 
 		var sol = await map.solveConstraintProblem(random, problem);
 
