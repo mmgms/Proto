@@ -116,13 +116,13 @@ public static class MapDefinitionsTests
 
 		map.addSolution(sol1);
 
-		var playerRoom = map.findRoomPlacementByRoomTypeId(outside);
-		var npcRoom = map.findRoomPlacementByRoomTypeId(vault);
+		var playerRoomId = map.findRoomPlacementByRoomTypeId(outside).Value;
+		var npcRoomId = map.findRoomPlacementByRoomTypeId(vault).Value;
 
 		var characterSpawns = new CharactersSpawnPositions
 		{
-			playerSpawn = Functions.sampleInRect(random, playerRoom.Value.getInsideRect()),
-			npcSpawns = [Functions.sampleInRect(random, npcRoom.Value.getInsideRect()),]
+			playerSpawn = Functions.sampleInRect(random, map.getRoomGlobalPlacement(playerRoomId).getInsideRect()),
+			npcSpawns = [Functions.sampleInRect(random, map.getRoomGlobalPlacement(npcRoomId).getInsideRect()),]
 		};
 		return characterSpawns;
 	}

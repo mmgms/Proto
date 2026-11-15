@@ -1017,16 +1017,31 @@ public class Map
 		}
 	}
 
-	public RoomPlacement? findRoomPlacementByRoomTypeId(int id)
+	public int? findRoomPlacementByRoomTypeId(int id)
 	{
 		foreach (var (roomId, room) in rooms)
 		{
 			if (room.roomType.id == id)
 			{
-				return room;
+				return roomId;
 			}
 		}
 		return null;
+	}
+
+	public RoomPlacement getRoomGlobalPlacement(int uniqueid)
+	{
+		var room = rooms[uniqueid];
+		var parentId = room.parentId;
+		while (parentId != -1)
+		{
+			var parentRoom = rooms[parentId];
+			room = room with {
+				rotationId = addRotations(room.rotationId, parentRoom.rotationId),
+				centerOfRotation = Functions.vec2ILocToGlobal(room.centerOfRotation, parentRoom.rotationId, parentRoom.centerOfRotation)};
+			parentId = parentRoom.parentId;
+		}
+		return room;
 	}
 
 	public String getRepr(bool showRoomId = false, bool showRoomType = false)

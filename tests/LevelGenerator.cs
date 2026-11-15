@@ -30,7 +30,7 @@ public class LevelGenerator
 		foreach (var npcSpawn in spawns.npcSpawns)
 		{
 			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawn);
-			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), AiController.IdleMode.PatrolPosition);
+			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), AiController.IdleMode.FollowWall);
 
 		}
 
