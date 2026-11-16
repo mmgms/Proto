@@ -9,6 +9,53 @@ public class LevelGenerator
 {
 	public MapGenerator.Map map;
 	private MapDefinitionsTests.CharactersSpawnPositions spawns;
+
+	private int groundItemBlueprintId = 1;
+	private int wallItemBluePrintId = 0;
+
+	private String floorItemNamPrefix = "floor_";
+	private String wallItemNamPrefix = "wall_";
+
+	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
+	{
+		
+		foreach (var theme in themes)
+		{
+			var resName = GenericUtils.Files.getFileNameOfResource(theme);
+			var floorName = $"{floorItemNamPrefix}{resName}";
+			var wallName = $"{wallItemNamPrefix}{resName}";
+			if (theme.floorMaterial != null)
+			{
+				createMeshLibraryItemFromBP(floorName, theme.floorMaterial, groundItemBlueprintId, meshLibrary);
+			}
+			if (theme.wallMaterial != null)
+			{
+				createMeshLibraryItemFromBP(wallName, theme.wallMaterial, wallItemBluePrintId, meshLibrary);
+			}
+		}
+		ResourceSaver.Save(meshLibrary, meshLibrary.ResourcePath);
+	}
+
+	public void createMeshLibraryItemFromBP(String name, Material material, int blueprintId, MeshLibrary meshLibrary)
+	{
+		var existingItemName = meshLibrary.FindItemByName(name); 
+		if (existingItemName != -1)
+		{
+			meshLibrary.RemoveItem(existingItemName);
+		}
+
+		var id = meshLibrary.GetLastUnusedItemId();
+		meshLibrary.CreateItem(id);
+
+		meshLibrary.SetItemName(id, name);
+
+		var clonedMesh = meshLibrary.GetItemMesh(blueprintId).Duplicate() as Mesh;
+		clonedMesh.SurfaceSetMaterial(0, material);
+		meshLibrary.SetItemMesh(id, clonedMesh);
+		meshLibrary.SetItemMeshTransform(id, meshLibrary.GetItemMeshTransform(blueprintId));
+		meshLibrary.SetItemShapes(id, meshLibrary.GetItemShapes(blueprintId));
+	}
+
 	public async Task generate()
 	{
 		map = new MapGenerator.Map();
@@ -31,7 +78,6 @@ public class LevelGenerator
 		{
 			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawn);
 			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), AiController.IdleMode.FollowWall);
-
 		}
 
 	}
@@ -45,11 +91,15 @@ public class LevelGenerator
 
 	private void spawnGridMapAndDoors(GridMap gridMap, Action<Transform3D> spawnDoorAction)
 	{
-		var groundItem = 1;
-		var wallItem = 0;
 		foreach (var pos in map.iterateMap())
 		{
 			var tile = map.getTile(pos);
+			var room = map.getRoomPlacement(tile.roomId);
+			if (room == null)
+			{
+				continue;
+			}
+			var roomType = room.Value.roomType;
 			var cell = new Vector3I(pos.X, 0, pos.Y);
 			switch (tile.type)
 			{
@@ -61,13 +111,24 @@ public class LevelGenerator
 					transform3D = transform3D.RotatedLocal(Vector3.Up, MathUtils.Definitions.Rotations[rotId]);
 					spawnDoorAction(transform3D);
 
-					gridMap.SetCellItem(cell, groundItem);
+					gridMap.SetCellItem(cell, groundItemBlueprintId);
 					break;
 				case MapGenerator.Tile.Type.Ground:
-					gridMap.SetCellItem(cell, groundItem);
+					var finalId = groundItemBlueprintId;
+					if (!string.IsNullOrEmpty(roomType.roomThemeName))
+					{
+						var id = gridMap.MeshLibrary.FindItemByName($"{floorItemNamPrefix}{roomType.roomThemeName}");
+						if (id != -1)
+						{
+							finalId = id;
+						}
+					}
+					
+					gridMap.SetCellItem(cell, finalId);
+
 					break;
 				case MapGenerator.Tile.Type.Wall:
-					gridMap.SetCellItem(cell, wallItem);
+					gridMap.SetCellItem(cell, wallItemBluePrintId);
 					break;
 			}
 		}

@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomTheme" format=3 uid="uid://316o5nqi03k5"]
+
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="1_4bq51"]
+[ext_resource type="Script" uid="uid://cuyenwod2q36q" path="res://RoomTheme.cs" id="2_ljhvb"]
+
+[resource]
+script = ExtResource("2_ljhvb")
+floorMaterial = ExtResource("1_4bq51")
+floorTileMaterial = 4
+metadata/_custom_type_script = "uid://cuyenwod2q36q"

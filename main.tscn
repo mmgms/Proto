@@ -30,10 +30,15 @@
 [ext_resource type="Resource" uid="uid://dvn8n0epvaxiy" path="res://resources/ally_brick.tres" id="20_4k2k6"]
 [ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
 [ext_resource type="PackedScene" uid="uid://bt3vr8xlkgvjw" path="res://resources/ExplosionScene.tscn" id="25_0rl1p"]
+[ext_resource type="Resource" uid="uid://316o5nqi03k5" path="res://resources/room_themes/vault.tres" id="28_ok6jj"]
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
-[ext_resource type="MeshLibrary" uid="uid://b8drrnq3v3k04" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
+[ext_resource type="MeshLibrary" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
+
+[sub_resource type="QuadMesh" id="QuadMesh_g56q4"]
+orientation = 1
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1bvp3"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -109,6 +114,8 @@ aggroWaypointUiScene = ExtResource("18_a6jrf")
 doorScene = ExtResource("32_htxhm")
 keyScene = ExtResource("22_jq2sk")
 gridMap = NodePath("GridMap")
+floorMesh = SubResource("QuadMesh_g56q4")
+roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu")])
 disguiseScene = ExtResource("17_0odxb")
 explosionScene = ExtResource("25_0rl1p")
 

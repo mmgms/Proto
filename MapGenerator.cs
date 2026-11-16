@@ -49,6 +49,8 @@ public class RoomType
 
 	public bool isHostile;
 	public List<CharacterScene.DisguiseType> allowedDisguises = [];
+
+	public String roomThemeName;
 	public CompoundRoomPlacement compoundRoomPlacement;
 
 
@@ -528,6 +530,16 @@ public class Map
 		if (!tiles.TryGetValue(pos, out Tile value))
 		{
 			return new Tile{type = Tile.Type.Free};
+		}
+		return value;
+	
+	}
+
+	public RoomPlacement? getRoomPlacement(int id)
+	{
+		if (!rooms.TryGetValue(id, out RoomPlacement value))
+		{
+			return null;
 		}
 		return value;
 	}

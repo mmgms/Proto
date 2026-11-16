@@ -164,11 +164,22 @@ public partial class Main : Node3D
 
 	}
 
+	[Export]
+	public Mesh floorMesh;
+	[Export]
+	public Godot.Collections.Array<RoomTheme> roomThemes;
+
+	public RoomTheme findRoomThemeByFileName(String name)
+	{
+		return roomThemes.First((x) => GenericUtils.Files.getFileNameOfResource(x) == name);
+	}
+
 	private async Task generateMapAndSpawnCharacters()
 	{
 		world = new World();
 		//
 		var levelGenerator = new LevelGenerator();
+		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
 
 		world.rooms = levelGenerator.map.rooms;
@@ -176,21 +187,32 @@ public partial class Main : Node3D
 		foreach (var pos in levelGenerator.map.iterateMap())
 		{
 			var tile = levelGenerator.map.getTile(pos);
+			var room = levelGenerator.map.getRoomPlacement(tile.roomId);
+			if (room == null)
+			{
+				continue;
+			}
+			var roomType = room.Value.roomType;
+			var tileType = Tile.Material.Grass;
+			if (!string.IsNullOrEmpty(roomType.roomThemeName))
+			{
+				tileType = findRoomThemeByFileName(roomType.roomThemeName).floorTileMaterial;
+			}
 			var cell = new Vector3I(pos.X, -1, pos.Y);
 			switch (tile.type)
 			{
 				case MapGenerator.Tile.Type.Ground:
-					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
 					break;
 				case MapGenerator.Tile.Type.Wall:
-					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
 					foreach (var i in Enumerable.Range(0, 3))
 					{
 						world.setTile(cell + Vector3I.Up * i, new Tile { type = Tile.Type.Solid, material = Tile.Material.Stone });
 					}
 					break;
 				case MapGenerator.Tile.Type.Door:
-					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = Tile.Material.Grass });
+					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
 					break;
 			}
 			world.setTile(cell, world.getTile(cell) with { roomId = tile.roomId });

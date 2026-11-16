@@ -59,14 +59,16 @@ public static class MapDefinitionsTests
 			size = new Vector2I(5, 5),
 			debugChar = "V",
 			isHostile = true,
-			allowedDisguises = [CharacterScene.DisguiseType.Guard]
+			allowedDisguises = [CharacterScene.DisguiseType.Guard],
+			roomThemeName = "vault"
 		});
 
 		var guardRoom = map.addRoomType(new RoomType
 		{
 			name = "Guard",
 			size = new Vector2I(6, 6),
-			debugChar = "G"
+			debugChar = "G",
+			roomThemeName = "guardRoom"
 		});
 
 		var corridor = map.addRoomType(new RoomType
