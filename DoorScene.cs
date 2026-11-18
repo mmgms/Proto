@@ -65,7 +65,7 @@ public partial class DoorScene : Node3D
 			onEnterAction = () => 
 			{
 				isOpen = true;
-				pivot.RotationDegrees = pivot.RotationDegrees with {Y = 90};
+				pivot.RotationDegrees = pivot.RotationDegrees with {Y = 120};
 			},
 			onExitAction = () => isOpen = false,
 		});

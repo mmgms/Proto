@@ -7,5 +7,6 @@
 script = ExtResource("2_ljhvb")
 floorMaterial = ExtResource("1_4bq51")
 wallMaterial = ExtResource("1_4bq51")
+ceilingMaterial = ExtResource("1_4bq51")
 floorTileMaterial = 4
 metadata/_custom_type_script = "uid://cuyenwod2q36q"

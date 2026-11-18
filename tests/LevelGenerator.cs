@@ -13,9 +13,11 @@ public class LevelGenerator
 
 	private int groundItemBlueprintId = 1;
 	private int wallItemBluePrintId = 0;
+	private int ceilItemBluePrintId = 171;
 
 	private String floorItemNamPrefix = "floor_";
 	private String wallItemNamPrefix = "wall_";
+	private String ceilingItemNamPrefix = "ceil_";
 
 	private Func<String, RoomTheme> findRoomTheme;
 
@@ -31,15 +33,15 @@ public class LevelGenerator
 		{
 			var resName = GenericUtils.Files.getFileNameOfResource(theme);
 			var floorName = $"{floorItemNamPrefix}{resName}";
-			var wallName = $"{wallItemNamPrefix}{resName}";
+			var ceilName = $"{ceilingItemNamPrefix}{resName}";
 			if (theme.floorMaterial != null)
 			{
 				createMeshLibraryItemFromBP(floorName, theme.floorMaterial, groundItemBlueprintId, meshLibrary);
 			}
-			// if (theme.wallMaterial != null)
-			// {
-			// 	createMeshLibraryItemFromBP(wallName, theme.wallMaterial, wallItemBluePrintId, meshLibrary);
-			// }
+			if (theme.ceilingMaterial != null)
+			{
+				createMeshLibraryItemFromBP(ceilName, theme.ceilingMaterial, ceilItemBluePrintId, meshLibrary);
+			}
 		}
 		ResourceSaver.Save(meshLibrary, meshLibrary.ResourcePath);
 	}
@@ -162,20 +164,34 @@ public class LevelGenerator
 				continue;
 			}
 			var roomType = room.Value.roomType;
+			var theme = findRoomTheme(roomType.roomThemeName);
 
 			var cell = new Vector3I(pos.X, 0, pos.Y);
-			var finalId = groundItemBlueprintId;
-
-			//spawn ground tiles
+			var finalIdFloor = groundItemBlueprintId;
+			var finalIdCeil = ceilItemBluePrintId;
+			
 			if (!string.IsNullOrEmpty(roomType.roomThemeName))
 			{
-				var id = gridMap.MeshLibrary.FindItemByName($"{floorItemNamPrefix}{roomType.roomThemeName}");
-				if (id != -1)
+				var name = $"{floorItemNamPrefix}{roomType.roomThemeName}";
+				var idFloor = gridMap.MeshLibrary.FindItemByName($"{floorItemNamPrefix}{roomType.roomThemeName}");
+				if (idFloor != -1)
 				{
-					finalId = id;
+					finalIdFloor = idFloor;
+				}
+
+				var idCeil = gridMap.MeshLibrary.FindItemByName($"{ceilingItemNamPrefix}{roomType.roomThemeName}");
+				if (idCeil != -1)
+				{
+					finalIdCeil = idCeil;
 				}
 			}
-			gridMap.SetCellItem(cell, finalId);
+		
+			gridMap.SetCellItem(cell, finalIdFloor);
+			if (!theme.hideCeiling)
+			{
+				
+				gridMap.SetCellItem(cell + Vector3I.Up*3, finalIdCeil);
+			}
 
 			switch (tile.type)
 			{

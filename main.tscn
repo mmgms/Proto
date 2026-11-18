@@ -35,6 +35,7 @@
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
 [ext_resource type="MeshLibrary" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
 
@@ -116,7 +117,7 @@ doorScene = ExtResource("32_htxhm")
 keyScene = ExtResource("22_jq2sk")
 gridMap = NodePath("GridMap")
 floorMesh = SubResource("QuadMesh_g56q4")
-roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu")])
+roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu"), ExtResource("30_b1qrp")])
 defaultTheme = ExtResource("30_facbu")
 disguiseScene = ExtResource("17_0odxb")
 explosionScene = ExtResource("25_0rl1p")
@@ -139,6 +140,7 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0, 0
 mesh_library = ExtResource("29_jq2sk")
 cell_size = Vector3(1, 1, 1)
 cell_center_y = false
+metadata/_editor_floor_ = Vector3(0, 1, 0)
 
 [node name="StartingPositions" type="Node3D" parent="." unique_id=1230086562]
 

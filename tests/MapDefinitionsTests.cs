@@ -109,6 +109,7 @@ public static class MapDefinitionsTests
 			name = "Outside",
 			debugChar = "O",
 			size = new Vector2I(10, 20),
+			roomThemeName = "outside"
 		});
 
 		var problem1 = new RoomPlacementProblem();
