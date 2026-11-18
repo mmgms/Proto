@@ -30,14 +30,14 @@ public static class MapDefinitionsTests
 		var mainHall = map.addRoomType(new RoomType
 		{
 			name = "MainHall",
-			size = new Vector2I(7, 7),
+			size = new Vector2I(8, 8),
 			debugChar = "M"
 		});
 
 		var entranceHall = map.addRoomType(new RoomType
 		{
 			name = "EntranceHall",
-			size = new Vector2I(3, 3),
+			size = new Vector2I(4, 4),
 			debugChar = "E"
 		}
 		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.ReservedForEntrance)
@@ -46,7 +46,7 @@ public static class MapDefinitionsTests
 		var securityCheck = map.addRoomType(new RoomType
 		{
 			name = "Security",
-			size = new Vector2I(5, 3),
+			size = new Vector2I(6, 4),
 			debugChar = "S"
 		}
 		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
@@ -56,7 +56,7 @@ public static class MapDefinitionsTests
 		var vault = map.addRoomType(new RoomType
 		{
 			name = "Vault",
-			size = new Vector2I(5, 5),
+			size = new Vector2I(6, 6),
 			debugChar = "V",
 			isHostile = true,
 			allowedDisguises = [CharacterScene.DisguiseType.Guard],
@@ -66,7 +66,7 @@ public static class MapDefinitionsTests
 		var guardRoom = map.addRoomType(new RoomType
 		{
 			name = "Guard",
-			size = new Vector2I(6, 6),
+			size = new Vector2I(7, 7),
 			debugChar = "G",
 			roomThemeName = "guardRoom"
 		});
@@ -76,9 +76,9 @@ public static class MapDefinitionsTests
 			name = "Corridor",
 			debugChar = "C",
 			isVariableSize = true,
-			size = new Vector2I(4, 3),
-			minSize = new Vector2I(4, 3),
-			maxSize = new Vector2I(6, 3),
+			size = new Vector2I(5, 4),
+			minSize = new Vector2I(5, 4),
+			maxSize = new Vector2I(7, 4),
 		}
 		);
 		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)

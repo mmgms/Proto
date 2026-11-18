@@ -1,8 +1,6 @@
 [gd_scene format=3 uid="uid://oa67fjuhgefp"]
 
-[ext_resource type="Script" uid="uid://cx52nyiaxf0ps" path="res://tests/LevelGenerator.cs" id="1_75hxr"]
-[ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="2_1dfiu"]
-[ext_resource type="MeshLibrary" uid="uid://b8drrnq3v3k04" path="res://tests/test_mesh_library.tres" id="2_17q37"]
+[ext_resource type="MeshLibrary" uid="uid://71lx8gqoyxrc" path="res://tests/test_mesh_library.tres" id="2_17q37"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1dfiu"]
 sky_horizon_color = Color(0.66224277, 0.6717428, 0.6867428, 1)
@@ -16,10 +14,7 @@ background_mode = 2
 sky = SubResource("Sky_hu5s2")
 glow_enabled = true
 
-[node name="TestRoomGen" type="Node3D" unique_id=131593625 node_paths=PackedStringArray("gridMap")]
-script = ExtResource("1_75hxr")
-gridMap = NodePath("GridMap")
-doorScene = ExtResource("2_1dfiu")
+[node name="TestRoomGen" type="Node3D" unique_id=131593625]
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=233730465]
 environment = SubResource("Environment_xnq37")
@@ -32,3 +27,14 @@ shadow_enabled = true
 mesh_library = ExtResource("2_17q37")
 cell_size = Vector3(1, 1, 1)
 cell_center_y = false
+data = {
+"cells": PackedInt32Array(0, 65535, 14, 0, 65534, 14, 0, 65533, 14, 0, 65532, 14, 1, 0, 1048590, 2, 0, 1048590)
+}
+
+[node name="GridMap2" type="GridMap" parent="." unique_id=545827481]
+mesh_library = ExtResource("2_17q37")
+cell_size = Vector3(1, 1, 1)
+cell_center_y = false
+data = {
+"cells": PackedInt32Array(2, 0, 1441806, 1, 0, 1441806, 0, 0, 1441806, 0, 65535, 655374, 0, 65534, 655374, 0, 65533, 655374, 0, 65532, 655374)
+}

@@ -443,6 +443,39 @@ public class Map
 	public Dictionary<int, RoomPlacement> rooms = [];
 	public Dictionary<int, RoomType> roomTypes = [];
 
+	public IEnumerable<int> iterateRoomsLeafToRootBiggerFirst()
+	{
+		var parentIds = rooms.Values.Where((x) => x.parentId == -1).Select((x) => x.uniqueId);
+		Func<int, float> roomSorter = (id) =>
+		{
+			return rooms[id].getRect().Area;
+		};
+		foreach (var parentId in parentIds)
+		{
+			foreach (var id in iterateParentRoom(parentId, roomSorter))
+			{
+				yield return id;
+			}
+		}
+	}
+
+	public IEnumerable<int> iterateParentRoom(int id, Func<int, float> roomSorter)
+	{
+		foreach (var childId in getChildrenOfRoom(id, roomSorter))
+		{
+			foreach (var resId in iterateParentRoom(childId, roomSorter))
+			{
+				yield return resId;
+			}
+		}
+		yield return id;
+	}
+
+	public IEnumerable<int> getChildrenOfRoom(int id, Func<int, float> roomSorter)
+	{
+		return rooms.Values.Where((x) => x.parentId == id).Select((x) => x.uniqueId).OrderByDescending((id) => roomSorter(id));
+	}
+
 	private int currenRoomTypeid = 0;
 	public int addRoomType(RoomType roomType)
 	{
@@ -1079,6 +1112,28 @@ public class Map
 		return room;
 	}
 
+	public String getReprCustom(Func<Vector2I, String> getChar, bool includeSpace)
+	{
+		var s = "";
+		var size = getSize();
+		var tl = getTl();
+
+		foreach (var y in Enumerable.Range(0, size.Y))
+		{
+			s += $"{y:0000}: ";
+			foreach (var x in Enumerable.Range(0, size.X))
+			{
+				s += getChar(tl + new Vector2I(x, y));
+				if (includeSpace)
+				{
+					s += " ";
+				}
+			}
+			s += "\n";
+		}
+		return s;
+	}
+
 	public String getRepr(bool showRoomId = false, bool showRoomType = false)
 	{
 		var s = "";
@@ -1162,7 +1217,7 @@ public class Map
 		return id;
 	}
 
-	private IEnumerable<Tile> getNeigh(Vector2I pos)
+	public IEnumerable<Tile> getNeigh(Vector2I pos)
 	{
 		return Functions.getNeighbours4(pos).Select((x) => getTile(x));
 	}

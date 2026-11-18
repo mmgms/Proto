@@ -1,5 +1,6 @@
 using DataStructures;
 using Godot;
+using MapGenerator;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,10 +29,10 @@ public class LevelGenerator
 			{
 				createMeshLibraryItemFromBP(floorName, theme.floorMaterial, groundItemBlueprintId, meshLibrary);
 			}
-			if (theme.wallMaterial != null)
-			{
-				createMeshLibraryItemFromBP(wallName, theme.wallMaterial, wallItemBluePrintId, meshLibrary);
-			}
+			// if (theme.wallMaterial != null)
+			// {
+			// 	createMeshLibraryItemFromBP(wallName, theme.wallMaterial, wallItemBluePrintId, meshLibrary);
+			// }
 		}
 		ResourceSaver.Save(meshLibrary, meshLibrary.ResourcePath);
 	}
@@ -59,8 +60,208 @@ public class LevelGenerator
 	public async Task generate()
 	{
 		map = new MapGenerator.Map();
-		spawns = await MapDefinitionsTests.test(map);		
+		spawns = await MapDefinitionsTests.test(map);
+
+		var tiles = iterateMapAndGenerateTiles(map);
+
 		GD.Print(map.getRepr(false, true));	
+		GD.Print(map.getReprCustom((pos) =>
+		{
+			if (!tiles.ContainsKey(pos))
+			{
+				return " ";
+			}
+			var tile = tiles[pos];
+			if (tile.type == GridMapTile.Type.Ground)
+			{
+				return " ";
+			}
+			if (tile.type == GridMapTile.Type.Door)
+			{
+				if (tile.rotationId == 0)
+				{
+					return "-";
+				} 
+				if (tile.rotationId == 1)
+				{
+					return "|";
+				} 
+				if (tile.rotationId == 2)
+				{
+					return "_";
+				} 
+				if (tile.rotationId == 3)
+				{
+					return "|";
+				} 
+				return " ";
+			}
+			if (tile.type == GridMapTile.Type.StraightWall)
+			{
+				if (tile.rotationId == 0)
+				{
+					return "\u2500";
+				} 
+				if (tile.rotationId == 1)
+				{
+					return "\u2502";
+				} 
+				if (tile.rotationId == 2)
+				{
+					return "\u2500";
+				} 
+				if (tile.rotationId == 3)
+				{
+					return "\u2502";
+				} 
+				return " ";
+			}
+			if (tile.type == GridMapTile.Type.Corner)
+			{
+				if (tile.rotationId == 0)
+				{
+					return "\u250C";
+				} 
+				if (tile.rotationId == 1)
+				{
+					return "\u2510";
+				} 
+				if (tile.rotationId == 2)
+				{
+					return "\u2518";
+				} 
+				if (tile.rotationId == 3)
+				{
+					return "\u2514";
+				} 
+				return " ";
+			}
+			return tile.type.ToString()[0].ToString();
+		}, true));	
+
+	}
+
+
+	public struct GridMapTile
+	{
+		public enum Type {Ground, Corner, StraightWall, Door}
+		public Type type; 
+		public int rotationId;
+	}
+
+	public Dictionary<Vector2I, GridMapTile> iterateMapAndGenerateTiles(MapGenerator.Map map)
+	{
+		var tiles = new Dictionary<Vector2I, GridMapTile>();
+
+		foreach (var roomId in map.iterateRoomsLeafToRootBiggerFirst())
+		{
+			var room = map.rooms[roomId];
+			GD.Print(room.roomType.name);
+			generateGridMapTilesPerRoom(tiles, room);
+		}		
+
+
+		return tiles;
+	}
+
+	//##  : corner default orientation 
+	//#_ 
+
+	//##  : straight wall default orientation 
+	//__ 
+
+	//-/   : door wall default orientation  
+	//__
+	public void generateGridMapTilesPerRoom(Dictionary<Vector2I, GridMapTile> tiles, RoomPlacement room)
+	{
+		var globalRoomPlacement = map.getRoomGlobalPlacement(room.uniqueId);
+		var roomRect =  globalRoomPlacement.getRect();
+		foreach (var border in MathUtils.Functions.getBorders(roomRect.Size))
+		{
+			var pos = roomRect.Position + border;
+
+			if (tiles.ContainsKey(pos))
+			{
+				continue;
+			}
+
+			if (map.getTile(pos).type == MapGenerator.Tile.Type.Door)
+			{
+				var rotationId = 0;
+				if (border.X == 0)
+				{
+					rotationId = 3;
+				}
+				else if (border.X == roomRect.Size.X-1)
+				{
+					rotationId = 1;
+				}
+				else if (border.Y == 0)
+				{
+					rotationId = 0;
+				}
+				else if (border.Y == roomRect.Size.Y-1)
+				{
+					rotationId = 2;
+				}
+				tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId};
+				continue;
+			}
+
+			if (map.getTile(pos).type == MapGenerator.Tile.Type.Wall)
+			{
+				var rotationId = 0;
+				if (MathUtils.Functions.isOnCorner(border, roomRect.Size))
+				{
+					if (border.X == 0 && border.Y == 0)
+					{
+						rotationId = 0;
+					}
+					else if (border.X == roomRect.Size.X-1 && border.Y == 0)
+					{
+						rotationId = 1;
+					}
+					else if (border.Y == roomRect.Size.Y-1 && border.X == 0)
+					{
+						rotationId = 3;
+					}
+					else if (border.Y == roomRect.Size.Y-1 && border.X == roomRect.Size.X-1)
+					{
+						rotationId = 2;
+					}
+					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId};
+					continue;
+					
+				}
+				if (border.X == 0)
+				{
+					rotationId = 3;
+				}
+				else if (border.X == roomRect.Size.X-1)
+				{
+					rotationId = 1;
+				}
+				else if (border.Y == 0)
+				{
+					rotationId = 0;
+				}
+				else if (border.Y == roomRect.Size.Y-1)
+				{
+					rotationId = 2;
+				}
+				tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId};
+				continue;
+			}
+		}
+		var innerRect = globalRoomPlacement.getInsideRect();
+		foreach (var pos in MathUtils.Functions.enumerateSize(innerRect.Position, innerRect.Size))
+		{
+			if (tiles.ContainsKey(pos))
+			{
+				continue;
+			}
+			tiles[pos] = new GridMapTile{type = GridMapTile.Type.Ground};
+		}
 	}
 
 	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)
