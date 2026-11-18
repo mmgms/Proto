@@ -195,7 +195,7 @@ public partial class Main : Node3D
 				continue;
 			}
 			var roomType = room.Value.roomType;
-			var tileType = Tile.Material.Grass;
+			var tileType = Tile.Material.Wood;
 			if (!string.IsNullOrEmpty(roomType.roomThemeName))
 			{
 				tileType = findRoomThemeByFileName(roomType.roomThemeName).floorTileMaterial;
