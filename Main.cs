@@ -169,16 +169,18 @@ public partial class Main : Node3D
 	[Export]
 	public Godot.Collections.Array<RoomTheme> roomThemes;
 
+	[Export]
+	public RoomTheme defaultTheme;
 	public RoomTheme findRoomThemeByFileName(String name)
 	{
-		return roomThemes.First((x) => GenericUtils.Files.getFileNameOfResource(x) == name);
+		return roomThemes.FirstOrDefault((x) => GenericUtils.Files.getFileNameOfResource(x) == name, defaultTheme);
 	}
 
 	private async Task generateMapAndSpawnCharacters()
 	{
 		world = new World();
 		//
-		var levelGenerator = new LevelGenerator();
+		var levelGenerator = new LevelGenerator(findRoomThemeByFileName);
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
 
@@ -221,7 +223,7 @@ public partial class Main : Node3D
 		levelGenerator.spawn(gridMap,
 			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
 			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
-			(transf) => spawnDoor(transf, null, false));
+			(transf, size) => spawnDoor(transf, size, null, false));
 	}
 
 
@@ -339,7 +341,7 @@ public partial class Main : Node3D
 			var node = child as DoorScene;
 			child.QueueFree();
 			var isLocked = node.editorIsLocked;
-			spawnDoor(node.Transform, node.editorIsLocked ? node.editorKeyId : null, isLocked);
+			spawnDoor(node.Transform, new Vector3(), node.editorIsLocked ? node.editorKeyId : null, isLocked);
 		}
 	}
 
@@ -890,12 +892,12 @@ public partial class Main : Node3D
 		keyScenes.Add(instance);
 	}
 	private DoorScene doorSceneToDebug;
-	public void spawnDoor(Transform3D transform3D, Definitions.KeyId? keyId, bool startLocked=false)
+	public void spawnDoor(Transform3D transform3D, Vector3 size, Definitions.KeyId? keyId, bool startLocked=false)
 	{
 		var instance = doorScene.Instantiate() as DoorScene;
 		GetTree().CurrentScene.AddChild(instance);
 		doorSceneToDebug = instance;
-		instance.setup(transform3D, keyId, startLocked);
+		instance.setup(transform3D, size, keyId, startLocked);
 		instance.interactable3D.getActionDescription = (enabled) =>
 		{
 			if (instance.isLocked)

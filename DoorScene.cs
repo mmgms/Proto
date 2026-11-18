@@ -8,6 +8,12 @@ public partial class DoorScene : Node3D
 	public Interactable3D interactable3D;
 	[Export]
 	public Node3D pivot;
+
+	[Export]
+	public MeshInstance3D meshInstance;
+	[Export]
+	public CollisionShape3D collisionShape3D;
+
 	[Export]
 	public bool editorIsLocked;
 	[Export]
@@ -29,9 +35,29 @@ public partial class DoorScene : Node3D
 
 	public Definitions.KeyId? keyId;
 
-	public void setup(Transform3D transform3D, Definitions.KeyId? keyId, bool startLocked)
+	public void setup(Transform3D transform3D, Vector3 size, Definitions.KeyId? keyId, bool startLocked)
 	{
 		this.keyId = keyId;
+		var doorMesh = new BoxMesh();
+		doorMesh.Size = size;
+		meshInstance.Mesh = doorMesh;
+		meshInstance.Position = new Vector3(0.5f, size.Y/2, size.Z/2);
+
+		var boxCollision = new BoxShape3D();
+		boxCollision.Size = size;
+		collisionShape3D.Shape = boxCollision;
+		collisionShape3D.Position = new Vector3(0.5f, size.Y/2, size.Z/2);
+
+		var margin = 0.1f;
+		var boxCollisionInteractable = new BoxShape3D();
+		boxCollisionInteractable.Size = new Vector3(size.X, size.Y, size.Z + margin);
+
+		var collisionForInteractable = new CollisionShape3D();
+		collisionForInteractable.Shape = boxCollisionInteractable;
+		collisionForInteractable.Position = new Vector3(0.5f, size.Y/2, (size.Z)/2);
+
+		interactable3D.AddChild(collisionForInteractable);
+
 		this.GlobalTransform = transform3D;
 
 		var open = new AtomicState("Open", new StateCallbacks

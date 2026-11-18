@@ -2,9 +2,11 @@
 
 [ext_resource type="Material" uid="uid://cqkyrimw24c6o" path="res://materials/mat_metalB.tres" id="1_uqhw8"]
 [ext_resource type="Script" uid="uid://cuyenwod2q36q" path="res://RoomTheme.cs" id="2_ydj1u"]
+[ext_resource type="Material" uid="uid://8lf61u6ew0jn" path="res://materials/mat_stone.tres" id="3_ydj1u"]
 
 [resource]
 script = ExtResource("2_ydj1u")
 floorMaterial = ExtResource("1_uqhw8")
+wallMaterial = ExtResource("3_ydj1u")
 floorTileMaterial = 4
 metadata/_custom_type_script = "uid://cuyenwod2q36q"

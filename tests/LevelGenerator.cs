@@ -17,6 +17,13 @@ public class LevelGenerator
 	private String floorItemNamPrefix = "floor_";
 	private String wallItemNamPrefix = "wall_";
 
+	private Func<String, RoomTheme> findRoomTheme;
+
+	public LevelGenerator(Func<String, RoomTheme> findRoomTheme)
+	{
+		this.findRoomTheme = findRoomTheme;
+	}
+
 	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
 	{
 		
@@ -57,12 +64,13 @@ public class LevelGenerator
 		meshLibrary.SetItemShapes(id, meshLibrary.GetItemShapes(blueprintId));
 	}
 
+	private Dictionary<Vector2I, GridMapTile> tiles;
 	public async Task generate()
 	{
 		map = new MapGenerator.Map();
 		spawns = await MapDefinitionsTests.test(map);
 
-		var tiles = iterateMapAndGenerateTiles(map);
+		tiles = iterateMapAndGenerateTiles(map);
 
 		GD.Print(map.getRepr(false, true));	
 		GD.Print(map.getReprCustom((pos) =>
@@ -139,6 +147,372 @@ public class LevelGenerator
 			return tile.type.ToString()[0].ToString();
 		}, true));	
 
+
+	}
+
+	private float doorThickness = 0.15f;
+
+	public void spawnMeshesForGridMapTiles(GridMap gridMap, Action<Transform3D, Vector3> spawnDoorAction)
+	{
+		foreach (var (pos, tile) in tiles)
+		{
+			var room = map.getRoomPlacement(tile.roomId);
+			if (room == null)
+			{
+				continue;
+			}
+			var roomType = room.Value.roomType;
+
+			var cell = new Vector3I(pos.X, 0, pos.Y);
+			var finalId = groundItemBlueprintId;
+
+			//spawn ground tiles
+			if (!string.IsNullOrEmpty(roomType.roomThemeName))
+			{
+				var id = gridMap.MeshLibrary.FindItemByName($"{floorItemNamPrefix}{roomType.roomThemeName}");
+				if (id != -1)
+				{
+					finalId = id;
+				}
+			}
+			gridMap.SetCellItem(cell, finalId);
+
+			switch (tile.type)
+			{
+				case GridMapTile.Type.Corner:
+					spawnCornerWall(gridMap.GetParent() as Node3D, tile, pos, cell);
+					break;
+				case GridMapTile.Type.StraightWall:
+					spawnStraightWall(gridMap.GetParent() as Node3D, tile, pos, cell);
+					break;
+				case GridMapTile.Type.Ground:
+
+					break;
+				case GridMapTile.Type.Door:
+					spawnDoorWall(gridMap.GetParent() as Node3D, tile, pos, cell);
+					var origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up/2;
+					var transform = new Transform3D(Basis.Identity, origin);
+					transform = transform.RotatedLocal(Vector3.Up, MathUtils.Definitions.Rotations[tile.rotationId]);
+					spawnDoorAction(transform, new Vector3(1, doorHeight, doorThickness));
+					break;
+			}
+		}
+	}
+
+	private float wallHeight = 3;
+	private float wallThickness = 0.2f;
+
+	private MeshInstance3D getOuterSWMesh(Material material)
+	{
+		var meshInstance = new MeshInstance3D();
+		meshInstance.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallHeight);
+		mesh.FlipFaces = true;
+		meshInstance.Mesh = mesh;
+
+		meshInstance.Position = new Vector3(0, wallHeight/2, -0.5f);
+
+		return meshInstance;
+	}
+
+
+	private float doorHeight = 2.3f;
+
+	private MeshInstance3D getOuterDWMesh(Material material)
+	{
+		var meshInstance = new MeshInstance3D();
+		meshInstance.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallHeight-doorHeight);
+		mesh.FlipFaces = true;
+		meshInstance.Mesh = mesh;
+
+		meshInstance.Position = new Vector3(0, (wallHeight + doorHeight)/2, -0.5f);
+
+		return meshInstance;
+	}
+
+	private MeshInstance3D getInnerDWMesh(Material material)
+	{
+		var meshInstance = new MeshInstance3D();
+		meshInstance.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallHeight-doorHeight);
+		mesh.FlipFaces = false;
+		meshInstance.Mesh = mesh;
+
+		meshInstance.Position = new Vector3(0, (wallHeight + doorHeight)/2, -0.5f+wallThickness);
+
+		return meshInstance;
+	}	
+
+	private Node3D getBorderDWMesh(Material material)
+	{
+		var parent = new Node3D();
+
+		var miTop = new MeshInstance3D();
+		miTop.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallThickness);
+		mesh.FlipFaces = true;
+		mesh.Orientation = PlaneMesh.OrientationEnum.Y;
+		miTop.Mesh = mesh;
+		miTop.Position = new Vector3(0, doorHeight, -0.5f+wallThickness/2);
+
+		var miLeft = new MeshInstance3D();
+		miLeft.MaterialOverride = material;
+
+		var meshL = new QuadMesh();
+		meshL.Size = new Vector2(wallThickness, doorHeight);
+		meshL.FlipFaces = false;
+		meshL.Orientation = PlaneMesh.OrientationEnum.X;
+		miLeft.Mesh = meshL;
+		miLeft.Position = new Vector3(-0.5f, doorHeight/2, -0.5f+wallThickness/2);
+		
+		var miRight = new MeshInstance3D();
+		miRight.MaterialOverride = material;
+
+		var meshR = new QuadMesh();
+		meshR.Size = new Vector2(wallThickness, doorHeight);
+		meshR.FlipFaces = true;
+		meshR.Orientation = PlaneMesh.OrientationEnum.X;
+		miRight.Mesh = meshR;
+		miRight.Position = new Vector3(0.5f, doorHeight/2, -0.5f+wallThickness/2);
+
+		parent.AddChild(miTop);
+		parent.AddChild(miLeft);
+		parent.AddChild(miRight);
+
+		return parent;
+	}	
+
+	private MeshInstance3D getInnerSWMesh(Material material)
+	{
+		var meshInstance = new MeshInstance3D();
+		meshInstance.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallHeight);
+		mesh.FlipFaces = false;
+		meshInstance.Mesh = mesh;
+
+		meshInstance.Position = new Vector3(0, wallHeight/2, -0.5f+wallThickness);
+
+		return meshInstance;
+	}
+
+	private Node3D getInnerCWMesh(Material material)
+	{
+		var meshInstanceTop = new MeshInstance3D();
+		meshInstanceTop.MaterialOverride = material;
+
+		var meshTop = new QuadMesh();
+		meshTop.Size = new Vector2(1, wallHeight);
+		meshTop.FlipFaces = false;
+		meshInstanceTop.Mesh = meshTop;
+
+		meshInstanceTop.Position = new Vector3(0, wallHeight/2, -0.5f + wallThickness);
+
+		var meshInstanceLeft = new MeshInstance3D();
+		meshInstanceLeft.MaterialOverride = material;
+
+		var meshLeft = new QuadMesh();
+		meshLeft.Size = new Vector2(1, wallHeight);
+		meshLeft.FlipFaces = false;
+		meshLeft.Orientation = PlaneMesh.OrientationEnum.X;
+		meshInstanceLeft.Mesh = meshLeft;
+
+		meshInstanceLeft.Position = new Vector3(-0.5f+wallThickness, wallHeight/2, 0);
+
+		var parent = new Node3D();
+		parent.AddChild(meshInstanceTop);
+		parent.AddChild(meshInstanceLeft);
+
+		return parent;
+	}
+
+	private MeshInstance3D getLeftCWMesh(Material material)
+	{
+		var meshInstance = new MeshInstance3D();
+		meshInstance.MaterialOverride = material;
+
+		var mesh = new QuadMesh();
+		mesh.Size = new Vector2(1, wallHeight);
+		mesh.FlipFaces = true;
+		mesh.Orientation = PlaneMesh.OrientationEnum.X;
+		meshInstance.Mesh = mesh;
+
+		meshInstance.Position = new Vector3(-0.5f, wallHeight/2, 0);
+
+		return meshInstance;
+	}
+
+	private Node3D getCollisionForStraightWall()
+	{
+		var parent = new Node3D();
+		var collShape = new CollisionShape3D();
+		var staticBody = new StaticBody3D();
+		var boxShape = new BoxShape3D();
+		boxShape.Size = new Vector3(1, wallHeight, wallThickness);
+
+		collShape.Shape = boxShape;
+		collShape.Position = new Vector3(0, wallHeight/2, 0);
+
+		staticBody.AddChild(collShape);
+		staticBody.Position = new Vector3(0, 0, -0.5f+wallThickness/2);
+
+		parent.AddChild(staticBody);
+
+		return parent;
+	}
+
+	private Node3D getCollisionForCornerWall()
+	{
+		var parent = new Node3D();
+		var topCollision = getCollisionForStraightWall();
+		var leftCollision = getCollisionForStraightWall();
+		parent.AddChild(topCollision);
+		parent.AddChild(leftCollision);
+		leftCollision.RotateY(Mathf.Pi/2);
+
+		return parent;
+	}
+
+	private Node3D getCollisionForDoorWall()
+	{
+		var parent = new Node3D();
+		var collShape = new CollisionShape3D();
+		var staticBody = new StaticBody3D();
+		var boxShape = new BoxShape3D();
+		boxShape.Size = new Vector3(1, wallHeight-doorHeight, wallThickness);
+
+		collShape.Shape = boxShape;
+		collShape.Position = new Vector3(0, (wallHeight + doorHeight)/2, 0);
+
+		staticBody.AddChild(collShape);
+		staticBody.Position = new Vector3(0, 0, -0.5f+wallThickness/2);
+
+		parent.AddChild(staticBody);
+
+		return parent;
+	}
+
+	private void spawnStraightWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	{
+		var parentNode = new Node3D();
+		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+
+		if (pos == new Vector2I(-20, 11))
+		{
+			
+		}
+
+		var outerRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var mtileOuter = map.getTile(pos+outerRoomOffset);
+
+		var room = map.getRoomPlacement(tile.roomId).Value;
+		var roomOuter = map.getRoomPlacement(mtileOuter.roomId);
+
+		var roomThemeOuter = findRoomTheme("");
+		if (roomOuter != null)
+		{
+			roomThemeOuter = findRoomTheme(roomOuter.Value.roomType.roomThemeName);
+		}
+
+		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
+
+		var inner = getInnerSWMesh(roomThemeInner.wallMaterial);
+		var outer = getOuterSWMesh(roomThemeOuter.wallMaterial);
+		parentNode.AddChild(outer);
+		parentNode.AddChild(inner);
+
+		var coll = getCollisionForStraightWall();
+		parentNode.AddChild(coll);
+		parent.AddChild(parentNode);
+
+		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
+	}
+
+	private void spawnCornerWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	{
+		var parentNode = new Node3D();
+		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+		
+		var topRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var mtileTop = map.getTile(pos+topRoomOffset);
+		var roomTop = map.getRoomPlacement(mtileTop.roomId);
+
+		var leftRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Left, tile.rotationId);
+		var mtileleft = map.getTile(pos+leftRoomOffset);
+		var roomleft = map.getRoomPlacement(mtileleft.roomId);
+
+		var roomThemeTop = findRoomTheme("");
+		if (roomTop != null)
+		{
+			roomThemeTop = findRoomTheme(roomTop.Value.roomType.roomThemeName);
+		}
+
+		var roomThemeleft = findRoomTheme("");
+		if (roomleft != null)
+		{
+			roomThemeleft = findRoomTheme(roomleft.Value.roomType.roomThemeName);
+		}
+
+		var room = map.getRoomPlacement(tile.roomId).Value;
+		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
+
+		var topMesh = getOuterSWMesh(roomThemeTop.wallMaterial);
+		var leftMesh = getLeftCWMesh(roomThemeleft.wallMaterial);
+		var inner = getInnerCWMesh(roomThemeInner.wallMaterial);
+
+		parentNode.AddChild(topMesh);
+		parentNode.AddChild(leftMesh);
+		parentNode.AddChild(inner);
+
+		var collision = getCollisionForCornerWall();
+		parentNode.AddChild(collision);
+		parent.AddChild(parentNode);
+
+		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
+	}
+
+	private void spawnDoorWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	{
+		var parentNode = new Node3D();
+		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+		
+		var topRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var mtileTop = map.getTile(pos+topRoomOffset);
+		var roomTop = map.getRoomPlacement(mtileTop.roomId);
+
+		var roomThemeTop = findRoomTheme("");
+		if (roomTop != null)
+		{
+			roomThemeTop = findRoomTheme(roomTop.Value.roomType.roomThemeName);
+		}
+
+		var room = map.getRoomPlacement(tile.roomId).Value;
+		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
+
+		var topMesh = getOuterDWMesh(roomThemeTop.wallMaterial);
+		var inner = getInnerDWMesh(roomThemeInner.wallMaterial);
+		var border = getBorderDWMesh(roomThemeInner.wallMaterial);
+
+		parentNode.AddChild(topMesh);
+		parentNode.AddChild(inner);
+		parentNode.AddChild(border);
+
+		var collision = getCollisionForDoorWall();
+		parentNode.AddChild(collision);
+
+		parent.AddChild(parentNode);
+
+		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
 
@@ -146,6 +520,7 @@ public class LevelGenerator
 	{
 		public enum Type {Ground, Corner, StraightWall, Door}
 		public Type type; 
+		public int roomId;
 		public int rotationId;
 	}
 
@@ -204,7 +579,7 @@ public class LevelGenerator
 				{
 					rotationId = 2;
 				}
-				tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId};
+				tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId, roomId=room.uniqueId};
 				continue;
 			}
 
@@ -229,7 +604,7 @@ public class LevelGenerator
 					{
 						rotationId = 2;
 					}
-					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId};
+					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId, roomId=room.uniqueId};
 					continue;
 					
 				}
@@ -249,7 +624,7 @@ public class LevelGenerator
 				{
 					rotationId = 2;
 				}
-				tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId};
+				tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId, roomId=room.uniqueId};
 				continue;
 			}
 		}
@@ -260,13 +635,14 @@ public class LevelGenerator
 			{
 				continue;
 			}
-			tiles[pos] = new GridMapTile{type = GridMapTile.Type.Ground};
+			tiles[pos] = new GridMapTile{type = GridMapTile.Type.Ground, roomId = room.uniqueId};
 		}
 	}
 
-	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D> spawnDoorAction)
+	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D, Vector3> spawnDoorAction)
 	{
-		spawnGridMapAndDoors(gridMap, spawnDoorAction);
+		// spawnGridMapAndDoors(gridMap, spawnDoorAction);
+		spawnMeshesForGridMapTiles(gridMap, spawnDoorAction);
 		spawnCharacters(spawnPlayerAction, spawnNpcAction);
 	}
 
