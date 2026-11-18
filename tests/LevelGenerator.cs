@@ -90,7 +90,7 @@ public class LevelGenerator
 				{
 					return "-";
 				} 
-				if (tile.rotationId == 1)
+				if (tile.rotationId == 3)
 				{
 					return "|";
 				} 
@@ -98,7 +98,7 @@ public class LevelGenerator
 				{
 					return "_";
 				} 
-				if (tile.rotationId == 3)
+				if (tile.rotationId == 1)
 				{
 					return "|";
 				} 
@@ -110,7 +110,7 @@ public class LevelGenerator
 				{
 					return "\u2500";
 				} 
-				if (tile.rotationId == 1)
+				if (tile.rotationId == 3)
 				{
 					return "\u2502";
 				} 
@@ -118,7 +118,7 @@ public class LevelGenerator
 				{
 					return "\u2500";
 				} 
-				if (tile.rotationId == 3)
+				if (tile.rotationId == 1)
 				{
 					return "\u2502";
 				} 
@@ -130,7 +130,7 @@ public class LevelGenerator
 				{
 					return "\u250C";
 				} 
-				if (tile.rotationId == 1)
+				if (tile.rotationId == 3)
 				{
 					return "\u2510";
 				} 
@@ -138,7 +138,7 @@ public class LevelGenerator
 				{
 					return "\u2518";
 				} 
-				if (tile.rotationId == 3)
+				if (tile.rotationId == 1)
 				{
 					return "\u2514";
 				} 
@@ -192,7 +192,7 @@ public class LevelGenerator
 					spawnDoorWall(gridMap.GetParent() as Node3D, tile, pos, cell);
 					var origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up/2;
 					var transform = new Transform3D(Basis.Identity, origin);
-					transform = transform.RotatedLocal(Vector3.Up, MathUtils.Definitions.Rotations[tile.rotationId]);
+					transform = transform.RotatedLocal(Vector3.Up, -MathUtils.Definitions.Rotations[tile.rotationId]);
 					spawnDoorAction(transform, new Vector3(1, doorHeight, doorThickness));
 					break;
 			}
@@ -407,11 +407,6 @@ public class LevelGenerator
 		var parentNode = new Node3D();
 		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
 
-		if (pos == new Vector2I(-20, 11))
-		{
-			
-		}
-
 		var outerRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
 		var mtileOuter = map.getTile(pos+outerRoomOffset);
 
@@ -435,7 +430,7 @@ public class LevelGenerator
 		parentNode.AddChild(coll);
 		parent.AddChild(parentNode);
 
-		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
+		parentNode.RotateY(-MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
 	private void spawnCornerWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
@@ -478,7 +473,7 @@ public class LevelGenerator
 		parentNode.AddChild(collision);
 		parent.AddChild(parentNode);
 
-		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
+		parentNode.RotateY(-MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
 	private void spawnDoorWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
@@ -512,7 +507,7 @@ public class LevelGenerator
 
 		parent.AddChild(parentNode);
 
-		parentNode.RotateY(MathUtils.Definitions.Rotations[tile.rotationId]);
+		parentNode.RotateY(-MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
 
@@ -565,11 +560,11 @@ public class LevelGenerator
 				var rotationId = 0;
 				if (border.X == 0)
 				{
-					rotationId = 3;
+					rotationId = 1;
 				}
 				else if (border.X == roomRect.Size.X-1)
 				{
-					rotationId = 1;
+					rotationId = 3;
 				}
 				else if (border.Y == 0)
 				{
@@ -594,11 +589,11 @@ public class LevelGenerator
 					}
 					else if (border.X == roomRect.Size.X-1 && border.Y == 0)
 					{
-						rotationId = 1;
+						rotationId = 3;
 					}
 					else if (border.Y == roomRect.Size.Y-1 && border.X == 0)
 					{
-						rotationId = 3;
+						rotationId = 1;
 					}
 					else if (border.Y == roomRect.Size.Y-1 && border.X == roomRect.Size.X-1)
 					{
@@ -610,11 +605,11 @@ public class LevelGenerator
 				}
 				if (border.X == 0)
 				{
-					rotationId = 3;
+					rotationId = 1;
 				}
 				else if (border.X == roomRect.Size.X-1)
 				{
-					rotationId = 1;
+					rotationId = 3;
 				}
 				else if (border.Y == 0)
 				{

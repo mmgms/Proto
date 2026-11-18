@@ -356,10 +356,6 @@ public class RoomPlacementPartialSolution
 		var boundaryPlanes = getOutsidePlanes().ToList();
 		if (roomPlacement.roomType.isEntrance)
 		{
-			if (roomPlacement.rotationId == 3 && roomPlacement.centerOfRotation == new Vector2I(3, 1))
-			{
-				
-			}
 			var plane = planeFromEntranceRoomPlacement(roomPlacement);
 			boundaryPlanes.Add(plane.Value);
 			foreach (var room in rooms)
