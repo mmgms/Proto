@@ -250,6 +250,7 @@ public class AiController
 			.addTransition(idleState.getId(), checkUpOnBodyState.getId(), bodySeen)
 			.addTransition(investigateState.getId(), checkUpOnBodyState.getId(), bodySeen)
 			.addTransition(checkUpOnBodyState.getId(), idleState.getId(), bodyWokenUp)
+			.addTransition(aggroState.getId(), idleState.getId(), allyAddedEvent)
 			;
 
 		modeHsm.enterInitial();
