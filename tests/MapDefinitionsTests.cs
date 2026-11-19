@@ -4,16 +4,18 @@ using System.Threading.Tasks;
 using MapGenerator;
 using System.Collections.Generic;
 using MathUtils;
+using System.Linq;
 
 public static class MapDefinitionsTests
 {	
-	public class CharactersSpawnPositions
+	public class SpawnPositions
 	{
 		public Vector2I playerSpawn;
 		public List<Vector2I> npcSpawns;
+		public List<(ItemId, Vector2I)> itemSpawns=[];
 	}
 
-	public static async Task<CharactersSpawnPositions> test(Map map)
+	public static async Task<SpawnPositions> test(Map map)
 	{
 		var spawns = await vaultExample(map);
 		// await keyLockExample(map);
@@ -25,7 +27,7 @@ public static class MapDefinitionsTests
 
 	}
 
-	public static async Task<CharactersSpawnPositions> vaultExample(Map map)
+	public static async Task<SpawnPositions> vaultExample(Map map)
 	{
 		var mainHall = map.addRoomType(new RoomType
 		{
@@ -119,15 +121,31 @@ public static class MapDefinitionsTests
 
 		map.addSolution(sol1);
 
-		var playerRoomId = map.findRoomPlacementByRoomTypeId(outside).Value;
-		var npcRoomId = map.findRoomPlacementByRoomTypeId(vault).Value;
-
-		var characterSpawns = new CharactersSpawnPositions
+		var spawns = new SpawnPositions
 		{
-			playerSpawn = Functions.sampleInRect(random, map.getRoomGlobalPlacement(playerRoomId).getInsideRect()),
-			npcSpawns = [Functions.sampleInRect(random, map.getRoomGlobalPlacement(npcRoomId).getInsideRect()),]
+			playerSpawn = getRandomPositionInRoomType(random, map, outside),
+			npcSpawns = [getRandomPositionInRoomType(random, map, outside),],
 		};
-		return characterSpawns;
+		foreach (var i in Enumerable.Range(0, 3))
+		{
+			spawns.itemSpawns.Add((ItemId.Brick, getRandomPositionInRoomType(random, map, outside)));
+		}
+
+		foreach (var roomId in map.iterateAllRoomsOfType(securityCheck))
+		{
+			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
+		}
+		return spawns;
+	}
+
+	private static Vector2I getRandomPositionInRoomType(Random random, Map map, int roomTypeId)
+	{
+		var id = map.findRoomPlacementByRoomTypeId(roomTypeId).Value;
+		return Functions.sampleInRect(random, map.getRoomGlobalPlacement(id).getInsideRect());
+	}
+	private static Vector2I getRandomPositionInRoom(Random random, Map map, int id)
+	{
+		return Functions.sampleInRect(random, map.getRoomGlobalPlacement(id).getInsideRect());
 	}
 
 	public static async Task keyLockExample(Map map)

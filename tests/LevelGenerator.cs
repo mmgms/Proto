@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 public class LevelGenerator
 {
 	public MapGenerator.Map map;
-	private MapDefinitionsTests.CharactersSpawnPositions spawns;
+	private MapDefinitionsTests.SpawnPositions spawns;
 
 	private int groundItemBlueprintId = 1;
 	private int wallItemBluePrintId = 0;
@@ -20,10 +20,23 @@ public class LevelGenerator
 	private String ceilingItemNamPrefix = "ceil_";
 
 	private Func<String, RoomTheme> findRoomTheme;
+	private Action<ItemId, Vector3> spawnItemAction;
+	private Action<Transform3D> spawnPlayerAction;
+	private Action<Transform3D, AiController.IdleMode> spawnNpcAction;
+	private Action<Transform3D, Vector3> spawnDoorAction;
 
-	public LevelGenerator(Func<String, RoomTheme> findRoomTheme)
+	public LevelGenerator(
+		Func<String, RoomTheme> findRoomTheme, 
+		Action<ItemId, Vector3> spawnItemAction,
+		Action<Transform3D> spawnPlayerAction, 
+		Action<Transform3D, AiController.IdleMode> spawnNpcAction,
+		Action<Transform3D, Vector3> spawnDoorAction)
 	{
 		this.findRoomTheme = findRoomTheme;
+		this.spawnItemAction = spawnItemAction;
+		this.spawnPlayerAction = spawnPlayerAction;
+		this.spawnNpcAction = spawnNpcAction;
+		this.spawnDoorAction = spawnDoorAction;
 	}
 
 	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
@@ -154,7 +167,7 @@ public class LevelGenerator
 
 	private float doorThickness = 0.15f;
 
-	public void spawnMeshesForGridMapTiles(GridMap gridMap, Action<Transform3D, Vector3> spawnDoorAction)
+	public void spawnMeshesForGridMapTiles(GridMap gridMap)
 	{
 		foreach (var (pos, tile) in tiles)
 		{
@@ -650,14 +663,14 @@ public class LevelGenerator
 		}
 	}
 
-	public void spawn(GridMap gridMap, Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction, Action<Transform3D, Vector3> spawnDoorAction)
+	public void spawn(GridMap gridMap)
 	{
 		// spawnGridMapAndDoors(gridMap, spawnDoorAction);
-		spawnMeshesForGridMapTiles(gridMap, spawnDoorAction);
-		spawnCharacters(spawnPlayerAction, spawnNpcAction);
+		spawnMeshesForGridMapTiles(gridMap);
+		spawnCharactersAndItems();
 	}
 
-	private void spawnCharacters(Action<Transform3D> spawnPlayerAction, Action<Transform3D, AiController.IdleMode> spawnNpcAction)
+	private void spawnCharactersAndItems()
 	{
 		Vector3 pos = getVec3FromMapTileCoord(spawns.playerSpawn);
 		spawnPlayerAction(new Transform3D(Basis.Identity, pos));
@@ -666,6 +679,12 @@ public class LevelGenerator
 		{
 			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawn);
 			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), AiController.IdleMode.FollowWall);
+		}
+
+		foreach (var (id, itemPos) in spawns.itemSpawns)
+		{
+			Vector3 p = getVec3FromMapTileCoord(itemPos);
+			spawnItemAction(id, p);
 		}
 
 	}
@@ -677,48 +696,4 @@ public class LevelGenerator
 		return pos;
 	}
 
-	private void spawnGridMapAndDoors(GridMap gridMap, Action<Transform3D> spawnDoorAction)
-	{
-		foreach (var pos in map.iterateMap())
-		{
-			var tile = map.getTile(pos);
-			var room = map.getRoomPlacement(tile.roomId);
-			if (room == null)
-			{
-				continue;
-			}
-			var roomType = room.Value.roomType;
-			var cell = new Vector3I(pos.X, 0, pos.Y);
-			switch (tile.type)
-			{
-				case MapGenerator.Tile.Type.Door:
-					var rotId = map.getDoorRotationId(pos);
-					var transform3D = new Transform3D(Basis.Identity, Vector3.Zero);
-					transform3D.Origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
-					transform3D = transform3D.RotatedLocal(Vector3.Up, Mathf.Pi/2);
-					transform3D = transform3D.RotatedLocal(Vector3.Up, MathUtils.Definitions.Rotations[rotId]);
-					spawnDoorAction(transform3D);
-
-					gridMap.SetCellItem(cell, groundItemBlueprintId);
-					break;
-				case MapGenerator.Tile.Type.Ground:
-					var finalId = groundItemBlueprintId;
-					if (!string.IsNullOrEmpty(roomType.roomThemeName))
-					{
-						var id = gridMap.MeshLibrary.FindItemByName($"{floorItemNamPrefix}{roomType.roomThemeName}");
-						if (id != -1)
-						{
-							finalId = id;
-						}
-					}
-					
-					gridMap.SetCellItem(cell, finalId);
-
-					break;
-				case MapGenerator.Tile.Type.Wall:
-					gridMap.SetCellItem(cell, wallItemBluePrintId);
-					break;
-			}
-		}
-	}
 }

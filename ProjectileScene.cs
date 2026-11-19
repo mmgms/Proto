@@ -33,7 +33,10 @@ public partial class ProjectileScene : Node3D
 			ownCollsionShapes.ForEach ((x) => (x as CollisionShape3D).Shape = shape3d);
 		}
 		this.GlobalPosition = position;
-		LookAt(position + velocity);
+		if (!velocity.IsZeroApprox())
+		{
+			LookAt(position + velocity);
+		}
 		characterBody3D.TopLevel = true;
 		rigidBody3D.TopLevel = true;
 		rigidBody3D.Freeze = true;

@@ -180,7 +180,11 @@ public partial class Main : Node3D
 	{
 		world = new World();
 		//
-		var levelGenerator = new LevelGenerator(findRoomThemeByFileName);
+		var levelGenerator = new LevelGenerator(findRoomThemeByFileName, spawnItem, 
+			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
+			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
+			(transf, size) => spawnDoor(transf, size, null, false));
+
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
 
@@ -220,10 +224,7 @@ public partial class Main : Node3D
 			world.setTile(cell, world.getTile(cell) with { roomId = tile.roomId });
 		}
 
-		levelGenerator.spawn(gridMap,
-			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
-			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
-			(transf, size) => spawnDoor(transf, size, null, false));
+		levelGenerator.spawn(gridMap);
 	}
 
 
@@ -472,11 +473,11 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
+		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
+		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
+		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
+		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.AllyBrick), 5);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
@@ -1501,6 +1502,24 @@ public partial class Main : Node3D
 
 		return instance;
 
+	}
+
+	public void spawnItem(ItemId itemId, Vector3 location)
+	{
+		var instance = projectileScene.Instantiate() as ProjectileScene;
+
+		projectileParent.AddChild(instance);
+
+		var item = allItems.First((x) => x.id == itemId);
+
+		instance.setup(currentProjId, location, Vector3.Zero, 
+			item.packedScene.Instantiate() as Node3D, 
+			(p, n) => {}, (hb) => {} );
+		instance.setAsRigidBody();
+		setupProjectileInteractable(instance, item);
+
+		projectiles[currentProjId] = instance;
+		currentProjId += 1;
 	}
 
 	private Camera3D getCamera()

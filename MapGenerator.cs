@@ -1093,6 +1093,17 @@ public class Map
 		return null;
 	}
 
+	public IEnumerable<int> iterateAllRoomsOfType(int id)
+	{
+		foreach (var (roomId, room) in rooms)
+		{
+			if (room.roomType.id == id)
+			{
+				yield return roomId;
+			}
+		}
+	}
+
 	public RoomPlacement getRoomGlobalPlacement(int uniqueid)
 	{
 		var room = rooms[uniqueid];
