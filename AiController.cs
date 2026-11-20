@@ -47,6 +47,7 @@ public class AiController
 		public bool isOpen;
 	}
 
+	private Func<Vector3I, bool> isTileWalkable;
 	private Func<Vector3I, TileDoorInfo?> getTileDoorInfo;
 	private Action<Vector3I> openDoor;
 
@@ -102,6 +103,7 @@ public class AiController
 		modeHsm.handleEvent(hitByProjectileEvent);
 	}
 
+	private Vector3 spawnPosition;
 	public AiController(CharacterScene characterScene, AggroMode mode, IdleMode idleMode, 
 		Func<CharacterScene, CharacterScene, bool> isTarget, 
 		Func<Vector3, Vector3, IEnumerable<Vector3>> getPath, 
@@ -119,7 +121,10 @@ public class AiController
 		this.getTargetingPosition = getTargetingPosition;
 		this.checkCanShoot = checkCanShoot;
 		this.getTileDoorInfo = getTileDoorInfo;
+		this.isTileWalkable = isTileWalkable;
 		this.openDoor = openDoor;
+
+		spawnPosition = characterScene.GlobalPosition;
 
 		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPosition());
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRange, visionConeDeg / 2).SetDirectionCallback(() => characterScene.getHeading()));
@@ -306,13 +311,31 @@ public class AiController
 
 	private Vector3 currentPatrolDirection = Vector3I.Forward;
 	private Vector3I targetTile;
+
+	private Event initialSpawnReached = new Event("InitialSpawnReached");
 	private void setupFollowWallState(Func<Vector3I, bool> isTileWalkable)
 	{
-		followWallState = new AtomicState("Patrol", new StateCallbacks
+		var reachInitialSpawn = new AtomicState("Reach Initial Spawn", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
-				updatePatrolDirection(isTileWalkable);
+				planPath(spawnPosition);
+			},
+			onProcessAction = (delta) =>
+			{
+				faceVelocity();
+				var completed = followPath();
+				if (completed)
+				{
+					modeHsm.handleEvent(initialSpawnReached);
+				}
+			}
+		});
+		var patrolRoom = new AtomicState("Patrol", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				updatePatrolDirection();
 			},
 			onProcessAction = (delta) =>
 			{
@@ -322,12 +345,15 @@ public class AiController
 				var targetTilePos = MathUtils.Functions.GetCenteredPositionFromGridIdx(targetTile, Vector3.One)+ Vector3.Down/2;
 				if (characterScene.GlobalPosition.DistanceTo(targetTilePos) < 0.2)
 				{
-					updatePatrolDirection(isTileWalkable);
+					updatePatrolDirection();
 				}
 				characterScene.setGlobalMovementDirection(characterScene.GlobalPosition.DirectionTo(targetTilePos));
 				faceVelocity();
 			}
 		});
+
+		followWallState = new CompoundState("Patrol Room", [reachInitialSpawn, patrolRoom])
+			.addTransition(reachInitialSpawn.getId(), patrolRoom.getId(), initialSpawnReached);
 	}
 
 	private IState patrolPositionState;
@@ -353,25 +379,39 @@ public class AiController
 	}
 	private bool wasFollowingWall;
 
-	private void updatePatrolDirection(Func<Vector3I, bool> isTileWalkable)
+	private bool isTileWalkableForRoomPatrol(Vector3I tile)
+	{
+		if (!isTileWalkable(tile))
+		{
+			return false;
+		}
+		var info = getTileDoorInfo(tile); 
+		if (info == null)
+		{
+			return true;
+		}
+		return false;
+	}
+
+	private void updatePatrolDirection()
 	{
 		var currentTile = MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 		var tileToRight = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, 3*Mathf.Pi/2));
 		var tileForward = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection);
-		if (!isTileWalkable(tileForward))
+		if (!isTileWalkableForRoomPatrol(tileForward))
 		{
 			targetTile = Enumerable.Range(0, 4)
 					.Select((rotid) => MathUtils.Functions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, patrolRotations[rotid])))
 					.Where((dir) => 
 					{
-						return isTileWalkable(currentTile + dir);
+						return isTileWalkableForRoomPatrol(currentTile + dir);
 					}
 					).FirstOrDefault(Vector3I.Zero) + currentTile;
 			Debug.Assert(targetTile != currentTile);
 			currentPatrolDirection = targetTile - currentTile;
 			return;
 		}
-		if (isTileWalkable(tileToRight))
+		if (isTileWalkableForRoomPatrol(tileToRight))
 		{
 			if (wasFollowingWall)
 			{

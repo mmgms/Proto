@@ -123,8 +123,8 @@ public static class MapDefinitionsTests
 
 		var spawns = new SpawnPositions
 		{
-			playerSpawn = getRandomPositionInRoomType(random, map, outside),
-			npcSpawns = [getRandomPositionInRoomType(random, map, outside),],
+			playerSpawn = getRandomPositionInRoomType(random, map, guardRoom),
+			npcSpawns = [getRandomPositionInRoomType(random, map, vault),],
 		};
 		foreach (var i in Enumerable.Range(0, 3))
 		{

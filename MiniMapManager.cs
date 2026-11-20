@@ -28,7 +28,7 @@ public partial class MiniMapManager: Node
 	{
 
 		this.getPlayerTransform = getPlayerTransform;
-		cameraSpeed = tileSize.X;
+		cameraSpeed = tileSize.X/2;
 
 	}
 	private bool fullScreen;
