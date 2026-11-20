@@ -22,10 +22,13 @@ public partial class MiniMapManager: Node
 
 	private Vector2I tileSize = Vector2I.One * 16;
 
+	private float cameraSpeed;
 
 	public void setup(Func<Transform3D> getPlayerTransform)
 	{
+
 		this.getPlayerTransform = getPlayerTransform;
+		cameraSpeed = tileSize.X;
 
 	}
 	private bool fullScreen;
@@ -48,7 +51,13 @@ public partial class MiniMapManager: Node
 		}
 	}
 
-	public void process(float delta)
+	public void moveCamera(Vector2 direction)
+	{
+		camera2D.Position += direction * cameraSpeed; 
+	}
+
+
+	public void updateCharacterPositions(float delta)
 	{
 		var playerTransform = getPlayerTransform();
 		var rotation = -Mathf.Pi/2+Mathf.Pi/2 - playerTransform.Basis.GetEuler().Y ;
@@ -56,6 +65,10 @@ public partial class MiniMapManager: Node
 		playerSprite.Position = position;
 		playerSprite.Rotation = rotation;
 
+	}
+
+	public void moveCameraToPlayer()
+	{
 		camera2D.Position = playerSprite.Position;
 		camera2D.Rotation = playerSprite.Rotation;
 	}

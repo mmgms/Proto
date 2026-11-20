@@ -576,6 +576,7 @@ public partial class Main : Node3D
 
 	private InputEvent latestInputEvent;
 	private Event unhandledInputEvent = new Event("UnhandledInput");
+	private Event mapToggleRequestEvent = new Event("MapToggleRequest");
 
 	private void setupGameHsm()
 	{
@@ -607,7 +608,7 @@ public partial class Main : Node3D
 			}
 		});
 
-		var seeHsm = new CompoundState("SeeMode", [seeNormal, seeThrough])
+		var xRayVisionHsm = new CompoundState("SeeMode", [seeNormal, seeThrough])
 			.addTransition(seeNormal.getId(), seeThrough.getId(), seeThroughRequest)
 			.addTransition(seeThrough.getId(), seeNormal.getId(), seeThroughRequest);
 
@@ -621,10 +622,7 @@ public partial class Main : Node3D
 			}
 		});
 
-		var inGame = new AtomicState("InGame");
-		var inMap = new AtomicState("InMap");
-
-		var playingState = new CompoundState("Playing", [seeHsm], new StateCallbacks
+		var inGame = new AtomicState("InGame", new StateCallbacks
 		{
 			onProcessAction = (delta) =>
 			{
@@ -644,7 +642,8 @@ public partial class Main : Node3D
 				}
 
 				updateAreaInfoLabel();
-				miniMapManager.process(delta);
+				miniMapManager.updateCharacterPositions(delta);
+				miniMapManager.moveCameraToPlayer();
 			},
 			onHandleEventAction = (e) =>
 			{
@@ -652,12 +651,38 @@ public partial class Main : Node3D
 				{
 					fPSCameraController3D.handleInput(latestInputEvent);
 					playerController.handleInput(latestInputEvent);
-					if (latestInputEvent.IsActionPressed("toggle_map"))
-					{
-						miniMapManager.setFullScreen(!miniMapManager.isFullScreen());
-					}
 				}
 			}
+		});
+
+		var inMap = new AtomicState("InMap", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				var direction = Input.GetVector("left", "right", "forward", "back");
+				miniMapManager.updateCharacterPositions(delta);
+				miniMapManager.moveCamera(direction);
+			}, 
+			onEnterAction = () =>
+			{
+				miniMapManager.setFullScreen(true);
+			},
+			onExitAction = () =>
+			{
+				miniMapManager.setFullScreen(false);
+			}
+		});
+
+		var playerInputManagement = new CompoundState("Playing", [inGame, inMap], new StateCallbacks
+		{
+	
+		})
+		.addTransition(inGame.getId(), inMap.getId(), mapToggleRequestEvent)
+		.addTransition(inMap.getId(), inGame.getId(), mapToggleRequestEvent);
+
+		var playingState = new ParallelState("Playing", [playerInputManagement, xRayVisionHsm], new StateCallbacks
+		{
+	
 		});
 
 		var gameOver = new AtomicState("GameOver", new StateCallbacks
@@ -1803,6 +1828,10 @@ public partial class Main : Node3D
 		if (e.IsActionReleased("see_through_mode"))
 		{
 			gameHsm.handleEvent(seeThroughRequest);
+		}
+		if (e.IsActionPressed("toggle_map"))
+		{
+			gameHsm.handleEvent(mapToggleRequestEvent);
 		}
 		latestInputEvent = e;
 		gameHsm.handleEvent(unhandledInputEvent);
