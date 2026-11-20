@@ -411,6 +411,8 @@ public class AiController
 			currentPatrolDirection = targetTile - currentTile;
 			return;
 		}
+
+
 		if (isTileWalkableForRoomPatrol(tileToRight))
 		{
 			if (wasFollowingWall)
@@ -422,7 +424,7 @@ public class AiController
 			else
 			{
 				targetTile = tileForward;
-				wasFollowingWall = true;		
+				// wasFollowingWall = true;		
 			}
 			return;
 		}
