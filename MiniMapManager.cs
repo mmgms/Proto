@@ -10,6 +10,8 @@ public partial class MiniMapManager: Node
 	public Camera2D camera2D;
 	[Export]
 	public Sprite2D playerSprite;
+	[Export]
+	public SubViewportContainer subViewportContainer;
 
 	private Vector2I atlasIdPerGroundTile = new Vector2I(0, 0);
 	private Vector2I atlasIdPerWallTile = new Vector2I(1, 0);
@@ -20,10 +22,30 @@ public partial class MiniMapManager: Node
 
 	private Vector2I tileSize = Vector2I.One * 16;
 
+
 	public void setup(Func<Transform3D> getPlayerTransform)
 	{
 		this.getPlayerTransform = getPlayerTransform;
 
+	}
+	private bool fullScreen;
+
+	public bool isFullScreen()
+	{
+		return fullScreen;
+	}
+
+	public void setFullScreen(bool isFullScreen)
+	{
+		this.fullScreen = isFullScreen;
+		if (isFullScreen)
+		{
+			subViewportContainer.SetAnchorsPreset(Control.LayoutPreset.FullRect, true);
+		}
+		else
+		{
+			subViewportContainer.SetAnchorsPreset(Control.LayoutPreset.BottomRight, true);
+		}
 	}
 
 	public void process(float delta)

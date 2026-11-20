@@ -621,6 +621,9 @@ public partial class Main : Node3D
 			}
 		});
 
+		var inGame = new AtomicState("InGame");
+		var inMap = new AtomicState("InMap");
+
 		var playingState = new CompoundState("Playing", [seeHsm], new StateCallbacks
 		{
 			onProcessAction = (delta) =>
@@ -649,6 +652,10 @@ public partial class Main : Node3D
 				{
 					fPSCameraController3D.handleInput(latestInputEvent);
 					playerController.handleInput(latestInputEvent);
+					if (latestInputEvent.IsActionPressed("toggle_map"))
+					{
+						miniMapManager.setFullScreen(!miniMapManager.isFullScreen());
+					}
 				}
 			}
 		});
