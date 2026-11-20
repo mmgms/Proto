@@ -1,0 +1,50 @@
+[gd_scene format=3 uid="uid://bh8pymlc8hqxv"]
+
+[ext_resource type="Script" uid="uid://blty66ngxm7ch" path="res://MiniMapManager.cs" id="1_7gj4n"]
+[ext_resource type="TileSet" uid="uid://ct0knn2ikt41r" path="res://tile_set_minimap.tres" id="2_tkdop"]
+[ext_resource type="Texture2D" uid="uid://tf6fr7v5p71q" path="res://assets/minimap_player.png" id="3_6s2hs"]
+
+[node name="MiniMapManager" type="CanvasLayer" unique_id=254350995 node_paths=PackedStringArray("tileMapLayer", "camera2D", "playerSprite")]
+script = ExtResource("1_7gj4n")
+tileMapLayer = NodePath("Control/SubViewportContainer/SubViewport/Node2D/TileMapLayer")
+camera2D = NodePath("Control/SubViewportContainer/SubViewport/Node2D/Camera2D")
+playerSprite = NodePath("Control/SubViewportContainer/SubViewport/Node2D/PlayerSprite")
+
+[node name="Control" type="Control" parent="." unique_id=1916198062]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="SubViewportContainer" type="SubViewportContainer" parent="Control" unique_id=964601645]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 952.0
+offset_top = 476.0
+grow_horizontal = 2
+grow_vertical = 2
+stretch = true
+
+[node name="SubViewport" type="SubViewport" parent="Control/SubViewportContainer" unique_id=1600538874]
+disable_3d = true
+handle_input_locally = false
+size = Vector2i(200, 172)
+render_target_update_mode = 4
+
+[node name="Node2D" type="Node2D" parent="Control/SubViewportContainer/SubViewport" unique_id=214630878]
+
+[node name="Camera2D" type="Camera2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1160992049]
+zoom = Vector2(1.545, 1.545)
+
+[node name="TileMapLayer" type="TileMapLayer" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=779567741]
+tile_map_data = PackedByteArray(0, 0, 63, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 34, 0, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 35, 0, 0, 0, 1, 0, 0, 0, 0, 0)
+tile_set = ExtResource("2_tkdop")
+
+[node name="PlayerSprite" type="Sprite2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=379148261]
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("3_6s2hs")

@@ -38,6 +38,7 @@
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
+[ext_resource type="PackedScene" uid="uid://bh8pymlc8hqxv" path="res://mini_map_manager.tscn" id="38_come4"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_g56q4"]
 orientation = 1
@@ -79,7 +80,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -117,6 +118,7 @@ aggroWaypointUiScene = ExtResource("18_a6jrf")
 doorScene = ExtResource("32_htxhm")
 keyScene = ExtResource("22_jq2sk")
 gridMap = NodePath("GridMap")
+miniMapManager = NodePath("MiniMapManager")
 floorMesh = SubResource("QuadMesh_g56q4")
 roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu"), ExtResource("30_b1qrp")])
 defaultTheme = ExtResource("30_facbu")
@@ -166,9 +168,8 @@ mesh = SubResource("ImmediateMesh_qsp4k")
 
 [node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer" unique_id=1706142782]
 offset_left = 888.0
-offset_top = 448.0
 offset_right = 1152.0
-offset_bottom = 648.0
+offset_bottom = 646.0
 bbcode_enabled = true
 
 [node name="InteractionHint" type="Label" parent="CanvasLayer" unique_id=1944903594]
@@ -264,6 +265,8 @@ theme_override_fonts/font = ExtResource("5_kek77")
 offset_right = 40.0
 offset_bottom = 40.0
 texture = ExtResource("28_qsp4k")
+
+[node name="MiniMapManager" parent="." unique_id=254350995 instance=ExtResource("38_come4")]
 
 [node name="FootSteps" type="AudioStreamPlayer" parent="." unique_id=424820303]
 

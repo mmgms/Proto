@@ -24,19 +24,22 @@ public class LevelGenerator
 	private Action<Transform3D> spawnPlayerAction;
 	private Action<Transform3D, AiController.IdleMode> spawnNpcAction;
 	private Action<Transform3D, Vector3> spawnDoorAction;
+	private Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile;
 
 	public LevelGenerator(
 		Func<String, RoomTheme> findRoomTheme, 
 		Action<ItemId, Vector3> spawnItemAction,
 		Action<Transform3D> spawnPlayerAction, 
 		Action<Transform3D, AiController.IdleMode> spawnNpcAction,
-		Action<Transform3D, Vector3> spawnDoorAction)
+		Action<Transform3D, Vector3> spawnDoorAction,
+		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile)
 	{
 		this.findRoomTheme = findRoomTheme;
 		this.spawnItemAction = spawnItemAction;
 		this.spawnPlayerAction = spawnPlayerAction;
 		this.spawnNpcAction = spawnNpcAction;
 		this.spawnDoorAction = spawnDoorAction;
+		this.spawnMiniMapTile = spawnMiniMapTile;
 	}
 
 	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
@@ -225,6 +228,21 @@ public class LevelGenerator
 					spawnDoorAction(transform, new Vector3(1, doorHeight, doorThickness));
 					break;
 			}
+		}
+	}
+
+	public void spawnMiniMapTiles()
+	{
+		foreach (var (pos, tile) in tiles)
+		{
+			var room = map.getRoomPlacement(tile.roomId);
+			if (room == null)
+			{
+				continue;
+			}
+			var roomType = room.Value.roomType;
+			spawnMiniMapTile(tile.type, pos, tile.rotationId);
+			
 		}
 	}
 
@@ -667,6 +685,7 @@ public class LevelGenerator
 	{
 		// spawnGridMapAndDoors(gridMap, spawnDoorAction);
 		spawnMeshesForGridMapTiles(gridMap);
+		spawnMiniMapTiles();
 		spawnCharactersAndItems();
 	}
 
