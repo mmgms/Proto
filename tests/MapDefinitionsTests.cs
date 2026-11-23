@@ -126,11 +126,15 @@ public static class MapDefinitionsTests
 		var npcRoomId = map.iterateAllRoomsOfType(outside).First();
 		var (doorPos, otherRoomId) = map.getConnectedDoorsForRoom(npcRoomId).First();
 		var pos = map.getPositionInFrontOfDoor(doorPos, npcRoomId).Value;
+		var guardsSpawns = Functions.getNeighbours4(pos).Where((x) => 
+			map.getTile(x).type == MapGenerator.Tile.Type.Ground
+			&& Functions.getNeighbours4(x).Any((n) => map.getTile(n).type == MapGenerator.Tile.Type.Wall)	
+		).Take(2).ToList();
 
 		var spawns = new SpawnPositions
 		{
 			playerSpawn = getRandomPositionInRoomType(random, map, outside),
-			npcSpawns = [(pos, AiController.IdleMode.PatrolDoor)],
+			npcSpawns = [(guardsSpawns[0], AiController.IdleMode.PatrolDoor), (guardsSpawns[1], AiController.IdleMode.PatrolDoor)],
 		};
 		foreach (var i in Enumerable.Range(0, 3))
 		{

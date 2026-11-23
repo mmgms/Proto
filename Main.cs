@@ -519,11 +519,14 @@ public partial class Main : Node3D
 		playerCharacterScene.hp.OnChanged += (val) => updateHpProgressBar(playerCharacterScene.hp);
 		updateHpProgressBar(playerCharacterScene.hp);
 
-		playerCharacterScene.OnDisguiseChanged += () => updatDisguiseLabel();
-		updatDisguiseLabel();
+		playerCharacterScene.OnDisguiseChanged += () => {
+			updateDisguiseLabel();
+			updateDisguiseStatusLabel();
+		};
+		updateDisguiseLabel();
 	}
 
-	private void updatDisguiseLabel()
+	private void updateDisguiseLabel()
 	{
 		disguiseLabel.Text = playerCharacterScene.disguiseWearing.ToString();
 	}
@@ -840,7 +843,7 @@ public partial class Main : Node3D
 			{
 				characterIds.Remove(instance.id);
 			}
-			updatDisguiseStatusLabel();
+			updateDisguiseStatusLabel();
 			addBodyFoundInfo(instance.id);
 
 			removeCharacterHandlingBody(instance.id);
@@ -897,11 +900,11 @@ public partial class Main : Node3D
 			if (!charactersCompromisingDisguises.TryGetValue(disguise, out List<int> val))
 			{
 				charactersCompromisingDisguises.Add(disguise, [instance.id]);
-				updatDisguiseStatusLabel();
+				updateDisguiseStatusLabel();
 				return;
 			}
 			val.Add(instance.id);
-			updatDisguiseStatusLabel();
+			updateDisguiseStatusLabel();
 		};
 
 		instance.OnChargingThrow += () =>
@@ -1030,7 +1033,7 @@ public partial class Main : Node3D
 		return null;
 	}
 
-	private void updatDisguiseStatusLabel()
+	private void updateDisguiseStatusLabel()
 	{
 		if (!charactersCompromisingDisguises.TryGetValue(playerCharacterScene.disguiseWearing.Value, out List<int> val))
 		{
@@ -1220,6 +1223,10 @@ public partial class Main : Node3D
 	public float illegalActionRange = 5;
 	public void alertIllegalAction(CharacterScene who)
 	{
+		if (who != playerCharacterScene)
+		{
+			return;
+		}
 		var charactersInvolved = collectCharactersInRange(who.GlobalPosition, illegalActionRange).Where((x) => x != playerCharacterScene);
 		foreach (var character in charactersInvolved)
 		{

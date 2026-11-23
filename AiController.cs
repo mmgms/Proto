@@ -5,6 +5,7 @@ using System.Linq;
 using BT;
 using Godot;
 using HSM;
+using MathUtils;
 
 public class AiController
 {
@@ -161,7 +162,8 @@ public class AiController
 
 		if (idleMode == IdleMode.PatrolDoor)
 		{
-			patrolTransform = findTransformForDoorPatrol(getCurrentCell());
+			patrolTransform = characterScene.Transform;
+			patrolTransform = getTransformAwayFromWall();
 			idleChild = patrolDoorState;
 		}
 
@@ -244,6 +246,7 @@ public class AiController
 			},
 			onProcessAction = (delta) =>
 			{
+				characterScene.addDisguiseCompromised(currentTarget.disguiseWearing.Value);
 				timeTargetLost += delta;
 				if (timeTargetLost > timeToDeaggro)
 				{
@@ -471,6 +474,26 @@ public class AiController
 		return MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 		
 	}
+
+	private Transform3D getTransformAwayFromWall()
+	{
+		var currentTile = getCurrentCell();
+		var wallTile = Vector3I.Zero;
+		foreach (var tile in Functions.getNeighbours4XZ(currentTile))
+		{
+			if (!isTileWalkable(tile))
+			{
+				wallTile = tile;
+				break;
+			}
+		}	
+		var origin = characterScene.GlobalPosition;
+		var vecIntoWall = wallTile - currentTile;
+		var transform = new Transform3D(Basis.Identity, origin).LookingAt(origin - vecIntoWall, null, true);
+
+		return transform;
+	} 
+
 	private void updatePatrolDirection()
 	{
 		var currentTile = getCurrentCell();
