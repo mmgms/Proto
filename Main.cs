@@ -1,6 +1,7 @@
 
 using Godot;
 using HSM;
+using MathUtils;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -181,6 +182,8 @@ public partial class Main : Node3D
 		return roomThemes.FirstOrDefault((x) => GenericUtils.Files.getFileNameOfResource(x) == name, defaultTheme);
 	}
 
+	private MapGenerator.Map map;
+
 	private async Task generateMapAndSpawnCharacters()
 	{
 		world = new World();
@@ -197,6 +200,7 @@ public partial class Main : Node3D
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
 
+		map = levelGenerator.map;
 		world.rooms = levelGenerator.map.rooms;
 
 		foreach (var pos in levelGenerator.map.iterateMap())
@@ -400,7 +404,14 @@ public partial class Main : Node3D
 
 		var aiController = new AiController(character, AiController.AggroMode.Ranged, idleMode,
 			isTargetEnemy, (from, to) => getPath(from, to, true), getTargetingPosition, checkCanShoot, isTileWalkable,
-			getTileDoorInfo, openDoorOnTile);
+			getTileDoorInfo, openDoorOnTile,
+			getTransformPerDoorToPatrolFromCellIdx,
+			(ch) =>
+			{
+				return ch == playerCharacterScene;
+			},
+			isCharacterInTrespassingArea
+			);
 		aiControllers.Add(aiController);
 
 		aiToDebug = aiController;
@@ -461,11 +472,18 @@ public partial class Main : Node3D
 		var standingTile = world.getTile(getGridIdxPerCharacter(who) + Vector3I.Down);
 		if (standingTile.roomId != -1)
 		{
-			var room = world.getRoom(standingTile.roomId).Value;
-			if (room.roomType.isHostile && !room.roomType.allowedDisguises.Contains(who.disguiseWearing.Value))
-			{
-				return true;
-			}
+			return map.isRoomHostile(standingTile.roomId, who.disguiseWearing.Value);
+		}
+
+		return false;
+	}
+
+	private bool isCharacterInTrespassingArea(CharacterScene who)
+	{
+		var standingTile = world.getTile(getGridIdxPerCharacter(who) + Vector3I.Down);
+		if (standingTile.roomId != -1)
+		{
+			return map.isRoomTrespassing(standingTile.roomId, who.disguiseWearing.Value);
 		}
 
 		return false;
@@ -986,6 +1004,11 @@ public partial class Main : Node3D
 		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
 	}
 
+	private void getDoorsInRooId(int roomId)
+	{
+		
+	}
+
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
 	{
 		var res = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(GetWorld3D().DirectSpaceState, 
@@ -1072,6 +1095,48 @@ public partial class Main : Node3D
 	public void openDoorOnTile(Vector3I idx)
 	{
 		doorScenes[world.getTile(idx).doorId].requestOpen();
+	}
+
+	public Vector3 getFloorSnappedPositionFromGridIdx(Vector3I idx)
+	{
+		return MathUtils.Functions.GetCenteredPositionFromGridIdx(idx, Vector3.One) - Vector3.Up/2;
+	}
+
+	public Transform3D getTransformPerDoorToPatrolFromCellIdx(Vector3I cell)
+	{
+		var tileBelow = world.getTile(cell + Vector3I.Down);
+		if (tileBelow.roomId == -1)
+		{
+			return new Transform3D(Basis.Identity, getFloorSnappedPositionFromGridIdx(cell));
+		}
+
+		foreach (var (doorTile, otherRoomId) in map.getConnectedDoorsForRoom(tileBelow.roomId))
+		{
+			foreach (var posInFrontOfDoor in Functions.getNeighbours4(doorTile))
+			{
+				var tile = map.getTile(posInFrontOfDoor);
+				if (tile.type != MapGenerator.Tile.Type.Ground)
+				{
+					continue;
+				}
+				if (tile.roomId != tileBelow.roomId)
+				{
+					continue;
+				}
+				var finalPos = Functions.getNeighbours4(posInFrontOfDoor)
+					.First((x) => x != doorTile && map.getTile(x).type == MapGenerator.Tile.Type.Ground && x.DistanceTo(doorTile) < 2);
+
+				var origin = new Vector3(finalPos.X, 0, finalPos.Y);
+				var vec = posInFrontOfDoor - doorTile;
+				var angle = Functions.toVec2(vec).AngleTo(Vector2.Right);
+				var transform = new Transform3D(Basis.Identity, origin).LookingAt(origin + new Vector3(vec.X, 0, vec.Y), null, true);
+
+				return transform;
+
+			}
+		}
+		Debug.Assert(false);
+		return Transform3D.Identity;
 	}
 
 	public CharacterScene.ClimbInfo getClimbInfo(CharacterScene characterScene)
@@ -1568,13 +1633,13 @@ public partial class Main : Node3D
 	{
 		return cameraYaw.GetChild(0).GetChild(0) as Camera3D;
 	}
-
+	private float maxGoalPathDistance = 15;
 	private IEnumerable<Vector3> getPath(Vector3 from, Vector3 to, bool ignoreDoor)
 	{
 		var fromIdx = MathUtils.Functions.GetGridIdxFromPos(from, Vector3.One);
 		var toIdx = MathUtils.Functions.GetGridIdxFromPos(to, Vector3.One);
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
-			(x) => getNeighBourTiles(x, ignoreDoor).Where((x) => x.DistanceTo(fromIdx) < 10), 
+			(x) => getNeighBourTiles(x, ignoreDoor).Where((x) => x.DistanceTo(fromIdx) < maxGoalPathDistance), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null, true );
 		return path.Select((x) => MathUtils.Functions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f);
 	}

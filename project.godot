@@ -28,6 +28,10 @@ window/stretch/aspect="expand"
 
 project/assembly_name="Lurker2"
 
+[filesystem]
+
+import/blender/enabled=false
+
 [input]
 
 left={

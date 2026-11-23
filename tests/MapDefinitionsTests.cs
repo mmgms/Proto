@@ -11,7 +11,7 @@ public static class MapDefinitionsTests
 	public class SpawnPositions
 	{
 		public Vector2I playerSpawn;
-		public List<Vector2I> npcSpawns;
+		public List<(Vector2I, AiController.IdleMode)> npcSpawns;
 		public List<(ItemId, Vector2I)> itemSpawns=[];
 	}
 
@@ -106,6 +106,8 @@ public static class MapDefinitionsTests
 		var sol = await map.solveConstraintProblem(random, problem);
 
 		var bank = map.addCompoundRoomType(sol);
+		map.roomTypes[bank].isTrespassing = true;
+
 		var outside = map.addRoomType(new RoomType
 		{
 			name = "Outside",
@@ -121,10 +123,14 @@ public static class MapDefinitionsTests
 
 		map.addSolution(sol1);
 
+		var npcRoomId = map.iterateAllRoomsOfType(outside).First();
+		var (doorPos, otherRoomId) = map.getConnectedDoorsForRoom(npcRoomId).First();
+		var pos = map.getPositionInFrontOfDoor(doorPos, npcRoomId).Value;
+
 		var spawns = new SpawnPositions
 		{
-			playerSpawn = getRandomPositionInRoomType(random, map, guardRoom),
-			npcSpawns = [getRandomPositionInRoomType(random, map, vault),],
+			playerSpawn = getRandomPositionInRoomType(random, map, outside),
+			npcSpawns = [(pos, AiController.IdleMode.PatrolDoor)],
 		};
 		foreach (var i in Enumerable.Range(0, 3))
 		{

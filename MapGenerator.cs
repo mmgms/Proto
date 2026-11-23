@@ -48,6 +48,7 @@ public class RoomType
 	public bool isCompound;
 
 	public bool isHostile;
+	public bool isTrespassing;
 	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 
 	public String roomThemeName;
@@ -573,6 +574,7 @@ public class Map
 		return value;
 	}
 
+
 	public void setTile(Vector2I pos, Tile tile)
 	{
 		tiles[pos] = tile;
@@ -1058,6 +1060,52 @@ public class Map
 		}
 	}
 
+
+
+	public IEnumerable<(Vector2I, int)> getConnectedDoorsForRoom(int id)
+	{
+		var room = rooms[id];
+		var globalRect = getRoomGlobalPlacement(id).getRect();
+		foreach (var border in Functions.getBorders(globalRect.Position, globalRect.Size))
+		{
+			if (getTile(border).type == Tile.Type.Door)
+			{
+				yield return (border, getDoorConnectedRooms(border).First((x) => x != id));
+			}
+		}
+	}
+	public Vector2I? getPositionInFrontOfDoor(int toRoomId, int intoRoomId)
+	{
+		var (doorTile, idx) = getConnectedDoorsForRoom(intoRoomId).First((x) => x.Item2 == toRoomId);
+		return getPositionInFrontOfDoor(doorTile, intoRoomId);
+	}
+
+	public Vector2I? getPositionInFrontOfDoor(Vector2I doorTile, int intoRoomId)
+	{
+		foreach (var posInFrontOfDoor in Functions.getNeighbours4(doorTile))
+		{
+			var tile = getTile(posInFrontOfDoor);
+			if (tile.type != Tile.Type.Ground)
+			{
+				continue;
+			}
+			if (tile.roomId != intoRoomId)
+			{
+				continue;
+			}
+			return posInFrontOfDoor;
+		}
+		return null;
+	}
+
+	public IEnumerable<int> getDoorConnectedRooms(Vector2I pos)
+	{
+		return Functions.getNeighbours4(pos)
+			.Select((x) => getTile(x))
+			.Where((x) => x.type == Tile.Type.Ground)
+			.Select((x) => x.roomId);
+	}
+
 	public int getDoorRotationId(Vector2I pos)
 	{
 		var neighs = Functions.getNeighbours4(pos).Where((p) => getTile(p).type == Tile.Type.Ground).Take(2).ToList();
@@ -1101,6 +1149,33 @@ public class Map
 			{
 				yield return roomId;
 			}
+		}
+	}
+
+	public bool isRoomTrespassing(int childId, CharacterScene.DisguiseType disguiseType)
+	{
+		return iterateRoomChildToParent(childId)
+			.Any((x) => x.roomType.isTrespassing && !x.roomType.allowedDisguises.Contains(disguiseType));
+	}
+
+	public bool isRoomHostile(int childId, CharacterScene.DisguiseType disguiseType)
+	{
+		return iterateRoomChildToParent(childId)
+			.Any((x) => x.roomType.isHostile && !x.roomType.allowedDisguises.Contains(disguiseType));
+	}
+
+	public IEnumerable<RoomPlacement> iterateRoomChildToParent(int uniqueid)
+	{
+		var currentId = uniqueid;
+		while (true)
+		{
+			var room = rooms[currentId];
+			yield return room;
+			if (room.parentId == -1)
+			{
+				break;
+			}
+			currentId = room.parentId;
 		}
 	}
 

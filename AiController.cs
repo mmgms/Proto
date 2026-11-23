@@ -50,6 +50,10 @@ public class AiController
 	private Func<Vector3I, bool> isTileWalkable;
 	private Func<Vector3I, TileDoorInfo?> getTileDoorInfo;
 	private Action<Vector3I> openDoor;
+	private Func<Vector3I, Transform3D> findTransformForDoorPatrol;
+	private Func<CharacterScene, bool> isNearTrespassingZone;
+	private Func<CharacterScene, bool> isInTrespassingZone;
+
 
 	private Func<Vector3, Vector3, bool> checkCanShoot;
 	private CharacterScene currentTarget;
@@ -81,7 +85,7 @@ public class AiController
 
 	public enum AggroMode {Melee, Ranged}
 	
-	public enum IdleMode {PatrolPosition, FollowWall}
+	public enum IdleMode {PatrolPosition, FollowWall, PatrolDoor}
 
 	public Transform3D patrolTransform;
 
@@ -111,7 +115,10 @@ public class AiController
 		Func<Vector3, Vector3, bool> checkCanShoot,
 		Func<Vector3I, bool> isTileWalkable,
 		Func<Vector3I, TileDoorInfo?> getTileDoorInfo,
-		Action<Vector3I> openDoor
+		Action<Vector3I> openDoor,
+		Func<Vector3I, Transform3D> findTransformForDoorPatrol,
+		Func<CharacterScene, bool> isNearTrespassingZone,
+		Func<CharacterScene, bool> isInTrespassingZone
 		)
 	{
 		currentPath = [];
@@ -123,6 +130,9 @@ public class AiController
 		this.getTileDoorInfo = getTileDoorInfo;
 		this.isTileWalkable = isTileWalkable;
 		this.openDoor = openDoor;
+		this.findTransformForDoorPatrol = findTransformForDoorPatrol;
+		this.isNearTrespassingZone = isNearTrespassingZone;
+		this.isInTrespassingZone = isInTrespassingZone;
 
 		spawnPosition = characterScene.GlobalPosition;
 
@@ -136,17 +146,25 @@ public class AiController
 		setupMeleeState(characterScene, getPath);
 
 		setupRangedState(characterScene, getPath);
-		setupFollowWallState(isTileWalkable);
+		setupFollowWallState();
 		setupPatrolPositionState();
+		setupPatrolDoorState();
 
 		setupFollowCharacterState();
 
+		var idleChild = patrolPositionState;
 		if (idleMode == IdleMode.PatrolPosition)
 		{
 			patrolTransform = characterScene.Transform;
+			idleChild = patrolPositionState;
 		}
 
-		var idleChild = patrolPositionState;
+		if (idleMode == IdleMode.PatrolDoor)
+		{
+			patrolTransform = findTransformForDoorPatrol(getCurrentCell());
+			idleChild = patrolDoorState;
+		}
+
 		if (idleMode == IdleMode.FollowWall)
 		{
 			idleChild = followWallState;
@@ -313,7 +331,7 @@ public class AiController
 	private Vector3I targetTile;
 
 	private Event initialSpawnReached = new Event("InitialSpawnReached");
-	private void setupFollowWallState(Func<Vector3I, bool> isTileWalkable)
+	private void setupFollowWallState()
 	{
 		var reachInitialSpawn = new AtomicState("Reach Initial Spawn", new StateCallbacks
 		{
@@ -377,6 +395,61 @@ public class AiController
 			} 
 		});
 	}
+	private IState patrolDoorState;
+	private CharacterScene currentTrespassingTarget;
+
+	private Event doorToPatrolReached = new Event("DoorToPatrolReached");
+	private void setupPatrolDoorState()
+	{
+		var reachPatrolPosition = new AtomicState("ReachDoorPatrolPosition", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				planPath(patrolTransform.Origin);
+			},
+			onProcessAction = (delta) =>
+			{
+				var completed = followPath();
+				if (completed)
+				{
+					characterScene.setDesiredHeading(patrolTransform.Basis.Z);
+					modeHsm.handleEvent(doorToPatrolReached);
+					return;
+				}
+				faceVelocity();
+			} 
+		});
+		var monitorDoor = new AtomicState("MonitorDoor", new StateCallbacks
+		{
+			onProcessAction = (delta) =>
+			{
+				currentTrespassingTarget = null;
+				foreach (var target in visibleCharacters)
+				{
+					if (isNearTrespassingZone(target))
+					{
+						currentTrespassingTarget = target;
+					}
+				}
+				if (currentTrespassingTarget != null)
+				{
+					faceTarget(currentTrespassingTarget);
+					if (isInTrespassingZone(currentTrespassingTarget))
+					{
+						currentTarget = currentTrespassingTarget;
+					}
+				}
+				else
+				{
+					characterScene.setDesiredHeading(patrolTransform.Basis.Z);
+				}
+			}
+		});
+
+
+		patrolDoorState = new CompoundState("PatrolDoor", [reachPatrolPosition, monitorDoor])
+			.addTransition(reachPatrolPosition.getId(), monitorDoor.getId(), doorToPatrolReached);
+	}
 	private bool wasFollowingWall;
 
 	private bool isTileWalkableForRoomPatrol(Vector3I tile)
@@ -393,9 +466,14 @@ public class AiController
 		return false;
 	}
 
+	private Vector3I getCurrentCell()
+	{
+		return MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		
+	}
 	private void updatePatrolDirection()
 	{
-		var currentTile = MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		var currentTile = getCurrentCell();
 		var tileToRight = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection.Rotated(Vector3.Up, 3*Mathf.Pi/2));
 		var tileForward = currentTile + MathUtils.Functions.toVec3I(currentPatrolDirection);
 		if (!isTileWalkableForRoomPatrol(tileForward))
@@ -599,9 +677,14 @@ public class AiController
 		characterScene.setDesiredAimDirection(desiredAimDirection);
 	}
 
-	private void faceTarget()
+	private void faceTarget(CharacterScene target=null)
 	{
-		var desiredHeading = (characterScene.GlobalPosition.DirectionTo(currentTarget.GlobalPosition) * new Vector3(1, 0, 1)).Normalized();
+		var finalTarget = currentTarget;
+		if(target != null)
+		{
+			finalTarget = target;
+		}
+		var desiredHeading = (characterScene.GlobalPosition.DirectionTo(finalTarget.GlobalPosition) * new Vector3(1, 0, 1)).Normalized();
 		characterScene.setDesiredHeading(desiredHeading);
 	}
 
