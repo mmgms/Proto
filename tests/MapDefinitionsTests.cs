@@ -16,9 +16,9 @@ public static class MapDefinitionsTests
 		public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 	}
 
-	public static async Task<SpawnPositions> test(Map map)
+	public static async Task<SpawnPositions> test(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
-		var spawns = await vaultExample(map);
+		var spawns = await vaultExample(map, getRoomObjectById);
 		// await keyLockExample(map);
 		// await houseExample(map);
 		// await constraintTest(map);
@@ -28,7 +28,7 @@ public static class MapDefinitionsTests
 
 	}
 
-	public static async Task<SpawnPositions> vaultExample(Map map)
+	public static async Task<SpawnPositions> vaultExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		var mainHall = map.addRoomType(new RoomType
 		{
@@ -145,14 +145,26 @@ public static class MapDefinitionsTests
 			spawns.itemSpawns.Add((ItemId.Brick, getRandomPositionInRoomType(random, map, outside)));
 		}
 
+		var allSecRoom = map.iterateAllRoomsOfType(securityCheck).ToList();
+
+		foreach (var roomId in allSecRoom)
+		{
+			var id = map.addObject((int)RoomObjectId.MetalDetector, getRoomObjectById(RoomObjectId.MetalDetector).size, new Vector2I(2, 1), 1, roomId);
+
+			var globPlacement = map.getRoomGlobalPlacement(id); 
+			var objTranform = new Transform2D(
+				MathUtils.Definitions.Rotations[globPlacement.rotationId], 
+				globPlacement.centerOfRotation);
+			spawns.objectSpawns.Add((RoomObjectId.MetalDetector, objTranform));
+			
+		}
+
 		foreach (var roomId in map.iterateAllRoomsOfType(securityCheck))
 		{
 			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
 
-			var objTranform = new Transform2D(0, getRandomPositionInRoom(random, map, roomId));
-			spawns.objectSpawns.Add((RoomObjectId.MetalDetector, objTranform));
-
-			spawns.npcSpawns.Add((getRandomPositionInRoom(random, map, roomId), AiController.IdleMode.PatrolPosition));
+			var p = map.iterateUnoccupiedPositionInRoom(roomId).First();
+			spawns.npcSpawns.Add((p, AiController.IdleMode.PatrolPosition));
 		}
 		return spawns;
 	}

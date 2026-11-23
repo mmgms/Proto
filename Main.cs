@@ -70,6 +70,8 @@ public partial class Main : Node3D
 	[Export]
 	public Godot.Collections.Array<Item> allItems;
 	[Export]
+	public Godot.Collections.Array<RoomObject> allRoomObjects;
+	[Export]
 	public InventoryUi inventoryUi;
 	[Export]
 	public Control lockedOnUi;
@@ -196,7 +198,8 @@ public partial class Main : Node3D
 			{
 				miniMapManager.setTile(tileType, pos, rotIdx);
 			},
-			spawnRoomObject);
+			spawnRoomObject,
+			getRoomObjectById);
 
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
@@ -496,6 +499,10 @@ public partial class Main : Node3D
 		return MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 	}
 
+	public RoomObject getRoomObjectById(RoomObjectId id)
+	{
+		return allRoomObjects.First((x) => x.id == id);
+	}
 
 	private void spawnPlayer(Transform3D transform)
 	{
@@ -1029,6 +1036,14 @@ public partial class Main : Node3D
 			() => playerCharacterScene.inventory.getSlotIndices((x) => x.item.isIllegal).Any(),
 			() => alertIllegalAction(playerCharacterScene, false));
 		illegalItemDetectorScenes.Add(instance);
+		var obstaclePos = Functions.GetGridIdxFromPos(transform.Origin + Vector3.Up/2 + transform.Basis.X, Vector3.One);
+		foreach (var i in Enumerable.Range(0, 3))
+		{
+			var p = obstaclePos + i * Vector3I.Up;
+			DebugDraw3D.DrawSphere(Functions.GetCenteredPositionFromGridIdx(p, Vector3.One), 0.5f, Colors.RebeccaPurple, 10);
+			world.setTile(p, world.getTile(p) with {type = Tile.Type.Solid, isObstacle = true});
+		}
+
 	}
 
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
@@ -1083,7 +1098,7 @@ public partial class Main : Node3D
 	public bool isTileWalkable(Vector3I idx)
 	{	
 		var tile = world.getTile(idx);
-		if(tile.type == Tile.Type.Solid)
+		if(tile.type == Tile.Type.Solid || tile.isObstacle)
 		{
 			return false;
 		}

@@ -13,9 +13,9 @@ namespace MapGenerator;
 public struct Tile
 {
 	public enum Type {Free, Ground, Wall, Door, }
-
 	public Type type;
 	public int roomId = -1;
+	public int objId = -1;
 
 	public Tile()
 	{
@@ -49,6 +49,8 @@ public class RoomType
 
 	public bool isHostile;
 	public bool isTrespassing;
+
+	public bool isObject;
 	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 
 	public String roomThemeName;
@@ -977,7 +979,8 @@ public class Map
 		return Mathf.Wrap(from + to, 0, 4);
 	}
 
-	public void addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId)
+	public void addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId, 
+		bool setTiles=true)
 	{
 		var uniqueId = currRoomId;
 		currRoomId += 1;
@@ -999,7 +1002,10 @@ public class Map
 			var tl = temp.getRect().Position;
 			var size = temp.getRect().Size;
 			GD.Print($"   tl {tl} size {size}");
-			setTilesInRect(tl, size, uniqueId);
+			if (setTiles)
+			{
+				setTilesInRect(tl, size, uniqueId);
+			}
 
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
 			{
@@ -1020,9 +1026,40 @@ public class Map
 		GD.Print($"   local rot {placement.rotationId} local cor {placement.centerOfRotation}");
 		GD.Print($"   tl {shiftedPlacement.getRect().Position} size {shiftedPlacement.getRect().Size}");
 
-		setTilesInRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, uniqueId);
+		if (setTiles)
+		{
+			setTilesInRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, uniqueId);
+		}
 		placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
 
+	}
+
+	public int addObject(int id, Vector2I size, Vector2I topLeft, int rotationid, int relativeToRoom)
+	{
+		var room = rooms[relativeToRoom];
+		var global = getRoomGlobalPlacement(relativeToRoom);
+		addRoomPlacement(new RoomPlacement {finalSize = size, centerOfRotation = topLeft, rotationId = rotationid, roomType = new RoomType{id = -1, isObject=true}}, 
+			global.rotationId, global.centerOfRotation, [], relativeToRoom, false);
+		var globalRect = getRoomGlobalPlacement(currRoomId-1).getRect();
+		foreach (var pos in Functions.enumerateSize(globalRect.Position, globalRect.Size))
+		{
+			setTile(pos, getTile(pos) with {objId = id});
+		}
+		return currRoomId - 1;
+	}
+
+	public IEnumerable<Vector2I> iterateUnoccupiedPositionInRoom(int roomId)
+	{
+		var rect = getRoomGlobalPlacement(roomId).getInsideRect();
+		foreach (var pos in Functions.enumerateSize(rect.Position, rect.Size))
+		{
+			var tile = getTile(pos);
+			if (tile.objId == -1)
+			{
+				yield return pos;
+			}
+			
+		}
 	}
 
 	private void placeDoorsInRefFrame(IEnumerable<Connection> connectionsToPlace, int rotation, Vector2I origin)
@@ -1229,6 +1266,11 @@ public class Map
 			{
 				var pos = tl + new Vector2I(x, y);
 				var tile = getTile(pos);
+				if (tile.objId != -1)
+				{
+					s += $"{tile.objId} ";
+					continue;	
+				}
 				switch (tile.type)
 				{
 					case Tile.Type.Free:

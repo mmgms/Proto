@@ -9,22 +9,29 @@ script = ExtResource("1_sjrcd")
 audioStreamPlayer = NodePath("AudioStreamPlayer3D")
 
 [node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=2062094405]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2040863, 0.6694608)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, -0.68781626, 1.2040863, 0.03542247)
 material_override = ExtResource("2_fvcnh")
 use_collision = true
-size = Vector3(1, 2.3947449, 0.14245605)
+size = Vector3(1, 2.3947449, 0.3768921)
 
 [node name="CSGBox3D2" type="CSGBox3D" parent="." unique_id=1017372703]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2040863, -0.7546139)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.8534764, 1.2040863, 0.035422534)
 material_override = ExtResource("2_fvcnh")
 use_collision = true
 size = Vector3(1, 2.3947449, 0.14245605)
 
 [node name="CSGBox3D3" type="CSGBox3D" parent="." unique_id=1535115120]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3830307, -0.037080765)
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.13594332, 2.3830307, 0.035422504)
 material_override = ExtResource("2_fvcnh")
 use_collision = true
 size = Vector3(1, 0.12716675, 1.3237572)
 
 [node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=416353716]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 0.09886256, 0, 0.035422504)
 stream = ExtResource("3_4xkax")
+
+[node name="CSGBox3D4" type="CSGBox3D" parent="." unique_id=1206636696]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 1.4437112, 1.1689739, 0.03542254)
+material_override = ExtResource("2_fvcnh")
+use_collision = true
+size = Vector3(1, 2.4570313, 1.0090332)

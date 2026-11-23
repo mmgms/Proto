@@ -11,6 +11,7 @@ public struct Tile
 	public bool isLadder;
 	public bool isMoss; 
 	public bool isRamp;
+	public bool isObstacle;
 	public int roomId = -1;
 	public int doorId = -1;
 	public Vector3 facingDirection;

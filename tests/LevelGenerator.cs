@@ -23,6 +23,7 @@ public class LevelGenerator
 	private Func<String, RoomTheme> findRoomTheme;
 	private Action<ItemId, Vector3> spawnItemAction;
 	private Action<RoomObjectId, Transform3D> spawnRoomObjectAction;
+	private Func<RoomObjectId, RoomObject> getRoomObjectById;
 	private Action<Transform3D> spawnPlayerAction;
 	private Action<Transform3D, AiController.IdleMode> spawnNpcAction;
 	private Action<Transform3D, Vector3> spawnDoorAction;
@@ -35,7 +36,8 @@ public class LevelGenerator
 		Action<Transform3D, AiController.IdleMode> spawnNpcAction,
 		Action<Transform3D, Vector3> spawnDoorAction,
 		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile, 
-		Action<RoomObjectId, Transform3D> spawnRoomObjectAction
+		Action<RoomObjectId, Transform3D> spawnRoomObjectAction,
+		Func<RoomObjectId, RoomObject> getRoomObjectById
 		)
 	{
 		this.findRoomTheme = findRoomTheme;
@@ -45,6 +47,7 @@ public class LevelGenerator
 		this.spawnDoorAction = spawnDoorAction;
 		this.spawnMiniMapTile = spawnMiniMapTile;
 		this.spawnRoomObjectAction = spawnRoomObjectAction;
+		this.getRoomObjectById = getRoomObjectById;
 	}
 
 	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
@@ -91,7 +94,7 @@ public class LevelGenerator
 	public async Task generate()
 	{
 		map = new MapGenerator.Map();
-		spawns = await MapDefinitionsTests.test(map);
+		spawns = await MapDefinitionsTests.test(map, getRoomObjectById);
 
 		tiles = iterateMapAndGenerateTiles(map);
 
@@ -596,9 +599,13 @@ public class LevelGenerator
 	//__
 	public void generateGridMapTilesPerRoom(Dictionary<Vector2I, GridMapTile> tiles, RoomPlacement room)
 	{
+		if (room.roomType.isObject)
+		{
+			return;
+		}
 		var globalRoomPlacement = map.getRoomGlobalPlacement(room.uniqueId);
 		var roomRect =  globalRoomPlacement.getRect();
-		foreach (var border in MathUtils.Functions.getBorders(roomRect.Size))
+		foreach (var border in Functions.getBorders(roomRect.Size))
 		{
 			var pos = roomRect.Position + border;
 
@@ -676,7 +683,7 @@ public class LevelGenerator
 			}
 		}
 		var innerRect = globalRoomPlacement.getInsideRect();
-		foreach (var pos in MathUtils.Functions.enumerateSize(innerRect.Position, innerRect.Size))
+		foreach (var pos in Functions.enumerateSize(innerRect.Position, innerRect.Size))
 		{
 			if (tiles.ContainsKey(pos))
 			{

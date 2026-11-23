@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="RoomObject" format=3 uid="uid://bkudbgf5twt55"]
+
+[ext_resource type="Script" uid="uid://cy5mt1e5y7o50" path="res://RoomObject.cs" id="1_8icw5"]
+
+[resource]
+script = ExtResource("1_8icw5")
+id = 1
+size = Vector2i(2, 1)
+metadata/_custom_type_script = "uid://cy5mt1e5y7o50"

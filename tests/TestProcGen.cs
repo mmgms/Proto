@@ -12,7 +12,7 @@ public partial class TestProcGen : Node2D
 	public override void _Ready()
 	{
 		map = new Map();
-		MapDefinitionsTests.test(map);
+		MapDefinitionsTests.test(map, null);
 		return;
 
 	}
