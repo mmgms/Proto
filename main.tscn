@@ -37,6 +37,7 @@
 [ext_resource type="MeshLibrary" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
+[ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
 [ext_resource type="PackedScene" uid="uid://bh8pymlc8hqxv" path="res://mini_map_manager.tscn" id="38_come4"]
 
@@ -122,6 +123,7 @@ miniMapManager = NodePath("MiniMapManager")
 floorMesh = SubResource("QuadMesh_g56q4")
 roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu"), ExtResource("30_b1qrp")])
 defaultTheme = ExtResource("30_facbu")
+illegalItemDetectorScene = ExtResource("32_h8e4i")
 disguiseScene = ExtResource("17_0odxb")
 explosionScene = ExtResource("25_0rl1p")
 

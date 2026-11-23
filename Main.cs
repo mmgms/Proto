@@ -195,7 +195,8 @@ public partial class Main : Node3D
 			(tileType, pos, rotIdx) =>
 			{
 				miniMapManager.setTile(tileType, pos, rotIdx);
-			});
+			},
+			spawnRoomObject);
 
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
 		await levelGenerator.generate();
@@ -721,6 +722,7 @@ public partial class Main : Node3D
 					aiControllers.ForEach((x) => x.process(delta));
 					characters.ForEach((x) => x.process(delta));
 					doorScenes.ForEach((x) => x.process(delta));
+					illegalItemDetectorScenes.ForEach((x) => x.process(delta));
 					processObjects(delta);
 					processDebug();
 					processBodies();
@@ -1007,9 +1009,26 @@ public partial class Main : Node3D
 		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
 	}
 
-	private void getDoorsInRooId(int roomId)
+	public void spawnRoomObject(RoomObjectId id, Transform3D transform)
 	{
-		
+		if (id == RoomObjectId.MetalDetector)
+		{
+			spawnIllegalItemDetector(transform);
+		}
+	} 
+
+	[Export]
+	public PackedScene illegalItemDetectorScene;
+	public List<IllegalItemDetectorScene> illegalItemDetectorScenes = [];
+	private void spawnIllegalItemDetector(Transform3D transform)
+	{
+		var instance = illegalItemDetectorScene.Instantiate() as IllegalItemDetectorScene;
+		GetTree().CurrentScene.AddChild(instance);
+		instance.setup(transform, 
+			() => getGridIdxPerCharacter(playerCharacterScene),
+			() => playerCharacterScene.inventory.getSlotIndices((x) => x.item.isIllegal).Any(),
+			() => alertIllegalAction(playerCharacterScene, false));
+		illegalItemDetectorScenes.Add(instance);
 	}
 
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
@@ -1220,17 +1239,17 @@ public partial class Main : Node3D
 		alertIllegalAction(character);
 	}
 
-	public float illegalActionRange = 5;
-	public void alertIllegalAction(CharacterScene who)
+	// public float illegalActionRange = 5;
+	public void alertIllegalAction(CharacterScene who, bool checkVisible=true, float range=5)
 	{
 		if (who != playerCharacterScene)
 		{
 			return;
 		}
-		var charactersInvolved = collectCharactersInRange(who.GlobalPosition, illegalActionRange).Where((x) => x != playerCharacterScene);
+		var charactersInvolved = collectCharactersInRange(who.GlobalPosition, range).Where((x) => x != playerCharacterScene);
 		foreach (var character in charactersInvolved)
 		{
-			getAiController(character.id).alertIllegalAction(who);
+			getAiController(character.id).alertIllegalAction(who, checkVisible);
 		}
 	}
 
@@ -1562,7 +1581,7 @@ public partial class Main : Node3D
 
 	public void alertNoise(Vector3 pos, float range)
 	{
-		var posIdx = MathUtils.Functions.GetGridIdxFromPos(pos, Vector3.One);
+		var posIdx = Functions.GetGridIdxFromPos(pos, Vector3.One);
 		var affectedCharacters = collectCharactersInRange(pos, range)
 			.Where((x) => x != playerCharacterScene && !x.isDead && !x.isUnconcious);
 		

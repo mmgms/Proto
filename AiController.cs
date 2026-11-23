@@ -809,13 +809,14 @@ public class AiController
 		OnPercVisibleTargetChanged?.Invoke(characterid, 0);
 	}
 
-	public void alertIllegalAction(CharacterScene who)
+	public void alertIllegalAction(CharacterScene who, bool checkVisible=true)
 	{
-		if (visibleCharacters.Contains(who))
+		if (checkVisible && !visibleCharacters.Contains(who))
 		{
-			characterScene.addDisguiseCompromised(who.disguiseWearing.Value);
-			currentTarget = who;
+			return;
 		}
+		characterScene.addDisguiseCompromised(who.disguiseWearing.Value);
+		currentTarget = who;
 	}
 
 	public bool checkCanSeeCharacter(CharacterScene characterScene)

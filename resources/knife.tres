@@ -9,4 +9,5 @@ id = 1
 canBeStacked = true
 canBeThrown = true
 packedScene = ExtResource("1_t2pv6")
+isIllegal = true
 metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

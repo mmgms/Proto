@@ -1,0 +1,30 @@
+[gd_scene format=3 uid="uid://nsnmtp3qmp3d"]
+
+[ext_resource type="Script" uid="uid://bnnomav35pgm1" path="res://IllegalItemDetectorScene.cs" id="1_sjrcd"]
+[ext_resource type="Material" uid="uid://cqkyrimw24c6o" path="res://materials/mat_metalB.tres" id="2_fvcnh"]
+[ext_resource type="AudioStream" uid="uid://bcmgicr1wgiam" path="res://assets/alarm.wav" id="3_4xkax"]
+
+[node name="MetalDetector" type="Node3D" unique_id=500264042 node_paths=PackedStringArray("audioStreamPlayer")]
+script = ExtResource("1_sjrcd")
+audioStreamPlayer = NodePath("AudioStreamPlayer3D")
+
+[node name="CSGBox3D" type="CSGBox3D" parent="." unique_id=2062094405]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2040863, 0.6694608)
+material_override = ExtResource("2_fvcnh")
+use_collision = true
+size = Vector3(1, 2.3947449, 0.14245605)
+
+[node name="CSGBox3D2" type="CSGBox3D" parent="." unique_id=1017372703]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2040863, -0.7546139)
+material_override = ExtResource("2_fvcnh")
+use_collision = true
+size = Vector3(1, 2.3947449, 0.14245605)
+
+[node name="CSGBox3D3" type="CSGBox3D" parent="." unique_id=1535115120]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3830307, -0.037080765)
+material_override = ExtResource("2_fvcnh")
+use_collision = true
+size = Vector3(1, 0.12716675, 1.3237572)
+
+[node name="AudioStreamPlayer3D" type="AudioStreamPlayer3D" parent="." unique_id=416353716]
+stream = ExtResource("3_4xkax")

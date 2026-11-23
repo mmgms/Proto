@@ -1,6 +1,7 @@
 using DataStructures;
 using Godot;
 using MapGenerator;
+using MathUtils;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -21,6 +22,7 @@ public class LevelGenerator
 
 	private Func<String, RoomTheme> findRoomTheme;
 	private Action<ItemId, Vector3> spawnItemAction;
+	private Action<RoomObjectId, Transform3D> spawnRoomObjectAction;
 	private Action<Transform3D> spawnPlayerAction;
 	private Action<Transform3D, AiController.IdleMode> spawnNpcAction;
 	private Action<Transform3D, Vector3> spawnDoorAction;
@@ -32,7 +34,9 @@ public class LevelGenerator
 		Action<Transform3D> spawnPlayerAction, 
 		Action<Transform3D, AiController.IdleMode> spawnNpcAction,
 		Action<Transform3D, Vector3> spawnDoorAction,
-		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile)
+		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile, 
+		Action<RoomObjectId, Transform3D> spawnRoomObjectAction
+		)
 	{
 		this.findRoomTheme = findRoomTheme;
 		this.spawnItemAction = spawnItemAction;
@@ -40,6 +44,7 @@ public class LevelGenerator
 		this.spawnNpcAction = spawnNpcAction;
 		this.spawnDoorAction = spawnDoorAction;
 		this.spawnMiniMapTile = spawnMiniMapTile;
+		this.spawnRoomObjectAction = spawnRoomObjectAction;
 	}
 
 	public void updateMeshLibrary(List<RoomTheme> themes, Mesh floorMesh, MeshLibrary meshLibrary)
@@ -704,6 +709,13 @@ public class LevelGenerator
 		{
 			Vector3 p = getVec3FromMapTileCoord(itemPos);
 			spawnItemAction(id, p);
+		}
+
+		foreach (var (id, objTranform) in spawns.objectSpawns)
+		{
+			Vector3 p = getVec3FromMapTileCoord(Functions.toVec2I(objTranform.Origin));
+			var transform = new Transform3D(Basis.Identity, p).RotatedLocal(Vector3.Up, objTranform.Rotation);
+			spawnRoomObjectAction(id, transform);
 		}
 
 	}

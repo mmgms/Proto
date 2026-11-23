@@ -13,6 +13,7 @@ public static class MapDefinitionsTests
 		public Vector2I playerSpawn;
 		public List<(Vector2I, AiController.IdleMode)> npcSpawns;
 		public List<(ItemId, Vector2I)> itemSpawns=[];
+		public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 	}
 
 	public static async Task<SpawnPositions> test(Map map)
@@ -133,8 +134,11 @@ public static class MapDefinitionsTests
 
 		var spawns = new SpawnPositions
 		{
-			playerSpawn = getRandomPositionInRoomType(random, map, outside),
-			npcSpawns = [(guardsSpawns[0], AiController.IdleMode.PatrolDoor), (guardsSpawns[1], AiController.IdleMode.PatrolDoor)],
+			playerSpawn = getRandomPositionInRoomType(random, map, securityCheck),
+			npcSpawns = [
+				(guardsSpawns[0], AiController.IdleMode.PatrolDoor), 
+				(guardsSpawns[1], AiController.IdleMode.PatrolDoor),
+			],
 		};
 		foreach (var i in Enumerable.Range(0, 3))
 		{
@@ -144,6 +148,11 @@ public static class MapDefinitionsTests
 		foreach (var roomId in map.iterateAllRoomsOfType(securityCheck))
 		{
 			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
+
+			var objTranform = new Transform2D(0, getRandomPositionInRoom(random, map, roomId));
+			spawns.objectSpawns.Add((RoomObjectId.MetalDetector, objTranform));
+
+			spawns.npcSpawns.Add((getRandomPositionInRoom(random, map, roomId), AiController.IdleMode.PatrolPosition));
 		}
 		return spawns;
 	}

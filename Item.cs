@@ -48,6 +48,8 @@ public partial class Item: Resource
 	[Export]
 	public bool isGun;
 	[Export]
+	public bool isIllegal;
+	[Export]
 	public Gun gunInfo;
 
 }
