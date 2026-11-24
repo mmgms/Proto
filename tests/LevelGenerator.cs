@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 public class SpawnInfo
 {
 	public Vector2I playerSpawn;
-	public List<(Vector2I, AiController.IdleMode, Definitions.KeyId?)> npcSpawns;
+	public List<(Vector2I, AiController.IdleMode, Definitions.KeyId?)> npcSpawns = [];
 	public List<(ItemId, Vector2I)> itemSpawns=[];
 	public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 

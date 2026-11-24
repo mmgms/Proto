@@ -11,7 +11,8 @@ public static class MapDefinitionsTests
 
 	public static async Task<SpawnInfo> test(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
-		var spawns = await vaultExample(map, getRoomObjectById);
+		// var spawns = await vaultExample(map, getRoomObjectById);
+		var spawns = await storeExample(map, getRoomObjectById);
 		// await keyLockExample(map);
 		// await houseExample(map);
 		// await constraintTest(map);
@@ -141,15 +142,19 @@ public static class MapDefinitionsTests
 
 		var allSecRoom = map.iterateAllRoomsOfType(securityCheck).ToList();
 
-		foreach (var roomId in allSecRoom)
+		if (getRoomObjectById != null)
 		{
-			var id = map.addObject((int)RoomObjectId.MetalDetector, getRoomObjectById(RoomObjectId.MetalDetector).size, new Vector2I(2, 1), 1, roomId);
+			foreach (var roomId in allSecRoom)
+			{
+				var id = map.addObject((int)RoomObjectId.MetalDetector, getRoomObjectById(RoomObjectId.MetalDetector).size, new Vector2I(2, 1), 1, roomId);
 
-			var globPlacement = map.getRoomGlobalPlacement(id); 
-			var objTranform = new Transform2D(
-				MathUtils.Definitions.Rotations[globPlacement.rotationId], 
-				globPlacement.centerOfRotation);
-			spawns.objectSpawns.Add((RoomObjectId.MetalDetector, objTranform));
+				var globPlacement = map.getRoomGlobalPlacement(id); 
+				var objTranform = new Transform2D(
+					MathUtils.Definitions.Rotations[globPlacement.rotationId], 
+					globPlacement.centerOfRotation);
+				spawns.objectSpawns.Add((RoomObjectId.MetalDetector, objTranform));
+				
+			}
 			
 		}
 
@@ -163,6 +168,57 @@ public static class MapDefinitionsTests
 		return spawns;
 	}
 
+
+	public static async Task<SpawnInfo> storeExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	{
+		var storeFront = map.addRoomType(new RoomType
+		{
+			name = "StoreFront",
+			size = new Vector2I(9, 8),
+			debugChar = "F"
+		}.setConstraintForSide(Vector2I.Up, DoorSideConstraint.Type.ReservedForEntrance));
+
+		var backRoom = map.addRoomType(new RoomType
+		{
+			name = "BackRoom",
+			size = new Vector2I(4, 4),
+			debugChar = "B"
+		}.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Type.ReservedForEntrance));
+
+		var seed = -284409592;
+		//seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(storeFront, 0, backRoom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		var store = map.addCompoundRoomType(sol);
+
+		var outside = map.addCompoundRoomType([new RoomPlacement{
+			centerOfRotation = Vector2I.Zero,
+			roomType = map.roomTypes[store],
+			finalSize = map.roomTypes[store].size
+		}], 4);
+		map.roomTypes[outside].roomThemeName = "outside";
+		map.roomTypes[outside].debugChar = "O";
+
+		map.addRoomPlacement(new RoomPlacement
+		{
+			roomType = map.roomTypes[outside],
+			finalSize = map.roomTypes[outside].size
+		});
+
+		var spawns = new SpawnInfo
+		{
+			playerSpawn = getRandomPositionInRoomType(random, map, storeFront),
+		};
+
+		return spawns;
+
+	}
 	private static Vector2I getRandomPositionInRoomType(Random random, Map map, int roomTypeId)
 	{
 		var id = map.findRoomPlacementByRoomTypeId(roomTypeId).Value;

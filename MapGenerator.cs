@@ -140,7 +140,7 @@ public struct RoomPlacement
 		return Functions.vec2IGlobalToLoc(pos, rotationId, centerOfRotation);
 	}
 
-	public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
+	public bool  canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
 	{
 		var side = Functions.vec2IGlobalToLoc(globalSide, rotationId, Vector2I.Zero);
 		var constraint = roomType.doorSideConstraints[side];
@@ -234,6 +234,7 @@ public struct Connection
 {
 	public int fromRoomId;
 	public int toRoomId;
+	public bool connectsWithParent;
 	public Vector2I relPosInFromRoom;
 }
 
@@ -557,6 +558,49 @@ public class Map
 		return id;
 	}
 
+
+	public int addCompoundRoomType(List<RoomPlacement> rooms, int offset)
+	{
+
+		var enclosingRect = rooms[0].getRect();
+		foreach (var room in rooms)
+		{
+			enclosingRect = enclosingRect.Merge(room.getRect());
+		}
+		enclosingRect = enclosingRect.Grow(offset);
+
+		var compoundRoomPlacement = new CompoundRoomPlacement
+		{
+			rooms = rooms.Select((x) => x with {centerOfRotation = x.centerOfRotation + Vector2I.One * offset}).ToList()
+		};
+
+		foreach (var room in rooms)
+		{
+			foreach (var side in MathUtils.Definitions.FourDirections)
+			{
+				
+				foreach (var connection in enumerateRandomDoorPlacement(room, null, side))
+				{
+					compoundRoomPlacement.connections.Add(connection);
+					break;
+				}
+			}
+		}
+
+		var roomType = new RoomType
+		{
+			size = enclosingRect.Size,
+			isCompound = true,
+			compoundRoomPlacement = compoundRoomPlacement
+		};
+
+		var id = currenRoomTypeid;
+		roomTypes[id] = roomType;
+		roomType.id = id;
+		currenRoomTypeid += 1;
+		return id;
+	}
+
 	public Tile getTile(Vector2I pos)
 	{
 		if (!tiles.TryGetValue(pos, out Tile value))
@@ -702,16 +746,23 @@ public class Map
 		
 	}
 
-	public IEnumerable<Connection> enumerateRandomDoorPlacement(RoomPlacement from, RoomPlacement to, Vector2I side)
+	public IEnumerable<Connection> enumerateRandomDoorPlacement(RoomPlacement from, RoomPlacement? to, Vector2I side)
 	{
 		var fromRect = from.getRect();
-		var toRect = to.getRect();
+		var toRect = new Rect2I();
+		if (to.HasValue)
+		{
+			toRect = to.Value.getRect();
+		}
 
 		foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, side))
 		{
-			if (!toRect.HasPoint(pos))
+			if (to.HasValue)
 			{
-				continue;
+				if (!toRect.HasPoint(pos))
+				{
+					continue;
+				}
 			}
 
 			if (Functions.isOnCorner(pos, fromRect.Position, fromRect.Size))
@@ -729,16 +780,21 @@ public class Map
 				continue;
 			}
 
-			if (!to.canPlaceDoorOnSide(-side, pos))
+			if (to.HasValue)
 			{
-				continue;
+				
+				if (!to.Value.canPlaceDoorOnSide(-side, pos))
+				{
+					continue;
+				}
 			}
 
 			var relPosInFromRoom = Functions.vec2IGlobalToLoc(pos, from.rotationId, from.centerOfRotation); 
 			yield return new Connection
 			{
 				fromRoomId = from.instanceId,
-				toRoomId = to.instanceId,
+				toRoomId = to.HasValue ? to.Value.instanceId : -1,
+				connectsWithParent = !to.HasValue,
 				relPosInFromRoom = relPosInFromRoom 
 			};
 			
@@ -977,6 +1033,11 @@ public class Map
 	public int addRotations(int from, int to)
 	{
 		return Mathf.Wrap(from + to, 0, 4);
+	}
+
+	public void addRoomPlacement(RoomPlacement placement)
+	{
+		addRoomPlacement(placement, 0, Vector2I.Zero,[], -1);
 	}
 
 	public void addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId, 
