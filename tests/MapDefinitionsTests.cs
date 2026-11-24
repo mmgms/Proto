@@ -196,6 +196,7 @@ public static class MapDefinitionsTests
 		var sol = await map.solveConstraintProblem(random, problem);
 
 		var store = map.addCompoundRoomType(sol);
+		map.roomTypes[store].name = "store";
 		map.roomTypes[store].roomThemeName = "vault";
 
 		var outside = map.addCompoundRoomType([new RoomPlacement{
@@ -203,6 +204,7 @@ public static class MapDefinitionsTests
 			roomType = map.roomTypes[store],
 			finalSize = map.roomTypes[store].size
 		}], 4);
+		map.roomTypes[outside].name = "outside";
 		map.roomTypes[outside].roomThemeName = "outside";
 		map.roomTypes[outside].debugChar = "O";
 		map.roomTypes[outside].isOutside = true;
@@ -213,9 +215,18 @@ public static class MapDefinitionsTests
 			finalSize = map.roomTypes[outside].size
 		});
 
+		map.buildDoorList();
+		var pos = map.findDoorPositionsByRoomTypes(outside, backRoom).First();
+		var posFrontRoom = map.findDoorPositionsByRoomTypes(outside, storeFront).First();
+		var outsideId = map.findRoomPlacementByRoomTypeId(outside).Value;
+
 		var spawns = new SpawnInfo
 		{
-			playerSpawn = getRandomPositionInRoomType(random, map, storeFront),
+			playerSpawn = map.iterateUnoccupiedPositionInRoom(outsideId).First(),
+			lockedDoors = {{pos, Definitions.KeyId.SecurityRoom}},
+			npcSpawns = [
+				(map.getPositionInFrontOfDoorIntoRoomType(posFrontRoom, outside).Value, AiController.IdleMode.PatrolDoor, null),
+				(map.iterateUnoccupiedPositionInRoom(outsideId).First(), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom)]
 		};
 
 		return spawns;

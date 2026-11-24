@@ -24,11 +24,12 @@ public struct Tile
 
 public struct DoorSideConstraint
 {
-	public enum Type {None, CantPlace, OnlyOnCenter, Interval, ReservedForEntrance, Intervals}
+	public enum Type {None, CantPlace, OnlyOnCenter, Interval, ReservedForEntrance, Entrances}
 	public Type type;
 	public int intervalA;
 	public int intervalB;
 	public List<(int, int)> intervals;
+	public List<int> entranceRoomInstanceId;
 }
 
 public class RoomType
@@ -82,9 +83,9 @@ public class RoomType
 		return this;
 	}
 
-	public RoomType setIntervalsConstraint(Vector2I side, List<(int, int)> intervals)
+	public RoomType setIntervalsConstraint(Vector2I side, List<(int, int)> intervals, List<int> instanceIds)
 	{
-		doorSideConstraints[side] = new DoorSideConstraint{type= DoorSideConstraint.Type.Intervals, intervals=intervals};
+		doorSideConstraints[side] = new DoorSideConstraint{type= DoorSideConstraint.Type.Entrances, intervals=intervals, entranceRoomInstanceId= instanceIds};
 		return this;
 		
 	}
@@ -141,7 +142,7 @@ public struct RoomPlacement
 		return Functions.vec2IGlobalToLoc(pos, rotationId, centerOfRotation);
 	}
 
-	public bool  canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
+	public bool canPlaceDoorOnSide(Vector2I globalSide, Vector2I pos)
 	{
 		var side = Functions.vec2IGlobalToLoc(globalSide, rotationId, Vector2I.Zero);
 		var constraint = roomType.doorSideConstraints[side];
@@ -200,7 +201,7 @@ public struct RoomPlacement
 			}
 			
 		}
-		if(constraintType == DoorSideConstraint.Type.Intervals)
+		if(constraintType == DoorSideConstraint.Type.Entrances)
 		{
 			var localPos = toLocal(pos);
 			if (side == Vector2I.Up || side == Vector2I.Down)
@@ -439,7 +440,13 @@ public class RoomPlacementProblem
 }
 public class Map
 {
-	
+	public struct Door
+	{
+		public int from; 
+		public int to; 
+		public Vector2I position;
+	}
+	public List<Door> doors = [];
 	public Dictionary<Vector2I, Tile> tiles = [];
 	public Dictionary<int, RoomPlacement> rooms = [];
 	public Dictionary<int, RoomType> roomTypes = [];
@@ -519,6 +526,7 @@ public class Map
 		{
 			roomType.setConstraintForSide(side, DoorSideConstraint.Type.CantPlace);
 			var intervals = new List<(int, int)>();
+			var instanceIds = new List<int>();
 			foreach (var room in compoundRoomPlacement.rooms)
 			{
 				if (!room.roomType.isEntrance)
@@ -540,6 +548,7 @@ public class Map
 								.Select((pos) => Math.Abs(pos.X * globalSide.Y + pos.Y * globalSide.X)).ToList();
 							
 							intervals.Add((coordinates.Min(), coordinates.Max()));
+							instanceIds.Add(room.instanceId);
 						}
 						break;
 					}
@@ -547,7 +556,7 @@ public class Map
 			}
 			if (intervals.Count > 0)
 			{
-				roomType.setIntervalsConstraint(side, intervals);
+				roomType.setIntervalsConstraint(side, intervals, instanceIds);
 			}
 
 		}
@@ -1036,12 +1045,79 @@ public class Map
 		return Mathf.Wrap(from + to, 0, 4);
 	}
 
+	public void buildDoorList()
+	{
+		foreach (var pos in doorPositions)
+		{
+			var roomIds = getDoorConnectedRooms(pos).ToList();
+			var roomIdFrom = roomIds[0]; 
+			var roomIdTo = roomIds[1]; 
+			if (rooms[roomIdFrom].parentId == rooms[roomIdTo].parentId)
+			{
+				GD.Print($"{rooms[roomIdFrom].roomType.name} -> {rooms[roomIdTo].roomType.name} at {pos}");
+				doors.Add(new Door
+				{
+					position = pos,
+					from = roomIdFrom,
+					to = roomIdTo
+				});
+				continue;
+			}
+			foreach (var parentFrom in iterateRoomChildToParent(roomIdFrom))
+			{
+				foreach (var parentTo in iterateRoomChildToParent(roomIdTo))
+				{
+					if (parentFrom.uniqueId == parentTo.uniqueId)
+					{
+						continue;
+					}
+					GD.Print($"{parentFrom.roomType.name} -> {parentTo.roomType.name} at {pos}");
+					doors.Add(new Door
+					{
+						position = pos,
+						from = parentFrom.uniqueId,
+						to = parentTo.uniqueId
+					});
+				}
+			}
+		}
+	}
+
+	// public void buildDoorList(int parentId)
+	// {
+	// 	var room = rooms[parentId];
+	// 	foreach (var child in getChildrenOfRoom(parentId, (x) => 0))
+	// 	{
+	// 		var roomChild = rooms[child];
+	// 		foreach (var connection in room.roomType.compoundRoomPlacement.connections)
+	// 		{
+	// 			if (connection.fromRoomId == roomChild.instanceId)
+	// 			{
+	// 				var toUniqueId = -1;
+	// 				if (!connection.connectsWithParent)
+	// 				{
+	// 					toUniqueId = getChildrenOfRoom(parentId, (x) => 0).First((x) => rooms[x].instanceId == connection.toRoomId);
+	// 				}
+	// 				var globalPlacement = getRoomGlobalPlacement(roomChild.uniqueId);
+	// 				var doorGlobalPos = Functions.vec2ILocToGlobal(connection.relPosInFromRoom, globalPlacement.rotationId, globalPlacement.centerOfRotation); 
+	// 				doors.Add(new Door
+	// 				{
+	// 					from = roomChild.uniqueId,
+	// 					to = connection.connectsWithParent ? parentId : toUniqueId,
+	// 					position = doorGlobalPos
+	// 				});
+	// 			}				
+	// 		}
+	// 		buildDoorList(roomChild.uniqueId);
+	// 	}
+	// }
+
 	public void addRoomPlacement(RoomPlacement placement)
 	{
 		addRoomPlacement(placement, 0, Vector2I.Zero,[], -1);
 	}
 
-	public void addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId, 
+	public int addRoomPlacement(RoomPlacement placement, int parentRotationId, Vector2I parentCenterOfRotation, List<Connection> connectionsToPlace, int parentId, 
 		bool setTiles=true)
 	{
 		var uniqueId = currRoomId;
@@ -1067,6 +1143,7 @@ public class Map
 			if (setTiles)
 			{
 				setTilesInRect(tl, size, uniqueId);
+				placeDoorsInRefFrame(connectionsToPlace.ToList(), ownGlobalRotation, ownGlobalCoR);
 			}
 
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
@@ -1074,8 +1151,7 @@ public class Map
 				var connections = placement.roomType.compoundRoomPlacement.connections.Where((x) => x.fromRoomId == room.instanceId);
 				addRoomPlacement(room, ownGlobalRotation, ownGlobalCoR, connections.ToList(), uniqueId);
 			}
-			placeDoorsInRefFrame(connectionsToPlace.ToList(), ownGlobalRotation, ownGlobalCoR);
-			return;
+			return uniqueId;
 		}
 
 		var shiftedPlacement = placement with
@@ -1091,8 +1167,9 @@ public class Map
 		if (setTiles)
 		{
 			setTilesInRect(shiftedPlacement.getRect().Position, shiftedPlacement.getRect().Size, uniqueId);
+			placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
 		}
-		placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
+		return uniqueId;
 
 	}
 
@@ -1124,12 +1201,15 @@ public class Map
 		}
 	}
 
+	private List<Vector2I> doorPositions = [];
+
 	private void placeDoorsInRefFrame(IEnumerable<Connection> connectionsToPlace, int rotation, Vector2I origin)
 	{
 		foreach (var connection in connectionsToPlace)
 		{
 			var pos = Functions.vec2ILocToGlobal(connection.relPosInFromRoom, rotation, origin);
 			setTile(pos, getTile(pos) with { type = Tile.Type.Door });
+			doorPositions.Add(pos);
 			GD.Print($"Door: {pos}");
 		}
 	}
@@ -1195,6 +1275,38 @@ public class Map
 			return posInFrontOfDoor;
 		}
 		return null;
+	}
+	public Vector2I? getPositionInFrontOfDoorIntoRoomType(Vector2I doorTile, int roomType)
+	{
+		foreach (var posInFrontOfDoor in Functions.getNeighbours4(doorTile))
+		{
+			var tile = getTile(posInFrontOfDoor);
+			if (tile.type != Tile.Type.Ground)
+			{
+				continue;
+			}
+			if (rooms[tile.roomId].roomType.id != roomType)
+			{
+				continue;
+			}
+			return posInFrontOfDoor;
+		}
+		return null;
+	}
+
+	public IEnumerable<Vector2I> findDoorPositionsByRoomTypes(int roomTypeFrom, int roomTypeTo)
+	{
+		foreach (var door in doors)
+		{
+			var roomFrom = rooms[door.from];
+			var roomTo = rooms[door.to];
+
+			if ((roomFrom.roomType.id == roomTypeFrom && roomTo.roomType.id == roomTypeTo)
+				|| (roomTo.roomType.id == roomTypeFrom && roomFrom.roomType.id == roomTypeTo))
+			{
+				yield return door.position;
+			}
+		}
 	}
 
 	public IEnumerable<int> getDoorConnectedRooms(Vector2I pos)
