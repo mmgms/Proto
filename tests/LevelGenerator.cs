@@ -7,10 +7,21 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
+public class SpawnInfo
+{
+	public Vector2I playerSpawn;
+	public List<(Vector2I, AiController.IdleMode, Definitions.KeyId?)> npcSpawns;
+	public List<(ItemId, Vector2I)> itemSpawns=[];
+	public List<(RoomObjectId, Transform2D)> objectSpawns=[];
+
+	public Dictionary<Vector2I, Definitions.KeyId> lockedDoors = [];
+
+}
+
 public class LevelGenerator
 {
-	public MapGenerator.Map map;
-	private MapDefinitionsTests.SpawnPositions spawns;
+	public Map map;
+	private SpawnInfo spawns;
 
 	private int groundItemBlueprintId = 1;
 	private int wallItemBluePrintId = 0;
@@ -25,16 +36,16 @@ public class LevelGenerator
 	private Action<RoomObjectId, Transform3D> spawnRoomObjectAction;
 	private Func<RoomObjectId, RoomObject> getRoomObjectById;
 	private Action<Transform3D> spawnPlayerAction;
-	private Action<Transform3D, AiController.IdleMode> spawnNpcAction;
-	private Action<Transform3D, Vector3> spawnDoorAction;
+	private Action<Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction;
+	private Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction;
 	private Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile;
 
 	public LevelGenerator(
 		Func<String, RoomTheme> findRoomTheme, 
 		Action<ItemId, Vector3> spawnItemAction,
 		Action<Transform3D> spawnPlayerAction, 
-		Action<Transform3D, AiController.IdleMode> spawnNpcAction,
-		Action<Transform3D, Vector3> spawnDoorAction,
+		Action<Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction,
+		Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction,
 		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile, 
 		Action<RoomObjectId, Transform3D> spawnRoomObjectAction,
 		Func<RoomObjectId, RoomObject> getRoomObjectById
@@ -233,7 +244,12 @@ public class LevelGenerator
 					var origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up/2;
 					var transform = new Transform3D(Basis.Identity, origin);
 					transform = transform.RotatedLocal(Vector3.Up, -MathUtils.Definitions.Rotations[tile.rotationId]);
-					spawnDoorAction(transform, new Vector3(1, doorHeight, doorThickness));
+					Definitions.KeyId? keyId = null;
+					if (spawns.lockedDoors.TryGetValue(pos, out Definitions.KeyId value))
+					{
+						keyId = value;
+					} 
+					spawnDoorAction(transform, new Vector3(1, doorHeight, doorThickness), keyId);
 					break;
 			}
 		}
@@ -706,10 +722,10 @@ public class LevelGenerator
 		Vector3 pos = getVec3FromMapTileCoord(spawns.playerSpawn);
 		spawnPlayerAction(new Transform3D(Basis.Identity, pos));
 
-		foreach (var (npcSpawnPos, idleMode) in spawns.npcSpawns)
+		foreach (var (npcSpawnPos, idleMode, keyId) in spawns.npcSpawns)
 		{
 			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawnPos);
-			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), idleMode);
+			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), idleMode, keyId);
 		}
 
 		foreach (var (id, itemPos) in spawns.itemSpawns)

@@ -8,15 +8,8 @@ using System.Linq;
 
 public static class MapDefinitionsTests
 {	
-	public class SpawnPositions
-	{
-		public Vector2I playerSpawn;
-		public List<(Vector2I, AiController.IdleMode)> npcSpawns;
-		public List<(ItemId, Vector2I)> itemSpawns=[];
-		public List<(RoomObjectId, Transform2D)> objectSpawns=[];
-	}
 
-	public static async Task<SpawnPositions> test(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo> test(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		var spawns = await vaultExample(map, getRoomObjectById);
 		// await keyLockExample(map);
@@ -28,7 +21,7 @@ public static class MapDefinitionsTests
 
 	}
 
-	public static async Task<SpawnPositions> vaultExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo> vaultExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		var mainHall = map.addRoomType(new RoomType
 		{
@@ -132,13 +125,14 @@ public static class MapDefinitionsTests
 			&& Functions.getNeighbours4(x).Any((n) => map.getTile(n).type == MapGenerator.Tile.Type.Wall)	
 		).Take(2).ToList();
 
-		var spawns = new SpawnPositions
+		var spawns = new SpawnInfo
 		{
-			playerSpawn = getRandomPositionInRoomType(random, map, securityCheck),
+			playerSpawn = getRandomPositionInRoomType(random, map, outside),
 			npcSpawns = [
-				(guardsSpawns[0], AiController.IdleMode.PatrolDoor), 
-				(guardsSpawns[1], AiController.IdleMode.PatrolDoor),
+				(guardsSpawns[0], AiController.IdleMode.PatrolDoor, null), 
+				(guardsSpawns[1], AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom),
 			],
+			lockedDoors = {{doorPos, Definitions.KeyId.SecurityRoom}}
 		};
 		foreach (var i in Enumerable.Range(0, 3))
 		{
@@ -164,7 +158,7 @@ public static class MapDefinitionsTests
 			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
 
 			var p = map.iterateUnoccupiedPositionInRoom(roomId).First();
-			spawns.npcSpawns.Add((p, AiController.IdleMode.PatrolPosition));
+			spawns.npcSpawns.Add((p, AiController.IdleMode.PatrolPosition, null));
 		}
 		return spawns;
 	}

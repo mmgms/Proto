@@ -192,8 +192,8 @@ public partial class Main : Node3D
 		//
 		var levelGenerator = new LevelGenerator(findRoomThemeByFileName, spawnItem, 
 			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
-			(transf, idleMode) => spawnAiCharacter(characters.Count, transf, idleMode, null),
-			(transf, size) => spawnDoor(transf, size, null, false),
+			(transf, idleMode, keyId) => spawnAiCharacter(characters.Count, transf, idleMode, keyId),
+			(transf, size, keyId) => spawnDoor(transf, size, keyId, keyId != null),
 			(tileType, pos, rotIdx) =>
 			{
 				miniMapManager.setTile(tileType, pos, rotIdx);
@@ -1255,7 +1255,7 @@ public partial class Main : Node3D
 	}
 
 	// public float illegalActionRange = 5;
-	public void alertIllegalAction(CharacterScene who, bool checkVisible=true, float range=5)
+	public void alertIllegalAction(CharacterScene who, bool checkVisible=true, float range=10)
 	{
 		if (who != playerCharacterScene)
 		{
