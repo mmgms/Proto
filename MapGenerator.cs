@@ -51,6 +51,7 @@ public class RoomType
 	public bool isTrespassing;
 
 	public bool isObject;
+	public bool isOutside;
 	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 
 	public String roomThemeName;

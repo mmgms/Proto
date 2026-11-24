@@ -241,7 +241,7 @@ public class LevelGenerator
 					break;
 				case GridMapTile.Type.Door:
 					spawnDoorWall(gridMap.GetParent() as Node3D, tile, pos, cell);
-					var origin = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up/2;
+					var origin = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up/2;
 					var transform = new Transform3D(Basis.Identity, origin);
 					transform = transform.RotatedLocal(Vector3.Up, -MathUtils.Definitions.Rotations[tile.rotationId]);
 					Definitions.KeyId? keyId = null;
@@ -476,19 +476,15 @@ public class LevelGenerator
 	private void spawnStraightWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
-		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up / 2;
 
-		var outerRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
-		var mtileOuter = map.getTile(pos+outerRoomOffset);
+		var outerRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var mtileOuter = map.getTile(pos + outerRoomOffset);
 
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomOuter = map.getRoomPlacement(mtileOuter.roomId);
 
-		var roomThemeOuter = findRoomTheme("");
-		if (roomOuter != null)
-		{
-			roomThemeOuter = findRoomTheme(roomOuter.Value.roomType.roomThemeName);
-		}
+		RoomTheme roomThemeOuter = findRoomThemeForOuterRoom(room, roomOuter);
 
 		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
 
@@ -504,33 +500,60 @@ public class LevelGenerator
 		parentNode.RotateY(-MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
+	private RoomTheme findRoomThemeForOuterRoom(RoomPlacement room, RoomPlacement? roomOuter)
+	{
+		var roomThemeOuter = findRoomTheme("");
+		if (roomOuter != null)
+		{
+			var isOutside = roomOuter.Value.roomType.isOutside;
+			if (!isOutside)
+			{
+				roomThemeOuter = findRoomTheme(roomOuter.Value.roomType.roomThemeName);
+			}
+			else
+			{
+				if (room.parentId != -1)
+				{
+
+					var parentRoom = map.getRoomPlacement(room.parentId).Value;
+					if (!parentRoom.roomType.isOutside)
+					{	
+						roomThemeOuter = findRoomTheme(parentRoom.roomType.roomThemeName);
+					}
+					else
+					{
+						return findRoomTheme(room.roomType.roomThemeName);
+					}
+				}
+				else
+				{
+					return findRoomTheme(room.roomType.roomThemeName);
+				}
+			}
+		}
+
+		return roomThemeOuter;
+	}
+
+
 	private void spawnCornerWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
-		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
 		
-		var topRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var topRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
 		var mtileTop = map.getTile(pos+topRoomOffset);
 		var roomTop = map.getRoomPlacement(mtileTop.roomId);
 
-		var leftRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Left, tile.rotationId);
+		var leftRoomOffset = Functions.rotateVec2I(Vector2I.Left, tile.rotationId);
 		var mtileleft = map.getTile(pos+leftRoomOffset);
 		var roomleft = map.getRoomPlacement(mtileleft.roomId);
-
-		var roomThemeTop = findRoomTheme("");
-		if (roomTop != null)
-		{
-			roomThemeTop = findRoomTheme(roomTop.Value.roomType.roomThemeName);
-		}
-
-		var roomThemeleft = findRoomTheme("");
-		if (roomleft != null)
-		{
-			roomThemeleft = findRoomTheme(roomleft.Value.roomType.roomThemeName);
-		}
-
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
+
+		var roomThemeTop = findRoomThemeForOuterRoom(room, roomTop);
+
+		var roomThemeleft = findRoomThemeForOuterRoom(room, roomleft);
 
 		var topMesh = getOuterSWMesh(roomThemeTop.wallMaterial);
 		var leftMesh = getLeftCWMesh(roomThemeleft.wallMaterial);
@@ -550,20 +573,16 @@ public class LevelGenerator
 	private void spawnDoorWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
-		parentNode.Position = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
+		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
 		
-		var topRoomOffset = MathUtils.Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
+		var topRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
 		var mtileTop = map.getTile(pos+topRoomOffset);
 		var roomTop = map.getRoomPlacement(mtileTop.roomId);
-
-		var roomThemeTop = findRoomTheme("");
-		if (roomTop != null)
-		{
-			roomThemeTop = findRoomTheme(roomTop.Value.roomType.roomThemeName);
-		}
-
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
+
+		var roomThemeTop = findRoomThemeForOuterRoom(room, roomTop);
+
 
 		var topMesh = getOuterDWMesh(roomThemeTop.wallMaterial);
 		var inner = getInnerDWMesh(roomThemeInner.wallMaterial);
@@ -656,7 +675,7 @@ public class LevelGenerator
 			if (map.getTile(pos).type == MapGenerator.Tile.Type.Wall)
 			{
 				var rotationId = 0;
-				if (MathUtils.Functions.isOnCorner(border, roomRect.Size))
+				if (Functions.isOnCorner(border, roomRect.Size))
 				{
 					if (border.X == 0 && border.Y == 0)
 					{
@@ -746,7 +765,7 @@ public class LevelGenerator
 	private static Vector3 getVec3FromMapTileCoord(Vector2I npcSpawn)
 	{
 		var cell = new Vector3I(npcSpawn.X, 0, npcSpawn.Y);
-		var pos = MathUtils.Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
+		var pos = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
 		return pos;
 	}
 

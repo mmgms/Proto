@@ -196,6 +196,7 @@ public static class MapDefinitionsTests
 		var sol = await map.solveConstraintProblem(random, problem);
 
 		var store = map.addCompoundRoomType(sol);
+		map.roomTypes[store].roomThemeName = "vault";
 
 		var outside = map.addCompoundRoomType([new RoomPlacement{
 			centerOfRotation = Vector2I.Zero,
@@ -204,6 +205,7 @@ public static class MapDefinitionsTests
 		}], 4);
 		map.roomTypes[outside].roomThemeName = "outside";
 		map.roomTypes[outside].debugChar = "O";
+		map.roomTypes[outside].isOutside = true;
 
 		map.addRoomPlacement(new RoomPlacement
 		{
