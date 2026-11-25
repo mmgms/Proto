@@ -502,7 +502,7 @@ public partial class Main : Node3D
 
 	private Vector3I getGridIdxPerCharacter(CharacterScene characterScene)
 	{
-		return MathUtils.Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
+		return Functions.GetGridIdxFromPos(characterScene.GlobalPosition, Vector3.One);
 	}
 
 	public RoomObject getRoomObjectById(RoomObjectId id)
@@ -514,11 +514,13 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.SpeedPills), 2, 3);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower), 4);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.AllyBrick), 5);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
@@ -539,7 +541,7 @@ public partial class Main : Node3D
 		};
 		updateDisguiseLabel();
 
-		playerMoneyAmount = new GenericUtils.Stat(13, float.PositiveInfinity); 
+		playerMoneyAmount = new GenericUtils.Stat(13, 0, float.PositiveInfinity); 
 		updateMoneyLabel();
 		playerMoneyAmount.OnChanged += (x) => updateMoneyLabel();
 	}
@@ -857,7 +859,7 @@ public partial class Main : Node3D
 			isFacingObstacle, getDirectionIntoLadder, 
 			(g, i, p, d) => shootProjectile(instance, g, i, p, d),
 			(i, p, d, ch) => throwProjectile(instance, i, p, d, ch),
-			(i) => useItem(instance, i),
+			useItemAction: (i) => useItem(instance, i),
 			(i, p, d) => performMeleeAttack(instance, i, p, d),
 			getCharacterThrowLockon
 			);
@@ -1380,6 +1382,8 @@ public partial class Main : Node3D
 		}
 	}
 
+	private float hpIncreaseHpPills = 20;
+
 	public void useItem(CharacterScene character, CharacterScene.ItemSlot slot)
 	{
 		switch (slot.item.id)
@@ -1389,6 +1393,12 @@ public partial class Main : Node3D
 				alertNoise(projectileScene.GlobalPosition, granadeNoiseRange);
 				explode(projectileScene.GlobalPosition, granadeExplosionRange);
 				projectileScene.destroyed = true;
+				break;
+			case ItemId.HealthPills:
+				character.hp.increase(hpIncreaseHpPills);
+				break;
+			case ItemId.SpeedPills:
+				character.speed.increaseTemporary(1.0f, 10);
 				break;
 			default:
 				break;

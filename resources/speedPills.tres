@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://dil0733yduly"]
+
+[ext_resource type="PackedScene" uid="uid://dgnvgsiwncjl0" path="res://scenes/items/SpeedPills.tscn" id="1_xnxjq"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_avs65"]
+
+[resource]
+script = ExtResource("2_avs65")
+id = 15
+canBeStacked = true
+canBeUsed = true
+packedScene = ExtResource("1_xnxjq")
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

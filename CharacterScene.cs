@@ -77,7 +77,8 @@ public partial class CharacterScene : Node3D
 
 	public Vector3 lastDesiredAimDirection;
 
-	public float speed = 2;
+	private const float baseSpeed = 2;
+	public Stat speed = new Stat(baseSpeed, baseSpeed, float.PositiveInfinity);
 	private float speedLadder = 1.5f;
 
 	private float angVelRope = 0.5f;
@@ -226,9 +227,10 @@ public partial class CharacterScene : Node3D
 		setupModeHsm();
 	}
 
+	private const float baseHp = 100;
 	private void setupHp(bool enableHeadHitbox)
 	{
-		hp = new Stat(100, 100);
+		hp = new Stat(baseHp, baseHp, baseHp);
 		hitBoxBody.OnHit += (x) =>
 		{
 			var data = x as Definitions.DamageInfo;
@@ -562,7 +564,7 @@ public partial class CharacterScene : Node3D
 						movementHsm.handleEvent(ladderEnterEvent);
 					}
 				}
-				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed, gravity, accellGround);
+				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed.value, gravity, accellGround);
 			},
 			onHandleEventAction = (e) =>
 			{
@@ -600,7 +602,7 @@ public partial class CharacterScene : Node3D
 					}
 				}
 
-				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed, gravity, accellAir);
+				applyVelocityCharacterBody(delta, lastLocalMovementDirection * speed.value, gravity, accellAir);
 			},
 			onExitAction = () =>
 			{
@@ -740,7 +742,7 @@ public partial class CharacterScene : Node3D
 				{
 					this.LookAt(this.GlobalPosition + lastDesiredHeading);
 				}
-				this.GlobalPosition += lastGlobalMovementDirection * speed * delta; 
+				this.GlobalPosition += lastGlobalMovementDirection * speed.value * delta; 
 			}
 		});
 
@@ -821,6 +823,7 @@ public partial class CharacterScene : Node3D
 	public void process(float delta)
 	{
 		modeHsm.onProcess(delta);
+		speed.processTempChange(delta);
 		//DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
 	}
 

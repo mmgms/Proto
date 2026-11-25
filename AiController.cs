@@ -175,7 +175,7 @@ public class AiController
 		var idleState = new CompoundState("Idle", [idleChild, followCharacterState], new StateCallbacks
 		{
 			onEnterAction = () => {
-				characterScene.speed = speedIdle;
+				characterScene.speed.forceValue(speedIdle);
 				currentTarget = null;
 			},
 			onProcessAction = (delta) =>
@@ -210,7 +210,7 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
-				characterScene.speed = speedInvestigate;
+				characterScene.speed.forceValue(speedInvestigate);
 				planPath(lastBody.Position);
 			}, 
 			onProcessAction = (delta) =>
@@ -241,7 +241,7 @@ public class AiController
 			onEnterAction = () =>
 			{
 				characterScene.addDisguiseCompromised(currentTarget.disguiseWearing.Value);
-				characterScene.speed = speedAgggro;
+				characterScene.speed.forceValue(speedAgggro);
 				timeTargetLost = 0;
 			},
 			onProcessAction = (delta) =>
@@ -554,7 +554,7 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
-				characterScene.speed = speedInvestigate;
+				characterScene.speed.forceValue(speedInvestigate);
 				planPath(lastNoisePos);
 			},
 			onExitAction = () =>
