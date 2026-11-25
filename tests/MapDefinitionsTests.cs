@@ -130,8 +130,8 @@ public static class MapDefinitionsTests
 		{
 			playerSpawn = getRandomPositionInRoomType(random, map, outside),
 			npcSpawns = [
-				(new Transform2D(0, guardsSpawns[0]), AiController.IdleMode.PatrolDoor, null), 
-				(new Transform2D(0, guardsSpawns[1]), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom),
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[0]), idleMode = AiController.IdleMode.PatrolDoor}, 
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[1]), idleMode = AiController.IdleMode.FollowWall, keyId = Definitions.KeyId.SecurityRoom},
 			],
 			lockedDoors = {{doorPos, Definitions.KeyId.SecurityRoom}}
 		};
@@ -163,7 +163,7 @@ public static class MapDefinitionsTests
 			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
 
 			var p = map.iterateUnoccupiedPositionInRoom(roomId).First();
-			spawns.npcSpawns.Add((new Transform2D(0, p), AiController.IdleMode.PatrolPosition, null));
+			spawns.npcSpawns.Add(new NpcSpawn {transform = new Transform2D(0, p), idleMode = AiController.IdleMode.PatrolPosition});
 		}
 		return spawns;
 	}
@@ -251,10 +251,17 @@ public static class MapDefinitionsTests
 		{
 			lockedDoors = {{pos, Definitions.KeyId.SecurityRoom}},
 			npcSpawns = [
-				(new Transform2D(0, guardsSpawns[0]), AiController.IdleMode.PatrolDoor, null),
-				(new Transform2D(0, guardsSpawns[1]), AiController.IdleMode.PatrolDoor, null),
-				(new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), AiController.IdleMode.PatrolPosition, null),
-				(new Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom)],
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[0]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[1]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn {
+					transform = new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), 
+					idleMode = AiController.IdleMode.PatrolPosition,
+					npcType = Definitions.NpcType.ShopKeeper},
+				new NpcSpawn {
+					transform = new  Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
+					idleMode = AiController.IdleMode.FollowWall, 
+					keyId = Definitions.KeyId.SecurityRoom}
+			],
 			objectSpawns = [
 				(RoomObjectId.Loot, new Transform2D(0, getRandomPositionInRoomType(random, map, backRoom))
 				)

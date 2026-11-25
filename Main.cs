@@ -198,7 +198,7 @@ public partial class Main : Node3D
 		//
 		var levelGenerator = new LevelGenerator(findRoomThemeByFileName, (id, loc) => spawnItem(id, loc), 
 			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
-			(transf, idleMode, keyId) => spawnAiCharacter(characters.Count, transf, idleMode, keyId),
+			(npcType, transf, idleMode, keyId) => spawnAiCharacter(npcType, characters.Count, transf, idleMode, keyId),
 			(transf, size, keyId) => spawnDoor(transf, size, keyId, keyId != null),
 			(tileType, pos, rotIdx) =>
 			{
@@ -393,13 +393,13 @@ public partial class Main : Node3D
 
 	private void spawnAiCharacter(CharacterSpawnerScene characterSpawnerScene, int id, Definitions.KeyId? keyId)
 	{
-		spawnAiCharacter(id, characterSpawnerScene.Transform, characterSpawnerScene.idleMode, keyId);
+		spawnAiCharacter(Definitions.NpcType.Guard, id, characterSpawnerScene.Transform, characterSpawnerScene.idleMode, keyId);
 	}
 
-	private void spawnAiCharacter(int id, Transform3D transform3D, AiController.IdleMode idleMode, Definitions.KeyId? keyId)
+	private void spawnAiCharacter(Definitions.NpcType npcType, int id, Transform3D transform3D, AiController.IdleMode idleMode, Definitions.KeyId? keyId)
 	{
 		var transform = transform3D;
-		var character = spawnCharacter(id, transform, false);
+		var character = spawnCharacter(id, transform, false, npcType);
 
 		characters.Add(character);
 
@@ -839,7 +839,7 @@ public partial class Main : Node3D
 
 	private float zoomedInCameraFov = 60;
 
-	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer)
+	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer, Definitions.NpcType? npcType=null)
 	{
 		var instance = characterScene.Instantiate() as CharacterScene;
 		charactersParent.AddChild(instance);
@@ -851,7 +851,7 @@ public partial class Main : Node3D
 			transform,
 			characterModelInstance,
 			isPlayer ? CharacterScene.MovementMode.Player : CharacterScene.MovementMode.Npc,
-			isPlayer ? false : true,
+			enableHeadHitbox: (isPlayer || npcType.Value == Definitions.NpcType.ShopKeeper) ? false : true,
 			() => getClimbInfo(instance), 
 			() => getIsInLadderTile(instance.Position), 
 			isFacingObstacle, getDirectionIntoLadder, 

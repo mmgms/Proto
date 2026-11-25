@@ -7,10 +7,23 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
+public struct NpcSpawn
+{
+	public Transform2D transform;
+	public AiController.IdleMode idleMode;
+	public Definitions.KeyId? keyId = null;
+	public Definitions.NpcType npcType = Definitions.NpcType.Guard;
+
+	public NpcSpawn()
+	{
+	}
+
+}
 public class SpawnInfo
 {
 	public Vector2I playerSpawn;
-	public List<(Transform2D, AiController.IdleMode, Definitions.KeyId?)> npcSpawns = [];
+
+	public List<NpcSpawn> npcSpawns = [];
 	public List<(ItemId, Vector2I)> itemSpawns=[];
 	public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 
@@ -36,7 +49,7 @@ public class LevelGenerator
 	private Action<RoomObjectId, Transform3D> spawnRoomObjectAction;
 	private Func<RoomObjectId, RoomObject> getRoomObjectById;
 	private Action<Transform3D> spawnPlayerAction;
-	private Action<Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction;
+	private Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction;
 	private Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction;
 	private Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile;
 
@@ -44,7 +57,7 @@ public class LevelGenerator
 		Func<String, RoomTheme> findRoomTheme, 
 		Action<ItemId, Vector3> spawnItemAction,
 		Action<Transform3D> spawnPlayerAction, 
-		Action<Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction,
+		Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction,
 		Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction,
 		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile, 
 		Action<RoomObjectId, Transform3D> spawnRoomObjectAction,
@@ -741,11 +754,15 @@ public class LevelGenerator
 		Vector3 pos = getVec3FromMapTileCoord(spawns.playerSpawn);
 		spawnPlayerAction(new Transform3D(Basis.Identity, pos));
 
-		foreach (var (npcSpawnTrans, idleMode, keyId) in spawns.npcSpawns)
+		foreach (var npcSpawn in spawns.npcSpawns)
 		{
-			var npcSpawnPos = npcSpawnTrans.Origin;
+			var npcSpawnPos = npcSpawn.transform.Origin;
 			Vector3 posNpc = getVec3FromMapTileCoord(Functions.toVec2I(npcSpawnPos));
-			spawnNpcAction(new Transform3D(Basis.Identity.Rotated(Vector3.Up, npcSpawnTrans.Rotation), posNpc), idleMode, keyId);
+			spawnNpcAction(
+				npcSpawn.npcType,
+				new Transform3D(Basis.Identity.Rotated(Vector3.Up, npcSpawn.transform.Rotation), posNpc), 
+				npcSpawn.idleMode, 
+				npcSpawn.keyId);
 		}
 
 		foreach (var (id, itemPos) in spawns.itemSpawns)
