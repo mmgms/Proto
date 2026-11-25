@@ -4,7 +4,9 @@ using Godot;
 public enum RoomObjectId
 {
 None,
-MetalDetector
+MetalDetector,
+Loot,
+ShopCounter
 }
 
 
@@ -14,7 +16,9 @@ public partial class RoomObject: Resource
 	[Export]
 	public RoomObjectId id;
 	[Export]
-	public String name;	
+	public String name;
+	[Export]
+	public Material material;	
 	[Export]
 	public Vector2I size;	
 }

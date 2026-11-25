@@ -52,4 +52,7 @@ public partial class Item: Resource
 	[Export]
 	public Gun gunInfo;
 
+	[Export]
+	public float shopCost = 10 ;
+
 }

@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 public class SpawnInfo
 {
 	public Vector2I playerSpawn;
-	public List<(Vector2I, AiController.IdleMode, Definitions.KeyId?)> npcSpawns = [];
+	public List<(Transform2D, AiController.IdleMode, Definitions.KeyId?)> npcSpawns = [];
 	public List<(ItemId, Vector2I)> itemSpawns=[];
 	public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 
@@ -102,10 +102,10 @@ public class LevelGenerator
 	}
 
 	private Dictionary<Vector2I, GridMapTile> tiles;
-	public async Task generate()
+	public async Task generate(Random random)
 	{
-		map = new MapGenerator.Map();
-		spawns = await MapDefinitionsTests.test(map, getRoomObjectById);
+		map = new Map();
+		spawns = await MapDefinitionsTests.test(random, map, getRoomObjectById);
 
 		tiles = iterateMapAndGenerateTiles(map);
 
@@ -741,10 +741,11 @@ public class LevelGenerator
 		Vector3 pos = getVec3FromMapTileCoord(spawns.playerSpawn);
 		spawnPlayerAction(new Transform3D(Basis.Identity, pos));
 
-		foreach (var (npcSpawnPos, idleMode, keyId) in spawns.npcSpawns)
+		foreach (var (npcSpawnTrans, idleMode, keyId) in spawns.npcSpawns)
 		{
-			Vector3 posNpc = getVec3FromMapTileCoord(npcSpawnPos);
-			spawnNpcAction(new Transform3D(Basis.Identity, posNpc), idleMode, keyId);
+			var npcSpawnPos = npcSpawnTrans.Origin;
+			Vector3 posNpc = getVec3FromMapTileCoord(Functions.toVec2I(npcSpawnPos));
+			spawnNpcAction(new Transform3D(Basis.Identity.Rotated(Vector3.Up, npcSpawnTrans.Rotation), posNpc), idleMode, keyId);
 		}
 
 		foreach (var (id, itemPos) in spawns.itemSpawns)

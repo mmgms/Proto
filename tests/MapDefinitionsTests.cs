@@ -9,10 +9,10 @@ using System.Linq;
 public static class MapDefinitionsTests
 {	
 
-	public static async Task<SpawnInfo> test(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo> test(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		// var spawns = await vaultExample(map, getRoomObjectById);
-		var spawns = await storeExample(map, getRoomObjectById);
+		var spawns = await storeExample(random, map, getRoomObjectById);
 		// await keyLockExample(map);
 		// await houseExample(map);
 		// await constraintTest(map);
@@ -130,8 +130,8 @@ public static class MapDefinitionsTests
 		{
 			playerSpawn = getRandomPositionInRoomType(random, map, outside),
 			npcSpawns = [
-				(guardsSpawns[0], AiController.IdleMode.PatrolDoor, null), 
-				(guardsSpawns[1], AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom),
+				(new Transform2D(0, guardsSpawns[0]), AiController.IdleMode.PatrolDoor, null), 
+				(new Transform2D(0, guardsSpawns[1]), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom),
 			],
 			lockedDoors = {{doorPos, Definitions.KeyId.SecurityRoom}}
 		};
@@ -163,13 +163,13 @@ public static class MapDefinitionsTests
 			spawns.itemSpawns.Add((ItemId.Granade, getRandomPositionInRoom(random, map, roomId)));
 
 			var p = map.iterateUnoccupiedPositionInRoom(roomId).First();
-			spawns.npcSpawns.Add((p, AiController.IdleMode.PatrolPosition, null));
+			spawns.npcSpawns.Add((new Transform2D(0, p), AiController.IdleMode.PatrolPosition, null));
 		}
 		return spawns;
 	}
 
 
-	public static async Task<SpawnInfo> storeExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo> storeExample(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		var storeFront = map.addRoomType(new RoomType
 		{
@@ -185,10 +185,17 @@ public static class MapDefinitionsTests
 			debugChar = "B"
 		}.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Type.ReservedForEntrance));
 
-		var seed = -284409592;
-		//seed = System.Environment.TickCount;
-		var random = new Random(seed);
-		GD.Print($"Seed: {seed}");
+		var shop = map.addRoomType(new RoomType
+		{
+			name = "shop",
+			size = new Vector2I(5, 6),
+			debugChar = "S"
+		}
+		.setConstraintForSide(Vector2I.Left, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Right, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.CantPlace)
+		
+		);
 
 		var problem = new RoomPlacementProblem();
 		problem.connect(storeFront, 0, backRoom, 0);
@@ -199,12 +206,25 @@ public static class MapDefinitionsTests
 		map.roomTypes[store].name = "store";
 		map.roomTypes[store].roomThemeName = "vault";
 		map.roomTypes[store].isTrespassing = true;
+		map.roomTypes[store].allowedDisguises = [CharacterScene.DisguiseType.Guard];
 
-		var outside = map.addCompoundRoomType([new RoomPlacement{
-			centerOfRotation = Vector2I.Zero,
-			roomType = map.roomTypes[store],
-			finalSize = map.roomTypes[store].size
-		}], 4);
+		var outside = map.addCompoundRoomType([
+			new RoomPlacement
+			{
+				instanceId = 0,
+				centerOfRotation = Vector2I.Zero,
+				roomType = map.roomTypes[store],
+				finalSize = map.roomTypes[store].size
+			},
+			new RoomPlacement
+			{
+				instanceId = 1,
+				centerOfRotation = new Vector2I(20, 5),
+				rotationId = 3,
+				roomType = map.roomTypes[shop],
+				finalSize = map.roomTypes[shop].size
+			}
+		], 4);
 		map.roomTypes[outside].name = "outside";
 		map.roomTypes[outside].roomThemeName = "outside";
 		map.roomTypes[outside].debugChar = "O";
@@ -220,25 +240,59 @@ public static class MapDefinitionsTests
 		var pos = map.findDoorPositionsByRoomTypes(outside, backRoom).First();
 		var posFrontRoom = map.findDoorPositionsByRoomTypes(outside, storeFront).First();
 		var outsideId = map.findRoomPlacementByRoomTypeId(outside).Value;
+		var shopId = map.findRoomPlacementByRoomTypeId(shop).Value;
 
 		var posGuard = map.getPositionInFrontOfDoorIntoRoomType(posFrontRoom, outside).Value;
-		var guardsSpawns = Functions.getNeighbours4(posGuard).Where((x) => 
-			map.getTile(x).type == MapGenerator.Tile.Type.Ground
-			&& Functions.getNeighbours4(x).Any((n) => map.getTile(n).type == MapGenerator.Tile.Type.Wall)	
-		).Take(2).ToList();
+		var guardsSpawns = getGuardSpawnFromInFrontOfDoorPos(map, posGuard);
 
+		var (shopOwnerRot, shopOwnerSpawn) = map.getGlobalTransformFromLocalInRoomId(2, new Vector2I(1, 4), shopId);
 
 		var spawns = new SpawnInfo
 		{
-			playerSpawn = map.iterateUnoccupiedPositionInRoom(outsideId).First(),
 			lockedDoors = {{pos, Definitions.KeyId.SecurityRoom}},
 			npcSpawns = [
-				(guardsSpawns[0], AiController.IdleMode.PatrolDoor, null),
-				(guardsSpawns[1], AiController.IdleMode.PatrolDoor, null),
-				(map.iterateUnoccupiedPositionInRoom(outsideId).First(), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom)]
+				(new Transform2D(0, guardsSpawns[0]), AiController.IdleMode.PatrolDoor, null),
+				(new Transform2D(0, guardsSpawns[1]), AiController.IdleMode.PatrolDoor, null),
+				(new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), AiController.IdleMode.PatrolPosition, null),
+				(new Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), AiController.IdleMode.FollowWall, Definitions.KeyId.SecurityRoom)],
+			objectSpawns = [
+				(RoomObjectId.Loot, new Transform2D(0, getRandomPositionInRoomType(random, map, backRoom))
+				)
+			]
+
 		};
 
+		var allShopRooms = map.iterateAllRoomsOfType(shop).ToList();
+
+		if (getRoomObjectById != null)
+		{
+			foreach (var roomId in allShopRooms)
+			{
+				var id = map.addObject((int)RoomObjectId.ShopCounter, getRoomObjectById(RoomObjectId.ShopCounter).size, new Vector2I(0, 3), 0, roomId);
+
+				var globPlacement = map.getRoomGlobalPlacement(id); 
+				var objTranform = new Transform2D(
+					MathUtils.Definitions.Rotations[globPlacement.rotationId], 
+					globPlacement.centerOfRotation);
+				spawns.objectSpawns.Add((RoomObjectId.ShopCounter, objTranform));
+				
+			}
+			
+		}
+
+		spawns.playerSpawn = map.iterateUnoccupiedPositionInRoom(shopId).First();
+
+
 		return spawns;
+
+	}
+
+	private static List<Vector2I> getGuardSpawnFromInFrontOfDoorPos(Map map, Vector2I pos)
+	{
+		return Functions.getNeighbours4(pos).Where((x) => 
+			map.getTile(x).type == MapGenerator.Tile.Type.Ground
+			&& Functions.getNeighbours4(x).Any((n) => map.getTile(n).type == MapGenerator.Tile.Type.Wall)	
+		).Take(2).ToList();
 
 	}
 	private static Vector2I getRandomPositionInRoomType(Random random, Map map, int roomTypeId)

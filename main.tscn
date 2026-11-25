@@ -29,6 +29,7 @@
 [ext_resource type="Resource" uid="uid://c6hxtx3qqspi" path="res://resources/remote_mine_controller.tres" id="19_come4"]
 [ext_resource type="Resource" uid="uid://dvn8n0epvaxiy" path="res://resources/ally_brick.tres" id="20_4k2k6"]
 [ext_resource type="Resource" uid="uid://bkudbgf5twt55" path="res://resources/room_objects/metal_detector.tres" id="21_4lmeg"]
+[ext_resource type="Resource" uid="uid://twtlwtho2vyt" path="res://resources/room_objects/shop_counter.tres" id="22_d2t1y"]
 [ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
 [ext_resource type="PackedScene" uid="uid://bt3vr8xlkgvjw" path="res://resources/ExplosionScene.tscn" id="25_0rl1p"]
 [ext_resource type="Resource" uid="uid://316o5nqi03k5" path="res://resources/room_themes/vault.tres" id="28_ok6jj"]
@@ -40,6 +41,7 @@
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
+[ext_resource type="PackedScene" uid="uid://ea0h0tos0ry7" path="res://loot_scene.tscn" id="34_0cp0l"]
 [ext_resource type="PackedScene" uid="uid://bh8pymlc8hqxv" path="res://mini_map_manager.tscn" id="38_come4"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_g56q4"]
@@ -82,7 +84,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager", "moneyAmountLabel")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -108,7 +110,7 @@ woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
 allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4"), ExtResource("20_4k2k6")])
-allRoomObjects = Array[Object]([ExtResource("21_4lmeg")])
+allRoomObjects = Array[Object]([ExtResource("21_4lmeg"), ExtResource("22_d2t1y")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 lockedOnUi = NodePath("CanvasLayer/LockedOnUi")
 previewThrowMeshinstance = NodePath("ThrowPreviewMesh")
@@ -126,6 +128,8 @@ floorMesh = SubResource("QuadMesh_g56q4")
 roomThemes = Array[Object]([ExtResource("28_ok6jj"), ExtResource("29_facbu"), ExtResource("30_b1qrp")])
 defaultTheme = ExtResource("30_facbu")
 illegalItemDetectorScene = ExtResource("32_h8e4i")
+lootScene = ExtResource("34_0cp0l")
+moneyAmountLabel = NodePath("CanvasLayer/Money")
 disguiseScene = ExtResource("17_0odxb")
 explosionScene = ExtResource("25_0rl1p")
 
@@ -197,10 +201,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -557.0
-offset_top = -302.0
-offset_right = -517.0
-offset_bottom = -278.0
+offset_left = -19.0
+offset_top = 29.0
+offset_right = 21.0
+offset_bottom = 53.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_fonts/font = ExtResource("5_kek77")
@@ -269,6 +273,15 @@ theme_override_fonts/font = ExtResource("5_kek77")
 offset_right = 40.0
 offset_bottom = 40.0
 texture = ExtResource("28_qsp4k")
+
+[node name="Money" type="Label" parent="CanvasLayer" unique_id=513592347]
+offset_left = 7.0
+offset_top = 529.0
+offset_right = 47.0
+offset_bottom = 564.0
+theme_override_colors/font_color = Color(0.10810001, 0.47, 0.10810001, 1)
+theme_override_fonts/font = ExtResource("5_kek77")
+theme_override_font_sizes/font_size = 32
 
 [node name="MiniMapManager" parent="." unique_id=254350995 instance=ExtResource("38_come4")]
 

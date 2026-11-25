@@ -145,11 +145,16 @@ public partial class Main : Node3D
 	[Export]
 	public MiniMapManager miniMapManager;
 
+	private Random random;
 	public override void _Ready()
 	{
 		Engine.MaxFps = 60;
 
 		Input.MouseMode = Input.MouseModeEnum.Captured;
+		var seed = -284409592;
+		//seed = System.Environment.TickCount;
+		random = new Random(seed);
+		GD.Print($"Seed: {seed}");
 
 		miniMapManager.setup(() => playerCharacterScene.GlobalTransform);
 
@@ -169,6 +174,7 @@ public partial class Main : Node3D
 
 		setupThrowActionPreview();
 		getCamera().Fov = regularCameraFov;
+
 
 	}
 
@@ -190,7 +196,7 @@ public partial class Main : Node3D
 	{
 		world = new World();
 		//
-		var levelGenerator = new LevelGenerator(findRoomThemeByFileName, spawnItem, 
+		var levelGenerator = new LevelGenerator(findRoomThemeByFileName, (id, loc) => spawnItem(id, loc), 
 			(transf) => spawnPlayer(transf.Translated(Vector3.Up)),
 			(transf, idleMode, keyId) => spawnAiCharacter(characters.Count, transf, idleMode, keyId),
 			(transf, size, keyId) => spawnDoor(transf, size, keyId, keyId != null),
@@ -202,7 +208,7 @@ public partial class Main : Node3D
 			getRoomObjectById);
 
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
-		await levelGenerator.generate();
+		await levelGenerator.generate(random);
 
 		map = levelGenerator.map;
 		world.rooms = levelGenerator.map.rooms;
@@ -532,11 +538,20 @@ public partial class Main : Node3D
 			updateDisguiseStatusLabel();
 		};
 		updateDisguiseLabel();
+
+		playerMoneyAmount = new GenericUtils.Stat(13, float.PositiveInfinity); 
+		updateMoneyLabel();
+		playerMoneyAmount.OnChanged += (x) => updateMoneyLabel();
 	}
 
 	private void updateDisguiseLabel()
 	{
 		disguiseLabel.Text = playerCharacterScene.disguiseWearing.ToString();
+	}
+
+	private void updateMoneyLabel()
+	{
+		moneyAmountLabel.Text = $"{playerMoneyAmount.value:0.00}$";
 	}
 
 
@@ -579,7 +594,9 @@ public partial class Main : Node3D
 				}
 				if (lastInteractable.getActionDescription != null)
 				{
-					interactionDescription.Text = lastInteractable.getActionDescription(lastInteractable.CanInteract(null));
+					var canInteract = lastInteractable.CanInteract(null);
+					interactionDescription.Text = lastInteractable.getActionDescription(canInteract);
+					GenericUtils.NodeUtilities.SetLabelOverrideColor(interactionDescription, canInteract ? Colors.Green: Colors.Red);
 				}
 			},
 			onHandleEventAction = (e) =>
@@ -1021,8 +1038,73 @@ public partial class Main : Node3D
 		if (id == RoomObjectId.MetalDetector)
 		{
 			spawnIllegalItemDetector(transform);
+			return;
 		}
-	} 
+		if (id == RoomObjectId.Loot)
+		{
+			spawnLoot(transform);
+			return;
+		}
+
+		if (id == RoomObjectId.ShopCounter)
+		{
+			var obj = getRoomObjectById(id);
+			spawnObstacle(transform, obj.size, obj.material);
+			var from = transform.Translated(Vector3.Up * obstaclesHeight).Origin;
+			var to = from + transform.Basis.X * (obj.size.X-1);
+			spawnItemsOnCounter(4, from, to);
+			return;
+		}
+	}
+
+	private float obstaclesHeight = 1.1f;
+	public void spawnObstacle(Transform3D transform, Vector2I size, Material material)
+	{
+		var parent = new Node3D();
+		var staticBody = new StaticBody3D();
+		var collision = new CollisionShape3D();
+		var shape = new BoxShape3D();
+		shape.Size = new Vector3(size.X, obstaclesHeight, size.Y );
+		collision.Shape = shape;
+		parent.AddChild(staticBody);
+		staticBody.AddChild(collision);
+		collision.Shape = shape;
+
+		var meshInstance = new MeshInstance3D();
+		var mesh = new BoxMesh();
+		mesh.Size = new Vector3(size.X, obstaclesHeight, size.Y );
+		meshInstance.Mesh = mesh;
+		meshInstance.MaterialOverride = material;
+		parent.AddChild(meshInstance);
+
+		var offset = new Vector3{Y = obstaclesHeight/2, X = (float)(size.X-1)/2, Z = (float)(size.Y-1)/2};
+		staticBody.Position = offset;
+		meshInstance.Position = offset;
+
+		GetTree().CurrentScene.AddChild(parent);
+		parent.Transform = transform;
+
+		foreach (var pos in Functions.enumerateSize(Vector2I.Zero, size))
+		{
+			var cell = Functions.GetGridIdxFromPos(transform.Origin + Vector3.Up/2
+				+ transform.Basis.X * pos.X
+				+ transform.Basis.Z * pos.Y, Vector3.One);
+			world.setTile(cell, world.getTile(cell) with {type = Tile.Type.Solid});
+		}
+	}
+
+	public void spawnItemsOnCounter(int num, Vector3 fromPos, Vector3 toPos)
+	{
+		var itemList = allItems.Where((x) => x.packedScene != null).ToList();
+		GenericUtils.ListUtils.Shuffle(random, itemList);
+
+		foreach (var i in Enumerable.Range(0, num))
+		{
+			spawnItem(itemList[i].id, fromPos + (float)i/(num-1) * (toPos - fromPos), true);
+		}
+
+	}
+
 
 	[Export]
 	public PackedScene illegalItemDetectorScene;
@@ -1045,6 +1127,36 @@ public partial class Main : Node3D
 		}
 
 	}
+	[Export]
+	public PackedScene lootScene;
+	[Export]
+	public Label moneyAmountLabel;
+	private float lootMoneyValue = 10;
+	private GenericUtils.Stat playerMoneyAmount;
+	public void spawnLoot(Transform3D transform)
+	{
+		var instance = lootScene.Instantiate() as LootScene;
+		GetTree().CurrentScene.AddChild(instance);
+		instance.setup(transform.Origin, lootMoneyValue);
+		instance.interactable3D.getActionDescription = (enabled) =>
+		{
+			if (enabled)
+			{
+				return $"Pick Up Loot ({lootMoneyValue}$)";
+			}
+			return "";
+		};
+		instance.interactable3D.canInteract = (x) =>
+		{
+			return true;
+		};
+		instance.interactable3D.onInteraction = (x) =>
+		{
+			playerMoneyAmount.increase(instance.moneyValue);
+			instance.QueueFree();
+		};
+
+	}	
 
 	private CharacterScene getCharacterThrowLockon(Vector3 from, Vector3 direction, float maxRange)
 	{
@@ -1565,6 +1677,38 @@ public partial class Main : Node3D
 		};
 	}
 
+	private void setupItemBuyable(ProjectileScene instance, Item item, Action pickedUpAction = null)
+	{
+		instance.interactable3D.SetEnabled(true);
+
+		instance.interactable3D.canInteract = (x) =>
+		{
+			return playerMoneyAmount.value >= item.shopCost;
+		};
+
+		instance.interactable3D.onInteraction = (x) =>
+		{
+			var newItemSlot = new CharacterScene.ItemSlot{item=item, itemSceneControlledId=instance.controlledSceneId};
+			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(newItemSlot);
+			if (pickedUpAction != null)
+			{
+				pickedUpAction();
+			}
+			instance.destroyed = true;
+			playerCharacterScene.inventory.addItem(newItemSlot, slot);
+			playerMoneyAmount.increase(-item.shopCost);
+		};
+
+		instance.interactable3D.getActionDescription = (available) =>
+		{
+			if (available)
+			{
+				return $"Buy {item.id} ({item.shopCost}$)";
+			}	
+			return $"Cannot Afford";
+		};
+	}
+
 	public IEnumerable<CharacterScene> collectCharactersInRange(Vector3 pos, float range)
 	{
 		var areas = PhysicsUtils.Queries.CollectAreasInRadius3D(this.GetWorld3D().DirectSpaceState, pos, Definitions.Layers.hitboxLayer, range);
@@ -1652,7 +1796,7 @@ public partial class Main : Node3D
 
 	}
 
-	public void spawnItem(ItemId itemId, Vector3 location)
+	public void spawnItem(ItemId itemId, Vector3 location, bool setAsBuyable=false)
 	{
 		var instance = projectileScene.Instantiate() as ProjectileScene;
 
@@ -1664,7 +1808,14 @@ public partial class Main : Node3D
 			item.packedScene.Instantiate() as Node3D, 
 			(p, n) => {}, (hb) => {} );
 		instance.setAsRigidBody();
-		setupProjectileInteractable(instance, item);
+		if (setAsBuyable)
+		{
+			setupItemBuyable(instance, item);
+		}
+		else
+		{
+			setupProjectileInteractable(instance, item);
+		}
 
 		projectiles[currentProjId] = instance;
 		currentProjId += 1;

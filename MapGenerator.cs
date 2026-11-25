@@ -765,6 +765,7 @@ public class Map
 			toRect = to.Value.getRect();
 		}
 
+
 		foreach (var pos in enumerateSide(fromRect.Position, fromRect.Size, side))
 		{
 			if (to.HasValue)
@@ -1050,6 +1051,10 @@ public class Map
 		foreach (var pos in doorPositions)
 		{
 			var roomIds = getDoorConnectedRooms(pos).ToList();
+			if (roomIds.Count < 2)
+			{
+				continue;
+			}
 			var roomIdFrom = roomIds[0]; 
 			var roomIdTo = roomIds[1]; 
 			if (rooms[roomIdFrom].parentId == rooms[roomIdTo].parentId)
@@ -1143,13 +1148,13 @@ public class Map
 			if (setTiles)
 			{
 				setTilesInRect(tl, size, uniqueId);
-				placeDoorsInRefFrame(connectionsToPlace.ToList(), ownGlobalRotation, ownGlobalCoR);
+				placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR);
 			}
 
 			foreach (var room in placement.roomType.compoundRoomPlacement.rooms)
 			{
-				var connections = placement.roomType.compoundRoomPlacement.connections.Where((x) => x.fromRoomId == room.instanceId);
-				addRoomPlacement(room, ownGlobalRotation, ownGlobalCoR, connections.ToList(), uniqueId);
+				var connections = placement.roomType.compoundRoomPlacement.connections.Where((x) => x.fromRoomId == room.instanceId).ToList();
+				addRoomPlacement(room, ownGlobalRotation, ownGlobalCoR, connections, uniqueId);
 			}
 			return uniqueId;
 		}
@@ -1292,6 +1297,14 @@ public class Map
 			return posInFrontOfDoor;
 		}
 		return null;
+	}
+
+	public (int, Vector2I) getGlobalTransformFromLocalInRoomId(int rotationId, Vector2I localPos, int roomid)
+	{
+		var globalPlacement = getRoomGlobalPlacement(roomid);
+		
+		return (addRotations(rotationId, globalPlacement.rotationId), 
+			Functions.vec2ILocToGlobal(localPos, globalPlacement.rotationId, globalPlacement.centerOfRotation));
 	}
 
 	public IEnumerable<Vector2I> findDoorPositionsByRoomTypes(int roomTypeFrom, int roomTypeTo)

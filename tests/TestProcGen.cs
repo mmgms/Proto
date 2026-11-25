@@ -11,8 +11,13 @@ public partial class TestProcGen : Node2D
 	RoomPlacementPartialSolution currentSolution;
 	public override void _Ready()
 	{
+		var seed = -284409592;
+		//seed = System.Environment.TickCount;
+		var random = new Random(seed);
+		GD.Print($"Seed: {seed}");
+
 		map = new Map();
-		MapDefinitionsTests.test(map, null);
+		MapDefinitionsTests.test(random, map, null);
 		return;
 
 	}
