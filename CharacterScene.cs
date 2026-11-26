@@ -71,7 +71,7 @@ public partial class CharacterScene : Node3D
 	private Event crouchToggleRequestEvent = new Event("CrouchToggle");
 
 	private Vector3 lastKnockBackVelocity;
-	private Event explosionEvent = new Event("Explosion");
+	private Event knockBackEvent = new Event("KnockBack");
 
 	private Vector2 lastLocalMovementDirection;
 	public Vector3 lastGlobalMovementDirection;
@@ -241,8 +241,8 @@ public partial class CharacterScene : Node3D
 			var data = x as Definitions.DamageInfo;
 			if (data.isExplosion)
 			{
-				lastKnockBackVelocity = data.explosionCenter.DirectionTo(hitBoxBody.GlobalPosition) * data.explosionKnockBack; 
-				movementHsm.handleEvent(explosionEvent);
+				lastKnockBackVelocity = data.explosionCenter.DirectionTo(getCenterOfBody()) * data.explosionKnockBack; 
+				movementHsm.handleEvent(knockBackEvent);
 
 				if (takeExplosionDamage)
 				{
@@ -559,7 +559,7 @@ public partial class CharacterScene : Node3D
 		crouchHsm.enterInitial();
 	}
 
-	private Vector3 positionStartAirborne;
+	private Vector3 positionTopAirborne;
 	private float minDistancePerFallDamage = 3;
 	private float hpLossPerDistance = 10;
 
@@ -611,10 +611,11 @@ public partial class CharacterScene : Node3D
 		{
 			onEnterAction = () =>
 			{
-				positionStartAirborne = this.GlobalPosition;
+				resetTopPositionFallDamage();
 			},
 			onProcessAction = (delta) =>
 			{
+				updateTopPositionFallDamage();
 				if (characterBody3D.IsOnFloor())
 				{
 					movementHsm.handleEvent(landedEvent);
@@ -633,12 +634,7 @@ public partial class CharacterScene : Node3D
 			},
 			onExitAction = () =>
 			{
-				var distanceFell = Math.Abs(positionStartAirborne.Y - this.GlobalPosition.Y);
-				if(distanceFell > minDistancePerFallDamage)
-				{
-					
-					hp.increase(-distanceFell*hpLossPerDistance);
-				}
+				applyFallDamage();
 			}
 		});
 
@@ -746,8 +742,8 @@ public partial class CharacterScene : Node3D
 			.addTransition(ropeState.getId(), airborneState.getId(), jumpRequestEvent)
 			.addTransition(ropeState.getId(), groundedState.getId(), ropeExitEvent)
 
-			.addTransition(ladderState.getId(), airborneState.getId(), explosionEvent)
-			.addTransition(ropeState.getId(), airborneState.getId(), explosionEvent)
+			.addTransition(ladderState.getId(), airborneState.getId(), knockBackEvent)
+			.addTransition(ropeState.getId(), airborneState.getId(), knockBackEvent)
 			;
 
 
@@ -755,7 +751,7 @@ public partial class CharacterScene : Node3D
 		{
 			onHandleEventAction = (e) =>
 			{
-				if (e.Equals(explosionEvent))
+				if (e.Equals(knockBackEvent))
 				{
 					applyImpulseVelocity(lastKnockBackVelocity);
 				}
@@ -767,9 +763,25 @@ public partial class CharacterScene : Node3D
 				return latestClimbInfo.canClimb;
 			})
 			.addTransition(climbingState.getId(), controlledState.getId(), climbEndedEvent)
-			.addTransition(climbingState.getId(), controlledState.getId(), explosionEvent)
+			.addTransition(climbingState.getId(), controlledState.getId(), knockBackEvent)
 			;
 	}
+
+	private void resetTopPositionFallDamage()
+	{
+		positionTopAirborne = Vector3.Down * float.PositiveInfinity;
+	}
+
+
+	private void applyFallDamage()
+	{
+		var distanceFell = Math.Abs(positionTopAirborne.Y - this.GlobalPosition.Y);
+		if (distanceFell > minDistancePerFallDamage)
+		{
+			hp.increase(-distanceFell * hpLossPerDistance);
+		}
+	}
+
 
 	private int currentVelocity;
 
@@ -786,10 +798,53 @@ public partial class CharacterScene : Node3D
 				this.GlobalPosition += lastGlobalMovementDirection * speed.value * delta; 
 			}
 		});
+		var airborneState = new AtomicState("Airborne", new StateCallbacks
+		{
+			onEnterAction = () =>
+			{
+				characterBody3D.GlobalPosition = this.GlobalPosition;
+				resetTopPositionFallDamage();
+			},
+			onProcessAction = (delta) =>
+			{
+				updateTopPositionFallDamage();
+				this.GlobalPosition = characterBody3D.GlobalPosition;
+				if (characterBody3D.IsOnFloor())
+				{
+					movementHsm.handleEvent(landedEvent);
+					return;
+				}
+				applyVelocityCharacterBody(delta, Vector2.Zero, gravity, accellAir);
+			},
+			onExitAction = () =>
+			{
+				applyFallDamage();
+			}
+		});
 
-		movementHsm = new CompoundState("Mode", [groundedState]);
+		movementHsm = new CompoundState("Mode", 
+			[groundedState, airborneState], new StateCallbacks
+			{
+				onHandleEventAction = (e) =>
+				{
+					if (e.Equals(knockBackEvent))
+					{
+						applyImpulseVelocity(lastKnockBackVelocity);
+					}
+				}
+			})
+			.addTransition(groundedState.getId(), airborneState.getId(), knockBackEvent)
+			.addTransition(airborneState.getId(), groundedState.getId(), landedEvent)
+			;
 	}
 
+	private void updateTopPositionFallDamage()
+	{
+		if (this.GlobalPosition.Y > positionTopAirborne.Y)
+		{
+			positionTopAirborne = this.GlobalPosition;
+		}
+	}
 
 	public void applyImpulseVelocity(Vector3 velocity)
 	{
@@ -944,6 +999,10 @@ public partial class CharacterScene : Node3D
 	}
 
 	public Vector3 getDetectPosition()
+	{
+		return getCenterOfBody();
+	}
+	public Vector3 getCenterOfBody()
 	{
 		return this.GlobalPosition + Vector3.Up * centerOfBodyHeight;
 	}
