@@ -28,6 +28,7 @@ public partial class ProjectileScene : Node3D
 		this.scene = scene;
 		var sceneScale = getSceneScale(scene.SceneFilePath);
 		this.scene.Scale = sceneScale;
+
 		var overrideCollisionScenes = GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
 		if (overrideCollisionScenes.Count > 0)
 		{
@@ -40,10 +41,7 @@ public partial class ProjectileScene : Node3D
 			});
 		}
 		this.GlobalPosition = position;
-		if (!velocity.IsZeroApprox())
-		{
-			LookAt(position + velocity);
-		}
+	
 		characterBody3D.TopLevel = true;
 		rigidBody3D.TopLevel = true;
 		rigidBody3D.Freeze = true;
@@ -133,7 +131,7 @@ public partial class ProjectileScene : Node3D
 			return;
 		}
 		projectileComponent3D.Move(delta);
-		characterBody3D.LookAt(characterBody3D.Position + characterBody3D.Velocity);
+		characterBody3D.LookAt(characterBody3D.Position + characterBody3D.Velocity, null, true);
 		this.Position = characterBody3D.Position;
 		this.GlobalBasis = characterBody3D.GlobalBasis;
 

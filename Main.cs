@@ -692,7 +692,14 @@ public partial class Main : Node3D
 			onProcessAction = (delta) =>
 			{
 				processPlayerInput(delta);
+
+				cameraFollowPlayer();
+				
+				var (pos, dir) = viewModel.getThrowPositionDirection();
+				playerCharacterScene.setThrowPositionDirection(pos, dir);
+
 				playFootsteps(delta);
+
 				aggroWaypointsManager.process();
 				throwActionPreview.show(
 					playerCharacterScene.getThrowPosition(), 
@@ -707,6 +714,7 @@ public partial class Main : Node3D
 				}
 
 				updateAreaInfoLabel();
+
 				miniMapManager.updateCharacterPositions(delta);
 				miniMapManager.moveCameraToPlayer();
 			},
@@ -773,6 +781,7 @@ public partial class Main : Node3D
 					processObjects(delta);
 					processDebug();
 					processBodies();
+
 				}
 			})
 			.addTransition(playingState.getId(), gameOver.getId(), gameOverEvent);
@@ -2054,7 +2063,6 @@ public partial class Main : Node3D
 		playerController.process(delta);
 		interactionHsm.onProcess(delta);
 		playerCharacterScene.setDesiredAimDirection(-getCamera().GlobalBasis.Z);
-		cameraFollowPlayer();
 	}
 
 	private void cameraFollowPlayer()

@@ -1010,14 +1010,23 @@ public partial class CharacterScene : Node3D
 		return this.GlobalPosition + Vector3.Up * headHeight;
 	}
 
+	private Vector3 throwPosition;
+	private Vector3 throwDirection;
+
+	public void setThrowPositionDirection(Vector3 pos, Vector3 dir)
+	{
+		throwPosition = pos;
+		throwDirection = dir;
+	}
+
 	public Vector3 getThrowPosition()
 	{
-		return getHeadPosition() + this.GlobalBasis.X * 0.2f;
+		return throwPosition;
 	}
 
 	public Vector3 getThrowDirection()
 	{
-		return lastDesiredAimDirection.Rotated(this.GlobalBasis.X.Normalized(), Mathf.DegToRad(45));
+		return throwDirection;
 	}
 
 	public Vector3 getDetectPosition()

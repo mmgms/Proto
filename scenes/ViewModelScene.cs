@@ -27,6 +27,11 @@ public partial class ViewModelScene : Node3D
 		this.getItemScale = getItemScale;
 	}
 
+	public (Vector3, Vector3) getThrowPositionDirection()
+	{
+		return (itemScaleParent.GlobalPosition, itemScaleParent.GlobalTransform.Basis.Z);
+	}
+
 	public async Task equipItem(Item item, float duration)
 	{
 

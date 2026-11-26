@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://cibmqd8j2psv2"]
 
 [ext_resource type="Script" uid="uid://cc3b4ab2oxq3k" path="res://ProjectileScene.cs" id="1_pwb47"]
-[ext_resource type="Script" uid="uid://h3eqdiouuw0p" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="2_pwb47"]
+[ext_resource type="Script" uid="uid://c1odja1vf58ge" path="res://GodotModulesDotNet/dotnetclasses/interactions/Interactable3D.cs" id="2_pwb47"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_8lruo"]
 size = Vector3(0.1, 0.1, 1)
