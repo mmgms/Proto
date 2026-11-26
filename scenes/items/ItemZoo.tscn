@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://dltk2saurc2va"]
+
+[ext_resource type="PackedScene" uid="uid://bjgx3byp8ppk8" path="res://scenes/items/AllyBrick.tscn" id="1_naewk"]
+[ext_resource type="PackedScene" uid="uid://chnfw4f4m8s3g" path="res://scenes/items/Brick.tscn" id="2_y5kmg"]
+[ext_resource type="PackedScene" uid="uid://6cb6gohfgaah" path="res://scenes/items/Thrower.tscn" id="3_wnych"]
+[ext_resource type="PackedScene" uid="uid://dgnvgsiwncjl0" path="res://scenes/items/SpeedPills.tscn" id="4_pycsb"]
+[ext_resource type="PackedScene" uid="uid://bjtc32ra1ewlf" path="res://scenes/items/Knife.tscn" id="5_a5jsq"]
+[ext_resource type="PackedScene" uid="uid://b7xrq860brdue" path="res://scenes/items/MineDetonator.tscn" id="6_0b761"]
+[ext_resource type="PackedScene" uid="uid://dqpxjxmgprx1x" path="res://scenes/items/ProximityMine.tscn" id="7_pu6ff"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
+size = Vector3(0.10044861, 0.019088745, 0.30072784)
+
+[node name="ItemZoo" type="Node3D" unique_id=364336118]
+
+[node name="Brick" parent="." unique_id=1336809618 instance=ExtResource("1_naewk")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.5306941, 0, 0)
+
+[node name="Brick2" parent="." unique_id=322308128 instance=ExtResource("2_y5kmg")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.3514388, 0, 0)
+
+[node name="Thrower" parent="." unique_id=1120966694 instance=ExtResource("3_wnych")]
+transform = Transform3D(2.3144016, 0, 0, 0, 2.3144016, 0, 0, 0, 2.3144016, 0, 0, 0)
+
+[node name="SpeedPills" parent="." unique_id=1493618536 instance=ExtResource("4_pycsb")]
+transform = Transform3D(0.32769722, 0, 0, 0, 0.32769722, 0, 0, 0, 0.32769722, 0.47105175, 0, 0)
+
+[node name="Knife" parent="." unique_id=941679159 instance=ExtResource("5_a5jsq")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.37910023, 0, 0)
+
+[node name="ProximityMine" parent="." unique_id=1578422949 instance=ExtResource("6_0b761")]
+transform = Transform3D(0.43884084, 0, 0, 0, 0.43884084, 0, 0, 0, 0.43884084, 0.7077279, 0, 0)
+
+[node name="ProximityMine2" parent="." unique_id=379903935 instance=ExtResource("7_pu6ff")]
+transform = Transform3D(1.193159, 0, 0, 0, 1.193159, 0, 0, 0, 1.193159, 1.1289321, 0, 0)
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=451824247]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.37710404, -0.0020980835, -0.05157852)
+mesh = SubResource("BoxMesh_8lruo")

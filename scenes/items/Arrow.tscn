@@ -16,6 +16,6 @@ material_override = ExtResource("1_rkpup")
 mesh = SubResource("BoxMesh_gls2c")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1972196192]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0.5)
 material_override = ExtResource("2_v4jx3")
 mesh = SubResource("BoxMesh_8lruo")

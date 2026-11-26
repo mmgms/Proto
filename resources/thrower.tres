@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="Item" format=3 uid="uid://cv35q253kmtuj"]
 
 [ext_resource type="Script" uid="uid://4sfyfmblyujl" path="res://Gun.cs" id="1_4noe1"]
+[ext_resource type="PackedScene" uid="uid://6cb6gohfgaah" path="res://scenes/items/Thrower.tscn" id="2_6jtgo"]
 [ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="2_fno5q"]
 
 [sub_resource type="Resource" id="Resource_ya6lm"]
@@ -10,6 +11,7 @@ metadata/_custom_type_script = "uid://4sfyfmblyujl"
 [resource]
 script = ExtResource("2_fno5q")
 id = 7
+packedScene = ExtResource("2_6jtgo")
 isGun = true
 gunInfo = SubResource("Resource_ya6lm")
 metadata/_custom_type_script = "uid://b8bnr2ie8r16b"

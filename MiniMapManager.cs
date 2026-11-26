@@ -21,6 +21,7 @@ public partial class MiniMapManager: Node
 	private Func<Transform3D> getPlayerTransform;
 
 	private Vector2I tileSize = Vector2I.One * 16;
+	private Vector2I size = new Vector2I(200, 172);
 
 	private float cameraSpeed;
 
@@ -29,6 +30,9 @@ public partial class MiniMapManager: Node
 
 		this.getPlayerTransform = getPlayerTransform;
 		cameraSpeed = tileSize.X/2;
+		setFullScreen(false);
+		subViewportContainer.CustomMinimumSize = size;
+		(subViewportContainer.GetChild(0) as SubViewport).Size = size;
 
 	}
 	private bool fullScreen;
@@ -47,7 +51,7 @@ public partial class MiniMapManager: Node
 		}
 		else
 		{
-			subViewportContainer.SetAnchorsPreset(Control.LayoutPreset.BottomRight, true);
+			subViewportContainer.SetAnchorsPreset(Control.LayoutPreset.TopRight, true);
 		}
 	}
 

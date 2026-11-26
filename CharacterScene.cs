@@ -373,6 +373,17 @@ public partial class CharacterScene : Node3D
 
 	public bool canChangeEquipment;
 
+	public delegate void Shooting(float duration);
+	public event Shooting OnShooting;
+	public delegate void Reloading(float duration);
+	public event Reloading OnReloading;
+	public delegate void ThrowReleased(float duration);
+	public event ThrowReleased OnThrowReleased;
+	public delegate void UsingItem(Item item, float duration);
+	public event UsingItem OnUsingItem;
+	public delegate void EquipItem(Item item, float duration);
+	public event EquipItem OnEquipItem;
+
 	private void setupCombatHsm()
 	{
 		var idle = new AtomicState("Idle", new StateCallbacks
@@ -393,17 +404,19 @@ public partial class CharacterScene : Node3D
 			{
 				combatHsm.handleEvent(shootingEnterEvent);
 				shootEquippedProjectile();
+				OnShooting?.Invoke(shootDuration);
 			}
 		});
 		var usingItem = new AtomicState("UsingItem", new StateCallbacks
 		{
 			onEnterAction = () =>
 			{
+
 				combatHsm.handleEvent(usingItemEnterEvent);
-				
 				var itemSlot = inventory.getItem(currentSelectedItemSlot);
 				reduceCurrentItemAmount();
 				useItemAction(itemSlot);
+				OnUsingItem?.Invoke(itemSlot.item, useDuration);
 			}
 		});
 		var reloadProjectile = new AtomicState("Reload", new StateCallbacks
@@ -411,6 +424,7 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () =>
 			{
 				combatHsm.handleEvent(reloadEnterEvent);
+				OnReloading?.Invoke(reloadDuration);
 			}
 		});
 
@@ -426,20 +440,19 @@ public partial class CharacterScene : Node3D
 			},
 			onExitAction = () =>
 			{
-				OnUnChargeThrow?.Invoke();
-				
+				OnUnChargeThrow?.Invoke();			
 			}
 		});
 
 		var throwReleased = new AtomicState("ThrowReleased", new StateCallbacks
 		{
 			onEnterAction = () =>
-
 			{
 				var itemSlot = inventory.getItem(currentSelectedItemSlot);
 				reduceCurrentItemAmount();
 				throwAction(itemSlot, getThrowPosition(), getThrowDirection(), characterLockedOn);
 				combatHsm.handleEvent(throwReleasedEnterEvent);
+				OnThrowReleased?.Invoke(throwDuration);
 			}
 		});
 
@@ -466,6 +479,7 @@ public partial class CharacterScene : Node3D
 			{
 				selectSlot(lastSlotRequestIdx);
 				combatHsm.handleEvent(equipEnter);	
+				OnEquipItem?.Invoke(getItemEquipped(), equipDuration);
 			}
 		});
 
@@ -508,6 +522,14 @@ public partial class CharacterScene : Node3D
 		}
 	}
 
+	private Item getItemEquipped()
+	{
+		if (isGunEquipped())
+		{
+			return getItemsInSlot(currentSelectedGunSlot);
+		}
+		return getItemsInSlot(currentSelectedItemSlot);
+	}
 
 	private bool canShoot()
 	{
@@ -1016,6 +1038,14 @@ public partial class CharacterScene : Node3D
 	public void requestSelectSlot(int idx)
 	{
 		if (idx < 0 || idx > inventory.getCapacity()-1)
+		{
+			return;
+		}
+		if (currentSelectedItemSlot == idx)
+		{
+			return;
+		}
+		if (getItemsInSlot(idx) == null)
 		{
 			return;
 		}

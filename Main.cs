@@ -103,7 +103,7 @@ public partial class Main : Node3D
 
 	public CharacterScene playerCharacterScene;
 
-	private Node3D viewModel;
+	private ViewModelScene viewModel;
 
 	private FPSCameraController3D fPSCameraController3D;
 	private PlayerController playerController;
@@ -155,6 +155,8 @@ public partial class Main : Node3D
 		//seed = System.Environment.TickCount;
 		random = new Random(seed);
 		GD.Print($"Seed: {seed}");
+
+		buildItemScaleCache();
 
 		miniMapManager.setup(() => playerCharacterScene.GlobalTransform);
 
@@ -254,11 +256,12 @@ public partial class Main : Node3D
 	private void setupCamera()
 	{
 		this.fPSCameraController3D = new FPSCameraController3D(
-					cameraYaw.GetChild(0).GetChild(0) as Camera3D,
+					getCamera(),
 					cameraYaw.GetChild(0) as Node3D, cameraYaw).SetMouseInputCallback();
 
-		viewModel = viewModelScene.Instantiate() as Node3D;
+		viewModel = viewModelScene.Instantiate() as ViewModelScene;
 		getCamera().AddChild(viewModel);
+		viewModel.setup(getItemScale);
 	}
 
 
@@ -544,6 +547,20 @@ public partial class Main : Node3D
 		playerMoneyAmount = new GenericUtils.Stat(13, 0, float.PositiveInfinity); 
 		updateMoneyLabel();
 		playerMoneyAmount.OnChanged += (x) => updateMoneyLabel();
+
+		playerCharacterScene.OnEquipItem += (i, d) =>
+		{
+			_ = viewModel.equipItem(i, d);	
+		};
+		playerCharacterScene.OnAim += (g) => viewModel.aim();
+		playerCharacterScene.OnUnAim += viewModel.unAim;
+		playerCharacterScene.OnChargingThrow += viewModel.chargeThrow;
+		playerCharacterScene.OnUnChargeThrow += viewModel.unChargeThrow;
+		playerCharacterScene.OnThrowReleased += viewModel.releaseThrow;
+		playerCharacterScene.OnUsingItem += viewModel.use;
+		playerCharacterScene.OnShooting += viewModel.shoot;
+		playerCharacterScene.OnReloading += viewModel.reload;
+
 	}
 
 	private void updateDisguiseLabel()
@@ -1418,6 +1435,34 @@ public partial class Main : Node3D
 
 	public float proximityMineRange = 2;
 
+	[Export]
+	public PackedScene itemZoo;
+
+	private Dictionary<String, Vector3> itemScaleCache = [];
+
+	private void buildItemScaleCache()
+	{
+		var itemZooInstance = itemZoo.Instantiate() as Node3D;
+
+		GetTree().CurrentScene.AddChild(itemZooInstance);
+		itemZooInstance.Hide();
+
+		foreach (var child in GenericUtils.NodeUtilities.FindChildren(itemZooInstance, (x) => !string.IsNullOrEmpty(x.SceneFilePath)))
+		{
+			var node3d = child as Node3D;
+			itemScaleCache[node3d.SceneFilePath] = node3d.Scale;
+		}
+	}
+
+	private Vector3 getItemScale(String scenePath)
+	{
+		if (!itemScaleCache.TryGetValue(scenePath, out Vector3 value))
+		{
+			return Vector3.One;
+		}
+		return value;
+	}
+
 	private void setupProjectile(ProjectileScene instance, CharacterScene character, Item item, Vector3 position, Vector3 velocity, CharacterScene lockedOnCharacter, int sceneControlledId)
 	{ 
 		if (item.id == ItemId.RemoteMine)
@@ -1428,7 +1473,7 @@ public partial class Main : Node3D
 			character.addItem(remoteItem, slotIdx, 1, currentProjId);
 			
 		}
-		instance.setup(currentProjId, position, velocity, item.packedScene.Instantiate() as Node3D,
+		instance.setup(currentProjId, position, velocity, item.packedScene.Instantiate() as Node3D, getItemScale,
 			(p, n) =>
 			{
 				if (item.id == ItemId.Knife)
@@ -1517,7 +1562,11 @@ public partial class Main : Node3D
 					var rope = spawnRope((instance.scene.FindChild("GHTail") as Node3D).GlobalPosition);
 					instance.enabled = false;
 					setupItemInteractable(instance, item, () => {rope.destroyed = true;});
+					return;
 				}
+				instance.setAsRigidBody();
+				setupItemInteractable(instance, item);
+				return;
 
 			},
 			(hb) =>
@@ -1878,7 +1927,7 @@ public partial class Main : Node3D
 		var item = allItems.First((x) => x.id == itemId);
 
 		instance.setup(currentProjId, location, Vector3.Zero, 
-			item.packedScene.Instantiate() as Node3D, 
+			item.packedScene.Instantiate() as Node3D, getItemScale, 
 			(p, n) => {}, (hb) => {} );
 		instance.setAsRigidBody();
 		if (setAsBuyable)
@@ -2063,7 +2112,7 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
+		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
 		//debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);

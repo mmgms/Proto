@@ -19,18 +19,25 @@ public partial class ProjectileScene : Node3D
 	public Node3D scene;
 	public int id;
 	public int controlledSceneId;
-	public void setup(int id, Vector3 position, Vector3 velocity, Node3D scene, Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide, int controlledSceneId=-1)
+	public void setup(int id, Vector3 position, Vector3 velocity, Node3D scene, Func<String, Vector3> getSceneScale,
+		Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide, int controlledSceneId=-1)
 	{
 		this.id = id;
 		this.controlledSceneId = controlledSceneId;
 		AddChild(scene);
 		this.scene = scene;
+		var sceneScale = getSceneScale(scene.SceneFilePath);
+		this.scene.Scale = sceneScale;
 		var overrideCollisionScenes = GenericUtils.NodeUtilities.FindChildren(scene, (x) => x is CollisionShape3D);
 		if (overrideCollisionScenes.Count > 0)
 		{
 			var shape3d = (overrideCollisionScenes[0] as CollisionShape3D).Shape;
 			var ownCollsionShapes =  GenericUtils.NodeUtilities.FindChildren(this, (x) => x is CollisionShape3D);
-			ownCollsionShapes.ForEach ((x) => (x as CollisionShape3D).Shape = shape3d);
+			ownCollsionShapes.ForEach ((x) => {
+				(x as CollisionShape3D).Shape = shape3d;
+				(x as CollisionShape3D).Transform = (overrideCollisionScenes[0] as Node3D).Transform;
+				(x as CollisionShape3D).Scale = sceneScale;
+			});
 		}
 		this.GlobalPosition = position;
 		if (!velocity.IsZeroApprox())

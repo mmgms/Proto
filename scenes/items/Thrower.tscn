@@ -1,0 +1,47 @@
+[gd_scene format=3 uid="uid://6cb6gohfgaah"]
+
+[ext_resource type="Material" uid="uid://v7quiavd7pds" path="res://materials/mat_metal.tres" id="1_nk6kn"]
+[ext_resource type="Material" uid="uid://dp02ixsqjubi0" path="res://materials/mat_wood.tres" id="2_bkavq"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ybceq"]
+size = Vector3(0.026220702, 0.07126465, 0.3375643)
+
+[sub_resource type="CylinderMesh" id="CylinderMesh_nk6kn"]
+top_radius = 0.025
+bottom_radius = 0.025
+height = 0.5800781
+
+[sub_resource type="BoxMesh" id="BoxMesh_n28j1"]
+size = Vector3(0.059558105, 0.011, 0.1621709)
+
+[sub_resource type="BoxMesh" id="BoxMesh_nk6kn"]
+size = Vector3(0.09801636, 0.011, 0.09964014)
+
+[sub_resource type="BoxMesh" id="BoxMesh_bkavq"]
+size = Vector3(0.031783294, 0.011, 0.049202025)
+
+[node name="Thrower" type="Node3D" unique_id=1336809618]
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2082804609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0010498017, -0.001538083, 0.071532324)
+shape = SubResource("BoxShape3D_ybceq")
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=279716536]
+transform = Transform3D(0.48781204, 0, 0, 0, -0.011426472, -0.4876782, 0, 0.4876782, -0.011426472, 0, -0.0031494081, 0.102446966)
+material_override = ExtResource("1_nk6kn")
+mesh = SubResource("CylinderMesh_nk6kn")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=55947303]
+transform = Transform3D(-2.1322942e-08, 0.48781204, 0, -0.48781204, -2.1322942e-08, 0, 0, 0, 0.48781204, 0.001167801, -0.0059874863, -0.05898599)
+material_override = ExtResource("2_bkavq")
+mesh = SubResource("BoxMesh_n28j1")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="." unique_id=1815729343]
+transform = Transform3D(-2.1322942e-08, 0.48781204, 0, -0.48781204, -2.1322942e-08, 0, 0, 0, 0.48781204, 0.0011678005, -0.015367684, -0.07423762)
+material_override = ExtResource("2_bkavq")
+mesh = SubResource("BoxMesh_nk6kn")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="." unique_id=894357083]
+transform = Transform3D(-2.1322942e-08, 0.48781204, 0, -0.48781204, -2.1322942e-08, 0, 0, 0, 0.48781204, 0.0011678014, 0.005202768, 0.23174466)
+material_override = ExtResource("2_bkavq")
+mesh = SubResource("BoxMesh_bkavq")

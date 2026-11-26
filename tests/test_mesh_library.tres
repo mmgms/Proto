@@ -25,6 +25,14 @@ image = SubResource("Image_g56q4")
 [sub_resource type="BoxShape3D" id="BoxShape3D_27yme"]
 size = Vector3(1, 0.5, 1)
 
+[sub_resource type="QuadMesh" id="QuadMesh_t1jhp"]
+material = ExtResource("3_g56q4")
+flip_faces = true
+orientation = 1
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_g56q4"]
+size = Vector3(1, 0.15, 1)
+
 [sub_resource type="QuadMesh" id="QuadMesh_yxoo5"]
 material = ExtResource("2_t1jhp")
 orientation = 1
@@ -33,9 +41,6 @@ orientation = 1
 material = ExtResource("2_t1jhp")
 flip_faces = true
 orientation = 1
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_g56q4"]
-size = Vector3(1, 0.15, 1)
 
 [sub_resource type="QuadMesh" id="QuadMesh_cnb5v"]
 material = ExtResource("3_g56q4")
@@ -48,11 +53,6 @@ orientation = 1
 
 [sub_resource type="QuadMesh" id="QuadMesh_k0wm8"]
 material = ExtResource("2_pqrd6")
-orientation = 1
-
-[sub_resource type="QuadMesh" id="QuadMesh_t1jhp"]
-material = ExtResource("3_g56q4")
-flip_faces = true
 orientation = 1
 
 [resource]
@@ -71,38 +71,38 @@ item/171/mesh_cast_shadow = 1
 item/171/shapes = [SubResource("BoxShape3D_g56q4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)]
 item/171/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 item/171/navigation_layers = 1
-item/1563/name = "floor_vault"
-item/1563/mesh = SubResource("QuadMesh_yxoo5")
-item/1563/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1563/mesh_cast_shadow = 1
-item/1563/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
-item/1563/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1563/navigation_layers = 1
-item/1564/name = "ceil_vault"
-item/1564/mesh = SubResource("QuadMesh_7taaf")
-item/1564/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
-item/1564/mesh_cast_shadow = 1
-item/1564/shapes = [SubResource("BoxShape3D_g56q4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)]
-item/1564/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1564/navigation_layers = 1
-item/1565/name = "floor_guardRoom"
-item/1565/mesh = SubResource("QuadMesh_cnb5v")
-item/1565/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1565/mesh_cast_shadow = 1
-item/1565/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
-item/1565/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1565/navigation_layers = 1
-item/1566/name = "ceil_guardRoom"
-item/1566/mesh = SubResource("QuadMesh_0wp7i")
-item/1566/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
-item/1566/mesh_cast_shadow = 1
-item/1566/shapes = [SubResource("BoxShape3D_g56q4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)]
-item/1566/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1566/navigation_layers = 1
-item/1567/name = "floor_outside"
-item/1567/mesh = SubResource("QuadMesh_k0wm8")
-item/1567/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1567/mesh_cast_shadow = 1
-item/1567/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
-item/1567/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
-item/1567/navigation_layers = 1
+item/2138/name = "floor_vault"
+item/2138/mesh = SubResource("QuadMesh_yxoo5")
+item/2138/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2138/mesh_cast_shadow = 1
+item/2138/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
+item/2138/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2138/navigation_layers = 1
+item/2139/name = "ceil_vault"
+item/2139/mesh = SubResource("QuadMesh_7taaf")
+item/2139/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+item/2139/mesh_cast_shadow = 1
+item/2139/shapes = [SubResource("BoxShape3D_g56q4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)]
+item/2139/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2139/navigation_layers = 1
+item/2140/name = "floor_guardRoom"
+item/2140/mesh = SubResource("QuadMesh_cnb5v")
+item/2140/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2140/mesh_cast_shadow = 1
+item/2140/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
+item/2140/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2140/navigation_layers = 1
+item/2141/name = "ceil_guardRoom"
+item/2141/mesh = SubResource("QuadMesh_0wp7i")
+item/2141/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.15, 0)
+item/2141/mesh_cast_shadow = 1
+item/2141/shapes = [SubResource("BoxShape3D_g56q4"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.07, 0)]
+item/2141/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2141/navigation_layers = 1
+item/2142/name = "floor_outside"
+item/2142/mesh = SubResource("QuadMesh_k0wm8")
+item/2142/mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2142/mesh_cast_shadow = 1
+item/2142/shapes = [SubResource("BoxShape3D_27yme"), Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)]
+item/2142/navigation_mesh_transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+item/2142/navigation_layers = 1

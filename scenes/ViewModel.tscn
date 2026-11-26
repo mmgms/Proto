@@ -1,18 +1,26 @@
 [gd_scene format=3 uid="uid://b5apmdjg7u5bc"]
 
+[ext_resource type="Script" uid="uid://btkbcdu51jyo8" path="res://scenes/ViewModelScene.cs" id="1_iwcow"]
 [ext_resource type="Material" uid="uid://dcvrfsdmtsth2" path="res://materials/mat_rope.tres" id="1_phy1o"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
 size = Vector3(0.1, 0.1, 0.5)
 
-[node name="ViewModel" type="Node3D" unique_id=1372840067]
+[node name="ViewModelScene" type="Node3D" unique_id=1372840067 node_paths=PackedStringArray("itemParent")]
+script = ExtResource("1_iwcow")
+itemParent = NodePath("ItemParent")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=788874831]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.5, 0, -0.25858617)
+visible = false
 material_override = ExtResource("1_phy1o")
 mesh = SubResource("BoxMesh_8lruo")
 
 [node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=801008106]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, -0.25)
+visible = false
 material_override = ExtResource("1_phy1o")
 mesh = SubResource("BoxMesh_8lruo")
+
+[node name="ItemParent" type="Node3D" parent="." unique_id=1072136160]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 0.9999999, 0, 0, 0)

@@ -39,13 +39,14 @@
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
-[ext_resource type="MeshLibrary" uid="uid://b8ks635id0xmi" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="MeshLibrary" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
 [ext_resource type="PackedScene" uid="uid://dh2mjnrvimodk" path="res://DoorScene.tscn" id="32_htxhm"]
 [ext_resource type="PackedScene" uid="uid://ea0h0tos0ry7" path="res://loot_scene.tscn" id="34_0cp0l"]
 [ext_resource type="PackedScene" uid="uid://bh8pymlc8hqxv" path="res://mini_map_manager.tscn" id="38_come4"]
+[ext_resource type="PackedScene" uid="uid://dltk2saurc2va" path="res://scenes/items/ItemZoo.tscn" id="39_wnkbs"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_g56q4"]
 orientation = 1
@@ -133,6 +134,7 @@ defaultTheme = ExtResource("30_facbu")
 illegalItemDetectorScene = ExtResource("32_h8e4i")
 lootScene = ExtResource("34_0cp0l")
 moneyAmountLabel = NodePath("CanvasLayer/Money")
+itemZoo = ExtResource("39_wnkbs")
 disguiseScene = ExtResource("17_0odxb")
 perkList = NodePath("CanvasLayer/Perks")
 explosionScene = ExtResource("25_0rl1p")
@@ -179,8 +181,8 @@ mesh = SubResource("ImmediateMesh_qsp4k")
 [node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1440511082]
 
 [node name="RichTextLabel" type="RichTextLabel" parent="CanvasLayer" unique_id=1706142782]
-offset_left = 888.0
-offset_right = 1152.0
+offset_left = 594.0
+offset_right = 858.0
 offset_bottom = 646.0
 bbcode_enabled = true
 
