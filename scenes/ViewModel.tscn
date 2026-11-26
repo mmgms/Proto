@@ -2,13 +2,20 @@
 
 [ext_resource type="Script" uid="uid://btkbcdu51jyo8" path="res://scenes/ViewModelScene.cs" id="1_iwcow"]
 [ext_resource type="Material" uid="uid://dcvrfsdmtsth2" path="res://materials/mat_rope.tres" id="1_phy1o"]
+[ext_resource type="AudioStream" uid="uid://t3bd8c2ijj17" path="res://assets/shoot.wav" id="2_57ax6"]
+[ext_resource type="AudioStream" uid="uid://c1jlpakk75yxf" path="res://assets/reload.wav" id="3_jgffj"]
+[ext_resource type="AudioStream" uid="uid://btmcimix2kobk" path="res://assets/pills.wav" id="4_pmbwo"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_8lruo"]
 size = Vector3(0.1, 0.1, 0.5)
 
-[node name="ViewModelScene" type="Node3D" unique_id=1372840067 node_paths=PackedStringArray("itemParent")]
+[node name="ViewModelScene" type="Node3D" unique_id=1372840067 node_paths=PackedStringArray("itemParent", "audioStreamPlayer")]
 script = ExtResource("1_iwcow")
 itemParent = NodePath("ItemParent")
+audioStreamPlayer = NodePath("AudioStreamPlayer")
+shootStream = ExtResource("2_57ax6")
+reloadStream = ExtResource("3_jgffj")
+pillsStream = ExtResource("4_pmbwo")
 
 [node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=788874831]
 transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 0.5, 0, -0.25858617)
@@ -24,3 +31,5 @@ mesh = SubResource("BoxMesh_8lruo")
 
 [node name="ItemParent" type="Node3D" parent="." unique_id=1072136160]
 transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 0.9999999, 0, 0, 0)
+
+[node name="AudioStreamPlayer" type="AudioStreamPlayer" parent="." unique_id=797185136]

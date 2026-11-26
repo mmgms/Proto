@@ -694,7 +694,7 @@ public partial class Main : Node3D
 				processPlayerInput(delta);
 
 				cameraFollowPlayer();
-				
+
 				var (pos, dir) = viewModel.getThrowPositionDirection();
 				playerCharacterScene.setThrowPositionDirection(pos, dir);
 
@@ -2138,7 +2138,7 @@ public partial class Main : Node3D
 			return;
 		}
 		timeSinceLastFoostep += delta;
-		if(timeSinceLastFoostep > footstepCooldown)
+		if(timeSinceLastFoostep > 1.0f/playerCharacterScene.speed.value)
 		{
 			timeSinceLastFoostep = 0;
 			var gridIdx = MathUtils.Functions.GetGridIdxFromPos(playerCharacterScene.Position, Vector3.One);

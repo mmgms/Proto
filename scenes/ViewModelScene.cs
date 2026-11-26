@@ -6,6 +6,20 @@ public partial class ViewModelScene : Node3D
 {
 	[Export]
 	public Node3D itemParent;
+	[Export]
+	public AudioStreamPlayer audioStreamPlayer;
+	[Export]
+	public AudioStream shootStream;
+	[Export]
+	public AudioStream reloadStream;
+	[Export]
+	public AudioStream pillsStream;
+
+	public void playAudio(AudioStreamPlayer player, AudioStream audioStream)
+	{
+		player.Stream = audioStream;
+		player.Play();
+	}
 
 	private Node3D itemScaleParent;
 
@@ -114,6 +128,7 @@ public partial class ViewModelScene : Node3D
 	public void shoot(float duration)
 	{
 		killTween();
+		playAudio(audioStreamPlayer, shootStream);
 		tween = GetTree().CreateTween();
 		itemParent.Transform = itemParentOriginalTransform.Rotated(Vector3.Right, Mathf.DegToRad(20));
 		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
@@ -122,6 +137,9 @@ public partial class ViewModelScene : Node3D
 	public void reload(float duration)
 	{
 		killTween();
+
+		playAudio(audioStreamPlayer, reloadStream);
+
 		tween = GetTree().CreateTween();
 		itemParent.Transform = itemParentOriginalTransform.Translated(Vector3.Back * 0.5f);
 		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
@@ -166,6 +184,10 @@ public partial class ViewModelScene : Node3D
 	public void use(Item item, float duration)
 	{
 		killTween();
+		if (item.id == ItemId.SpeedPills || item.id == ItemId.HealthPills)
+		{
+			playAudio(audioStreamPlayer, pillsStream);
+		}
 		tween = GetTree().CreateTween();
 		itemParent.Transform = itemParentOriginalTransform.Translated((Vector3.Up + Vector3.Back) * 0.5f);
 		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
