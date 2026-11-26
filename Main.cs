@@ -1398,7 +1398,7 @@ public partial class Main : Node3D
 				character.hp.increase(hpIncreaseHpPills);
 				break;
 			case ItemId.SpeedPills:
-				character.speed.increaseTemporary(1.0f, 10);
+				character.speed.increaseTemporary(1.5f, 10);
 				break;
 			default:
 				break;
@@ -1731,7 +1731,8 @@ public partial class Main : Node3D
 		return aiControllers[characterid-1];
 	}
 	
-	public float explosionDamange = 1000;
+	public float explosionDamange = 1;
+	public float explosionKnockBackVelocity = 15;
 
 	[Export]
 	public PackedScene explosionScene;
@@ -1740,7 +1741,11 @@ public partial class Main : Node3D
 		var areas = PhysicsUtils.Queries.CollectAreasInRadius3D(this.GetWorld3D().DirectSpaceState, pos, Definitions.Layers.hitboxLayer, range);
 		foreach (var area in areas)
 		{
-			(area as HitBox3D).Hit(new Definitions.DamageInfo{damage=explosionDamange});
+			(area as HitBox3D).Hit(new Definitions.DamageInfo{
+				damage=explosionDamange, 
+				isExplosion = true, 
+				explosionCenter = pos,
+				explosionKnockBack = explosionKnockBackVelocity});
 		}
 		var instance = explosionScene.Instantiate() as ExplosionScene;
 		GetTree().CurrentScene.AddChild(instance);
@@ -2071,6 +2076,13 @@ public partial class Main : Node3D
 
 	public override void _UnhandledInput(InputEvent e)
 	{
+		if (e.IsActionPressed("restart"))
+		{
+			if (OS.IsDebugBuild())
+			{
+				GetTree().ReloadCurrentScene();
+			}
+		}
 		if (e.IsActionPressed("test"))
 		{
 			getTargetingPosition(new Vector3I(-2, 0, -1), playerCharacterScene.GlobalPosition, 4);

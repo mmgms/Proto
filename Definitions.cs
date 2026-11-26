@@ -21,4 +21,7 @@ public class DamageInfo: HitBox3D.HitData
 {
 	public float damage;
 	public bool isLethal;
+	public bool isExplosion;
+	public Vector3 explosionCenter;
+	public float explosionKnockBack;
 }

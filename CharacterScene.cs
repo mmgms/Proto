@@ -235,12 +235,20 @@ public partial class CharacterScene : Node3D
 		{
 			var data = x as Definitions.DamageInfo;
 			hp.increase(-data.damage);
+			if (data.isExplosion)
+			{
+				applyImpulseVelocity(data.explosionCenter.DirectionTo(hitBoxBody.GlobalPosition) * data.explosionKnockBack);
+			}
 		};
 		if (enableHeadHitbox)
 		{
 			hitBoxHead.OnHit += (x) =>
 			{
 				var data = x as Definitions.DamageInfo;
+				if (data.isExplosion)
+				{
+					return;
+				}
 				if (data.isLethal)
 				{
 					hp.increase(-hp.value);
