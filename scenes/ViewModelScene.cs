@@ -32,13 +32,28 @@ public partial class ViewModelScene : Node3D
 		return (itemScaleParent.GlobalPosition, itemScaleParent.GlobalTransform.Basis.Z);
 	}
 
+	Tween tween;
+
+	private void killTween()
+	{
+		if (tween != null && tween.IsRunning())
+		{
+			tween.Kill();
+		}
+	}
 	public async Task equipItem(Item item, float duration)
 	{
-
-		var tween = GetTree().CreateTween();
+		killTween();
+		tween = GetTree().CreateTween();
 		var downTrasform = itemParentOriginalTransform.Translated(Vector3.Down * 0.5f);
 		tween.TweenProperty(itemParent, "transform", downTrasform, duration);
 		await ToSignal(tween, Tween.SignalName.Finished);
+		if (item == null)
+		{
+			itemParent.Transform = itemParentOriginalTransform;
+			itemScaleParent.Transform = Transform3D.Identity;
+			return;
+		}
 
 		if (currentItem != null)
 		{
@@ -46,6 +61,40 @@ public partial class ViewModelScene : Node3D
 			currentItem = null;
 		}
 		var instance = item.packedScene.Instantiate() as Node3D;
+		overrideFovViewModel(instance);
+
+		itemScaleParent.Transform = Transform3D.Identity;
+		itemScaleParent.AddChild(instance);
+
+		var scale = getItemScale(instance.SceneFilePath);
+		instance.Scale = scale;
+
+
+		currentItem = instance;
+
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
+
+		var aabb = GenericUtils.NodeUtilities.GetSceneLocalAabb(itemScaleParent);
+		var zOffset = -aabb.Position.Z;
+
+		// GD.Print($"{item.id} -> {aabb.Size}");
+		// GD.Print($"{item.id} -> {aabb.Position}");
+		// GD.Print($"{item.id} -> {aabb.End}");
+		// itemLocalTransform = Transform3D.Identity.Translated(new Vector3(Mathf.Abs(localPos.X), 0, Mathf.Abs(localPos.Z)));
+		// itemLocalTransform = Transform3D.Identity.Translated(new Vector3(0.01f, -0.1f, Mathf.Abs(localPos.Z)));
+		// GD.Print($"{item.id} -> {zOffset}");
+
+
+		itemLocalTransform = Transform3D.Identity.Translated(new Vector3(0, 0, zOffset + 0.3f));
+		itemScaleParent.Transform = itemLocalTransform;
+
+		tween = GetTree().CreateTween();
+		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
+	}
+
+	private void overrideFovViewModel(Node3D instance)
+	{
 		foreach (var child in GenericUtils.NodeUtilities.FindChildren(instance, (x) => x is MeshInstance3D))
 		{
 			var mesh = child as MeshInstance3D;
@@ -57,47 +106,24 @@ public partial class ViewModelScene : Node3D
 			var copy = material.Duplicate() as StandardMaterial3D;
 			copy.UseFovOverride = true;
 			copy.FovOverride = viewModelFov;
-			mesh.MaterialOverride = copy as StandardMaterial3D; 
+			mesh.MaterialOverride = copy as StandardMaterial3D;
 		}
-		itemScaleParent.Transform = Transform3D.Identity;
-		itemScaleParent.AddChild(instance);
-
-		var scale = getItemScale(instance.SceneFilePath);
-		instance.Scale = scale;
-		
-		currentItem = instance;
-
-		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
-
-		var aabb = GenericUtils.NodeUtilities.GetSceneLocalAabb(itemScaleParent);
-		var zOffset = -aabb.Position.Z;
-		
-		// GD.Print($"{item.id} -> {aabb.Size}");
-		// GD.Print($"{item.id} -> {aabb.Position}");
-		// GD.Print($"{item.id} -> {aabb.End}");
-		// itemLocalTransform = Transform3D.Identity.Translated(new Vector3(Mathf.Abs(localPos.X), 0, Mathf.Abs(localPos.Z)));
-		// itemLocalTransform = Transform3D.Identity.Translated(new Vector3(0.01f, -0.1f, Mathf.Abs(localPos.Z)));
-		// GD.Print($"{item.id} -> {zOffset}");
-		
-		itemLocalTransform = Transform3D.Identity.Translated(new Vector3(0, 0, zOffset+0.3f));
-		itemScaleParent.Transform = itemLocalTransform;
-
-		tween = GetTree().CreateTween();
-		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
 	}
+
 
 	public void shoot(float duration)
 	{
-		var tween = GetTree().CreateTween();
+		killTween();
+		tween = GetTree().CreateTween();
 		itemParent.Transform = itemParentOriginalTransform.Rotated(Vector3.Right, Mathf.DegToRad(20));
 		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
 	}
 
 	public void reload(float duration)
 	{
-		var tween = GetTree().CreateTween();
-		itemParent.Transform = itemParentOriginalTransform.Translated(Vector3.Down * 0.5f);
+		killTween();
+		tween = GetTree().CreateTween();
+		itemParent.Transform = itemParentOriginalTransform.Translated(Vector3.Back * 0.5f);
 		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
 	}
 
@@ -113,20 +139,36 @@ public partial class ViewModelScene : Node3D
 
 	public void releaseThrow(float duration)
 	{
-		
+		if (currentItem == null)
+		{
+			return;
+		}
+		currentItem.QueueFree();
+		currentItem = null;
 	}
 
 	public void aim()
 	{
+		killTween();
+		tween = GetTree().CreateTween();
+		var aimTransform = itemParentOriginalTransform.Translated(-Vector3.Right  * itemParentOriginalTransform.Origin.X);
+		tween.TweenProperty(itemParent, "transform", aimTransform, 0.1f);
 		
 	}
 	public void unAim()
 	{
+		killTween();
+		tween = GetTree().CreateTween();
+		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, 0.1f);
 		
 	}
 
 	public void use(Item item, float duration)
 	{
+		killTween();
+		tween = GetTree().CreateTween();
+		itemParent.Transform = itemParentOriginalTransform.Translated((Vector3.Up + Vector3.Back) * 0.5f);
+		tween.TweenProperty(itemParent, "transform", itemParentOriginalTransform, duration);
 		
 	}
 }

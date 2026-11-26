@@ -347,7 +347,8 @@ public partial class CharacterScene : Node3D
 	private Event reloadEnterEvent = new Event("ReloadEnter");
 
 	private Event throwChargeRequestEvent = new Event("ThrowCharge");
-	private Event throwUnChargeRequestEvent = new Event("ThrowUncharge");
+	private Event throwUnChargeRequestEvent = new Event("ThrowUnchargeRequest");
+	private Event throwUnCharged = new Event("ThrowUncharged");
 	private Event throwReleaseRequestEvent = new Event("ThrowReleased");
 	private Event throwReleasedEnterEvent = new Event("ThrowReleasedEnter");
 	private Event throwCompleted = new Event("ThrowCompleted");
@@ -362,12 +363,12 @@ public partial class CharacterScene : Node3D
 	private float shootDuration = 0.1f;
 	private float reloadDuration = 1.0f;
 
-	private float throwDuration = 1.0f;
+	private float throwDuration = 0.5f;
 
 	private float throwMaxRange = 5;
 
 	private float equipDuration = 0.2f;
-	private float useDuration = 0.1f;
+	private float useDuration = 0.2f;
 
 	public CharacterScene characterLockedOn;
 
@@ -416,6 +417,9 @@ public partial class CharacterScene : Node3D
 				var itemSlot = inventory.getItem(currentSelectedItemSlot);
 				reduceCurrentItemAmount();
 				useItemAction(itemSlot);
+				
+				lastSlotRequestIdx = currentSelectedItemSlot;
+
 				OnUsingItem?.Invoke(itemSlot.item, useDuration);
 			}
 		});
@@ -441,6 +445,13 @@ public partial class CharacterScene : Node3D
 			onExitAction = () =>
 			{
 				OnUnChargeThrow?.Invoke();			
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(throwUnChargeRequestEvent))
+				{
+					combatHsm.handleEvent(throwUnCharged);
+				}
 			}
 		});
 
@@ -451,6 +462,9 @@ public partial class CharacterScene : Node3D
 				var itemSlot = inventory.getItem(currentSelectedItemSlot);
 				reduceCurrentItemAmount();
 				throwAction(itemSlot, getThrowPosition(), getThrowDirection(), characterLockedOn);
+
+				lastSlotRequestIdx = currentSelectedItemSlot;
+
 				combatHsm.handleEvent(throwReleasedEnterEvent);
 				OnThrowReleased?.Invoke(throwDuration);
 			}
@@ -477,8 +491,13 @@ public partial class CharacterScene : Node3D
 		{
 			onEnterAction = () =>
 			{
-				selectSlot(lastSlotRequestIdx);
 				combatHsm.handleEvent(equipEnter);	
+				if (lastSlotRequestIdx == -1)
+				{
+					OnEquipItem?.Invoke(null, equipDuration);
+					return;	
+				}
+				selectSlot(lastSlotRequestIdx);
 				OnEquipItem?.Invoke(getItemEquipped(), equipDuration);
 			}
 		});
@@ -492,10 +511,11 @@ public partial class CharacterScene : Node3D
 			{
 				return !isGunEquipped() && isItemEquipped() && getItemsInSlot(currentSelectedItemSlot).canBeThrown;
 			})
-			.addTransition(throwing.getId(), idle.getId(), throwReleasedEnterEvent, true, null, throwDuration)
-			.addTransition(throwing.getId(), idle.getId(), throwUnChargeRequestEvent)
-			.addTransition(idle.getId(), aiming.getId(), aimRrequest, true, canShoot)
-			.addTransition(aiming.getId(), shooting.getId(), shootRequestedEvent)
+			.addTransition(throwing.getId(), equip.getId(), throwReleasedEnterEvent, true, null, throwDuration)
+			.addTransition(throwing.getId(), idle.getId(), throwUnCharged)
+
+			.addTransition(idle.getId(), aiming.getId(), aimRrequest, true, isGunEquipped)
+			.addTransition(aiming.getId(), shooting.getId(), shootRequestedEvent, true, canShoot)
 			.addTransition(aiming.getId(), idle.getId(), unAimRrequest)
 
 			.addTransition(idle.getId(), equip.getId(), changeEquipmentRequest)
@@ -505,7 +525,7 @@ public partial class CharacterScene : Node3D
 			{
 				return !isGunEquipped() && isItemEquipped() && getItemsInSlot(currentSelectedItemSlot).canBeUsed;
 			})
-			.addTransition(usingItem.getId(), idle.getId(), usingItemEnterEvent, true, null, useDuration)
+			.addTransition(usingItem.getId(), equip.getId(), usingItemEnterEvent, true, null, useDuration)
 
 			;
 

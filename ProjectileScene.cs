@@ -41,6 +41,10 @@ public partial class ProjectileScene : Node3D
 			});
 		}
 		this.GlobalPosition = position;
+		if (!velocity.IsZeroApprox())
+		{
+			LookAt(position + velocity, null, true);
+		}
 	
 		characterBody3D.TopLevel = true;
 		rigidBody3D.TopLevel = true;
