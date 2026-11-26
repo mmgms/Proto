@@ -33,12 +33,13 @@
 [ext_resource type="Resource" uid="uid://dil0733yduly" path="res://resources/speedPills.tres" id="22_0n3wm"]
 [ext_resource type="Resource" uid="uid://twtlwtho2vyt" path="res://resources/room_objects/shop_counter.tres" id="22_d2t1y"]
 [ext_resource type="PackedScene" uid="uid://c5m4d7jf6wwq7" path="res://key_scene.tscn" id="22_jq2sk"]
+[ext_resource type="Resource" uid="uid://cx7268kv45i28" path="res://resources/soldierBoots.tres" id="23_qnost"]
 [ext_resource type="PackedScene" uid="uid://bt3vr8xlkgvjw" path="res://resources/ExplosionScene.tscn" id="25_0rl1p"]
 [ext_resource type="Resource" uid="uid://316o5nqi03k5" path="res://resources/room_themes/vault.tres" id="28_ok6jj"]
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
-[ext_resource type="MeshLibrary" uid="uid://bdstppunld1hp" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="MeshLibrary" uid="uid://b8ks635id0xmi" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
@@ -86,7 +87,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager", "moneyAmountLabel")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager", "moneyAmountLabel", "perkList")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -111,7 +112,7 @@ grassFootstep = ExtResource("4_w48qg")
 woodFootstep = ExtResource("5_vivmo")
 stoneFootstep = ExtResource("6_2cqfq")
 metalFootStep = ExtResource("7_yaehf")
-allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4"), ExtResource("20_4k2k6"), ExtResource("21_gngh3"), ExtResource("22_0n3wm")])
+allItems = Array[Object]([ExtResource("10_82xsv"), ExtResource("9_0odxb"), ExtResource("13_lswn8"), ExtResource("11_xuqvo"), ExtResource("12_qsp4k"), ExtResource("13_kq58d"), ExtResource("14_seu75"), ExtResource("15_seu75"), ExtResource("16_4k2k6"), ExtResource("17_ok6jj"), ExtResource("18_b1qrp"), ExtResource("19_come4"), ExtResource("20_4k2k6"), ExtResource("21_gngh3"), ExtResource("22_0n3wm"), ExtResource("23_qnost")])
 allRoomObjects = Array[Object]([ExtResource("21_4lmeg"), ExtResource("22_d2t1y")])
 inventoryUi = NodePath("CanvasLayer/InventoryUi")
 lockedOnUi = NodePath("CanvasLayer/LockedOnUi")
@@ -133,6 +134,7 @@ illegalItemDetectorScene = ExtResource("32_h8e4i")
 lootScene = ExtResource("34_0cp0l")
 moneyAmountLabel = NodePath("CanvasLayer/Money")
 disguiseScene = ExtResource("17_0odxb")
+perkList = NodePath("CanvasLayer/Perks")
 explosionScene = ExtResource("25_0rl1p")
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1274849472]
@@ -284,6 +286,12 @@ offset_bottom = 564.0
 theme_override_colors/font_color = Color(0.10810001, 0.47, 0.10810001, 1)
 theme_override_fonts/font = ExtResource("5_kek77")
 theme_override_font_sizes/font_size = 32
+
+[node name="Perks" type="Label" parent="CanvasLayer" unique_id=503901961]
+offset_left = 1064.0
+offset_top = 41.0
+offset_right = 1104.0
+offset_bottom = 64.0
 
 [node name="MiniMapManager" parent="." unique_id=254350995 instance=ExtResource("38_come4")]
 

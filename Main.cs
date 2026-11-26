@@ -738,6 +738,10 @@ public partial class Main : Node3D
 			onEnterAction = () =>
 			{
 				
+			},
+			onProcessAction = (delta) =>
+			{
+				cameraFollowPlayer();
 			}
 		});
 
@@ -1431,19 +1435,19 @@ public partial class Main : Node3D
 				{
 					instance.setAsRigidBody();
 					alertNoise(p + n/2, knifeNoiseRange);
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.AllyBrick)
 				{
 					instance.setAsRigidBody();
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.Arrow)
 				{
 					instance.setAsRigidBody();
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.Granade)
@@ -1494,7 +1498,7 @@ public partial class Main : Node3D
 				{
 					alertNoise(p + n/2, brickNoiseRange);
 					instance.setAsRigidBody();
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					return;
 				}
 				if (item.id == ItemId.GrapplingHook)
@@ -1506,13 +1510,13 @@ public partial class Main : Node3D
 					if (world.getTile(gridIdx).material != Tile.Material.Wood)
 					{
 						instance.setAsRigidBody();
-						setupProjectileInteractable(instance, item);
+						setupItemInteractable(instance, item);
 						return;
 					}
 
 					var rope = spawnRope((instance.scene.FindChild("GHTail") as Node3D).GlobalPosition);
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item, () => {rope.destroyed = true;});
+					setupItemInteractable(instance, item, () => {rope.destroyed = true;});
 				}
 
 			},
@@ -1542,7 +1546,7 @@ public partial class Main : Node3D
 				if (item.id == ItemId.Knife)
 				{
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					if (lockedOnCharacter != null)
 					{
 						lockedOnCharacter.hitBoxHead.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
@@ -1560,7 +1564,7 @@ public partial class Main : Node3D
 						return;
 					}
 					instance.enabled = false;
-					setupProjectileInteractable(instance, item);
+					setupItemInteractable(instance, item);
 					return;
 				}
 
@@ -1586,7 +1590,7 @@ public partial class Main : Node3D
 					return;
 				}
 				instance.setAsRigidBody();
-				setupProjectileInteractable(instance, item);
+				setupItemInteractable(instance, item);
 
 			}, sceneControlledId);
 		projectiles[currentProjId] = instance;
@@ -1655,25 +1659,57 @@ public partial class Main : Node3D
 
 	}
 
-	private void setupProjectileInteractable(ProjectileScene instance, Item item, Action pickedUpAction = null)
+	private HashSet<ItemId> perks = [];
+	[Export]
+	public Label perkList;
+
+	private void activatePerk(Item item)
+	{
+		perks.Add(item.id);
+		switch (item.id)
+		{
+			case ItemId.SoldierBoots:
+				playerCharacterScene.takeExplosionDamage = false;
+				break;
+			default:
+				break;
+		}
+		var s = "";
+		foreach (var perkId in perks)
+		{
+			s += allItems.First((x) => x.id == perkId).id.ToString() + "\n";
+		}
+		perkList.Text = s;
+	}
+
+	private void setupItemInteractable(ProjectileScene instance, Item item, Action pickedUpAction = null)
 	{
 		instance.interactable3D.SetEnabled(true);
 
 		instance.interactable3D.canInteract = (x) =>
 		{
+			if (item.isPerk)
+			{
+				return true;
+			}
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(new CharacterScene.ItemSlot{item=item});
 			return slot != -1;
 		};
 
 		instance.interactable3D.onInteraction = (x) =>
 		{
+			instance.destroyed = true;
+			if (item.isPerk)
+			{
+				activatePerk(item);
+				return;
+			}
 			var newItemSlot = new CharacterScene.ItemSlot{item=item, itemSceneControlledId=instance.controlledSceneId};
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(newItemSlot);
 			if (pickedUpAction != null)
 			{
 				pickedUpAction();
 			}
-			instance.destroyed = true;
 			playerCharacterScene.inventory.addItem(newItemSlot, slot);
 		};
 
@@ -1693,20 +1729,33 @@ public partial class Main : Node3D
 
 		instance.interactable3D.canInteract = (x) =>
 		{
+			if (!item.isPerk)
+			{
+				var slot = playerCharacterScene.inventory.getFirstAvailableSlot(new CharacterScene.ItemSlot{item=item});
+				if (slot == -1)
+				{
+					return false;
+				}
+			}
 			return playerMoneyAmount.value >= item.shopCost;
 		};
 
 		instance.interactable3D.onInteraction = (x) =>
 		{
+			instance.destroyed = true;
+			playerMoneyAmount.increase(-item.shopCost);
+			if (item.isPerk)
+			{
+				activatePerk(item);
+				return;
+			}
 			var newItemSlot = new CharacterScene.ItemSlot{item=item, itemSceneControlledId=instance.controlledSceneId};
 			var slot = playerCharacterScene.inventory.getFirstAvailableSlot(newItemSlot);
 			if (pickedUpAction != null)
 			{
 				pickedUpAction();
 			}
-			instance.destroyed = true;
 			playerCharacterScene.inventory.addItem(newItemSlot, slot);
-			playerMoneyAmount.increase(-item.shopCost);
 		};
 
 		instance.interactable3D.getActionDescription = (available) =>
@@ -1714,7 +1763,16 @@ public partial class Main : Node3D
 			if (available)
 			{
 				return $"Buy {item.id} ({item.shopCost}$)";
-			}	
+			}
+			if (!item.isPerk)
+			{	
+				var slot = playerCharacterScene.inventory.getFirstAvailableSlot(new CharacterScene.ItemSlot{item=item});
+				if (slot == -1)
+				{
+					return $"Inventory Full";
+				}
+			}
+	
 			return $"Cannot Afford";
 		};
 	}
@@ -1731,7 +1789,7 @@ public partial class Main : Node3D
 		return aiControllers[characterid-1];
 	}
 	
-	public float explosionDamange = 1;
+	public float explosionDamange = 100;
 	public float explosionKnockBackVelocity = 15;
 
 	[Export]
@@ -1829,7 +1887,7 @@ public partial class Main : Node3D
 		}
 		else
 		{
-			setupProjectileInteractable(instance, item);
+			setupItemInteractable(instance, item);
 		}
 
 		projectiles[currentProjId] = instance;
@@ -1947,8 +2005,14 @@ public partial class Main : Node3D
 		playerController.process(delta);
 		interactionHsm.onProcess(delta);
 		playerCharacterScene.setDesiredAimDirection(-getCamera().GlobalBasis.Z);
+		cameraFollowPlayer();
+	}
+
+	private void cameraFollowPlayer()
+	{
 		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPosition();
 	}
+
 
 	private List<int> projectilesIdToRemove = new List<int>(10);
 	private void processObjects(float delta)
@@ -1999,7 +2063,7 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
+		debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
 		//debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);

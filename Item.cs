@@ -3,27 +3,22 @@ using Godot;
 
 public enum ItemId {
 None, 
-
 Knife,
 Arrow, 
 Brick, 
-
 GrapplingHook, 
 MossSeeds, 
-
 FireCracker, 
-
 Thrower,
 Bow ,
-
 Granade,
-
 ProximityMine,
 RemoteMine,
 RemoteMineController,
 AllyBrick,
 HealthPills,
 SpeedPills,
+SoldierBoots
 } 
 
 
@@ -53,6 +48,8 @@ public partial class Item: Resource
 	public bool isIllegal;
 	[Export]
 	public Gun gunInfo;
+	[Export]
+	public bool isPerk;
 
 	[Export]
 	public float shopCost = 10 ;

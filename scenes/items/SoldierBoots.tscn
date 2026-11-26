@@ -1,0 +1,35 @@
+[gd_scene format=3 uid="uid://bpmispcf6ho1o"]
+
+[ext_resource type="Material" uid="uid://j0jl3oeavjmi" path="res://materials/mat_brick.tres" id="1_xoswp"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_fbdut"]
+size = Vector3(0.1, 0.07126465, 0.19846192)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ybceq"]
+size = Vector3(0.2321289, 0.073718265, 0.19846192)
+
+[node name="Boots" type="Node3D" unique_id=1336809618]
+
+[node name="MeshInstance3D" type="MeshInstance3D" parent="." unique_id=279716536]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.001538083, 0.000109868124)
+material_override = ExtResource("1_xoswp")
+mesh = SubResource("BoxMesh_fbdut")
+
+[node name="MeshInstance3D2" type="MeshInstance3D" parent="." unique_id=1497915096]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.13210058, -0.001538083, 0.000109868124)
+material_override = ExtResource("1_xoswp")
+mesh = SubResource("BoxMesh_fbdut")
+
+[node name="MeshInstance3D3" type="MeshInstance3D" parent="." unique_id=1981541401]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.13210058, 0.07410968, -0.059936777)
+material_override = ExtResource("1_xoswp")
+mesh = SubResource("BoxMesh_fbdut")
+
+[node name="MeshInstance3D4" type="MeshInstance3D" parent="." unique_id=809414730]
+transform = Transform3D(1, 0, 0, 0, -4.371139e-08, -1, 0, 1, -4.371139e-08, 0.0012776703, 0.07410968, -0.059936777)
+material_override = ExtResource("1_xoswp")
+mesh = SubResource("BoxMesh_fbdut")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="." unique_id=2082804609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.066064455, -0.00031127408, 0.000109868124)
+shape = SubResource("BoxShape3D_ybceq")

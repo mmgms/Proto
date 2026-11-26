@@ -264,7 +264,8 @@ public static class MapDefinitionsTests
 			],
 			objectSpawns = [
 				(RoomObjectId.Loot, new Transform2D(0, getRandomPositionInRoomType(random, map, backRoom))
-				)
+				),
+			
 			]
 
 		};
@@ -288,7 +289,7 @@ public static class MapDefinitionsTests
 		}
 
 		spawns.playerSpawn = map.iterateUnoccupiedPositionInRoom(shopId).First();
-
+		spawns.itemSpawns.Add((ItemId.SoldierBoots, map.iterateUnoccupiedPositionInRoom(shopId).First()));
 
 		return spawns;
 

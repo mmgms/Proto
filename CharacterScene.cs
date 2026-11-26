@@ -149,6 +149,8 @@ public partial class CharacterScene : Node3D
 
 	private HashSet<DisguiseType> disguisedCompromised = [];
 
+	public bool takeExplosionDamage = true;
+
 	public void addKey(Definitions.KeyId keyId)
 	{
 		keys.Add(keyId);
@@ -234,11 +236,17 @@ public partial class CharacterScene : Node3D
 		hitBoxBody.OnHit += (x) =>
 		{
 			var data = x as Definitions.DamageInfo;
-			hp.increase(-data.damage);
 			if (data.isExplosion)
 			{
 				applyImpulseVelocity(data.explosionCenter.DirectionTo(hitBoxBody.GlobalPosition) * data.explosionKnockBack);
+				if (takeExplosionDamage)
+				{
+					hp.increase(-data.damage);
+					return;		
+				}
+				return;
 			}
+			hp.increase(-data.damage);
 		};
 		if (enableHeadHitbox)
 		{
@@ -287,7 +295,13 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isDead = true;
+				lastGlobalMovementDirection = Vector3.Zero;
 				OnDead?.Invoke();
+			},
+			onProcessAction = (delta) =>
+			{
+				lastLocalMovementDirection = Vector2.Zero;
+				movementHsm.onProcess(delta);
 			}
 		});
 		var unconciousState = new AtomicState("Unconcious", new StateCallbacks

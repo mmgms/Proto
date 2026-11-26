@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="Item" format=3 uid="uid://cx7268kv45i28"]
+
+[ext_resource type="PackedScene" uid="uid://bpmispcf6ho1o" path="res://scenes/items/SoldierBoots.tscn" id="1_6hucq"]
+[ext_resource type="Script" uid="uid://b8bnr2ie8r16b" path="res://Item.cs" id="1_ebiw6"]
+
+[resource]
+script = ExtResource("1_ebiw6")
+id = 16
+packedScene = ExtResource("1_6hucq")
+isPerk = true
+metadata/_custom_type_script = "uid://b8bnr2ie8r16b"
