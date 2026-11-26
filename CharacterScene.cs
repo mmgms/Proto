@@ -70,6 +70,9 @@ public partial class CharacterScene : Node3D
 	private Event unCrouchRequestEvent = new Event("UnCrouch");
 	private Event crouchToggleRequestEvent = new Event("CrouchToggle");
 
+	private Vector3 lastKnockBackVelocity;
+	private Event explosionEvent = new Event("Explosion");
+
 	private Vector2 lastLocalMovementDirection;
 	public Vector3 lastGlobalMovementDirection;
 
@@ -219,7 +222,7 @@ public partial class CharacterScene : Node3D
 		setupCrouchHsm();
 		if (movementMode == MovementMode.Player)
 		{
-			setupMovementHsm(getClimbInfo, isNearLadder, isFacingObstacle, getDirectionIntoLadder);
+			setupMovementHsmPlayer(getClimbInfo, isNearLadder, isFacingObstacle, getDirectionIntoLadder);
 		}
 		else
 		{
@@ -238,7 +241,9 @@ public partial class CharacterScene : Node3D
 			var data = x as Definitions.DamageInfo;
 			if (data.isExplosion)
 			{
-				applyImpulseVelocity(data.explosionCenter.DirectionTo(hitBoxBody.GlobalPosition) * data.explosionKnockBack);
+				lastKnockBackVelocity = data.explosionCenter.DirectionTo(hitBoxBody.GlobalPosition) * data.explosionKnockBack; 
+				movementHsm.handleEvent(explosionEvent);
+
 				if (takeExplosionDamage)
 				{
 					hp.increase(-data.damage);
@@ -295,12 +300,12 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isDead = true;
-				lastGlobalMovementDirection = Vector3.Zero;
 				OnDead?.Invoke();
 			},
 			onProcessAction = (delta) =>
 			{
 				lastLocalMovementDirection = Vector2.Zero;
+				lastGlobalMovementDirection = Vector3.Zero;
 				movementHsm.onProcess(delta);
 			}
 		});
@@ -558,7 +563,7 @@ public partial class CharacterScene : Node3D
 	private float minDistancePerFallDamage = 3;
 	private float hpLossPerDistance = 10;
 
-	private void setupMovementHsm(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
+	private void setupMovementHsmPlayer(Func<ClimbInfo> getClimbInfo, Func<bool> isNearLadder, Func<Vector3, Vector3, bool> isFacingObstacle, Func<Vector3, Vector3> getDirectionIntoLadder)
 	{
 		var groundedState = new AtomicState("Grounded", new StateCallbacks
 		{
@@ -740,16 +745,30 @@ public partial class CharacterScene : Node3D
 			.addTransition(airborneState.getId(), ropeState.getId(), ropeEnterEvent)
 			.addTransition(ropeState.getId(), airborneState.getId(), jumpRequestEvent)
 			.addTransition(ropeState.getId(), groundedState.getId(), ropeExitEvent)
+
+			.addTransition(ladderState.getId(), airborneState.getId(), explosionEvent)
+			.addTransition(ropeState.getId(), airborneState.getId(), explosionEvent)
 			;
 
 
-		movementHsm = new CompoundState("Movement", [controlledState, climbingState])
+		movementHsm = new CompoundState("Movement", [controlledState, climbingState], new StateCallbacks
+		{
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(explosionEvent))
+				{
+					applyImpulseVelocity(lastKnockBackVelocity);
+				}
+			}
+		})
 			.addTransition(controlledState.getId(), climbingState.getId(), climbRequestEvent, true, () =>
 			{
 				latestClimbInfo = getClimbInfo();
 				return latestClimbInfo.canClimb;
 			})
-			.addTransition(climbingState.getId(), controlledState.getId(), climbEndedEvent);
+			.addTransition(climbingState.getId(), controlledState.getId(), climbEndedEvent)
+			.addTransition(climbingState.getId(), controlledState.getId(), explosionEvent)
+			;
 	}
 
 	private int currentVelocity;
