@@ -1,57 +1,13 @@
--- Topology
+-- Characters
 
-E --> SC(1) --> M
-M --> SC(2) --> V
-G --> C(1) --> M
-G --> C(2) --> V
-M --> C(3) --> S
-M --> C(4) --> B
+struct BodyPart
+{
+	List<BodyPart> children
+	Collision 
+	Mesh
 
-
-
-
-entrance is connected to mainHall via securityCheck
-entrance is more than 2 steps away from vault
-
-mainHall is connected to vault via securityCheck
-mainHall is connected to guardSecurityRoom
+}
 
 
-OfficeCorridor is connected to mainHall
-mainOffice is connected to OfficeCorridor
-bathroom is connected to OfficeCorridor
-mainOffice has vaultKey
-
-guardSecurityRoom is connected to vault via Corridor
-
-door to vault is Opened by vaultKey
-
-apartmentRoom contains Bedroom, bathroom, kitchen, livingRoom
-Bedroom is connected to bathroom
-Bedroom is connected to livingRoom
-
-apartmentRoom is connected to floorCorridor
-floorCorridor is connected to stairs
-floor contains 7 apartmentRoom, 1 floorCorridor, 1 stairs
-floor is connected to prev floor via stairs
-Apartmentbuilding contains 7 floors 
-
-BankBuilding contains entrance, mainHall, vault, ...
-
-NeighBourhood contains BankBuilding, Apartmentbuilding
-
-Apartmentbuilding is connected to BankBuilding via road
-
-
-
--- Security Levels
-guardSecurityRoom is trespassing for non Guards
-vault is hostile for non Guards && non Employees
-OfficeCorridor is trespassing for non Employees
-
-
--- Keys
-Corridor need guardKeyCard to access
-there is 90 prob that guard has guardKeyCard
-
+BodyPart hips = createHips()
 
