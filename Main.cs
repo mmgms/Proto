@@ -872,7 +872,7 @@ public partial class Main : Node3D
 
 	}
 
-	private float zoomedInCameraFov = 60;
+	private float zoomedInCameraFov = 40;
 
 	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer, Definitions.NpcType? npcType=null)
 	{

@@ -30,8 +30,9 @@ public partial class IconRendererScene: Node3D
 		await GetTree().ToSignal(GetTree(), SceneTree.SignalName.ProcessFrame);
 
 		var aabb = GenericUtils.NodeUtilities.GetSceneLocalAabb(sceneParent);
-		camera3D.Position = new Vector3(1, 1, 1) * aabb.Size.Z;
-		camera3D.LookAt(aabb.End + aabb.Position);
+		
+		camera3D.Position = aabb.GetCenter() + new Vector3(1, 1, 1) * aabb.Size.Z * 0.8f;
+		camera3D.LookAt(aabb.GetCenter());
 		// camera3D.Position = - camera3D.Position.DirectionTo(Vector3.Zero) * (camera3D.Position.Length() *  2.5f);
 
 		// camera3D.Position = Vector3.Back * 10;
