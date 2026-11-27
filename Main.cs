@@ -157,6 +157,7 @@ public partial class Main : Node3D
 		GD.Print($"Seed: {seed}");
 
 		buildItemScaleCache();
+		iconRendererScene.setup(Definitions.UI.itemIconSize);
 
 		miniMapManager.setup(() => playerCharacterScene.GlobalTransform);
 
@@ -532,7 +533,8 @@ public partial class Main : Node3D
 
 		inventoryUi.setup(playerCharacterScene.inventory, 
 			() => [playerCharacterScene.currentSelectedGunSlot, 
-				playerCharacterScene.currentSelectedItemSlot]);
+				playerCharacterScene.currentSelectedItemSlot],
+			getItemTexture);
 		playerCharacterScene.OnInventorySlotChaged += () => inventoryUi.update();
 
 		playerCharacterScene.hp.OnChanged += (val) => updateHpProgressBar(playerCharacterScene.hp);
@@ -681,6 +683,7 @@ public partial class Main : Node3D
 		{
 			onEnterAction = async () => 
 			{
+				await buildItemIconCache();
 				await generateMapAndSpawnCharacters();
 				setupAggroWaypointUiPerAiCharacters();
 				gameHsm.handleEvent(mapGeneratedEvent);
@@ -1446,8 +1449,12 @@ public partial class Main : Node3D
 
 	[Export]
 	public PackedScene itemZoo;
+	[Export]
+	public IconRendererScene iconRendererScene;
 
 	private Dictionary<String, Vector3> itemScaleCache = [];
+
+	private Dictionary<ItemId, Texture2D> itemIconCache = [];
 
 	private void buildItemScaleCache()
 	{
@@ -1463,11 +1470,33 @@ public partial class Main : Node3D
 		}
 	}
 
+	private async Task buildItemIconCache()
+	{
+		foreach (var item in allItems)
+		{
+			if (item.packedScene == null)
+			{
+				continue;
+			}
+			var texture = await iconRendererScene.getIconAsync(item.packedScene);
+			itemIconCache[item.id] = texture;
+		}
+	}
+
 	private Vector3 getItemScale(String scenePath)
 	{
 		if (!itemScaleCache.TryGetValue(scenePath, out Vector3 value))
 		{
 			return Vector3.One;
+		}
+		return value;
+	}
+
+	private Texture2D getItemTexture(ItemId itemId)
+	{
+		if (!itemIconCache.TryGetValue(itemId, out Texture2D value))
+		{
+			return null;
 		}
 		return value;
 	}

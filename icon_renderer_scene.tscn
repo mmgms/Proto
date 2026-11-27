@@ -1,0 +1,37 @@
+[gd_scene format=3 uid="uid://biq8mhgiqlqxy"]
+
+[ext_resource type="Script" uid="uid://chii6ovcyqnh4" path="res://IconRendererScene.cs" id="1_68kak"]
+[ext_resource type="PackedScene" uid="uid://chnfw4f4m8s3g" path="res://scenes/items/Brick.tscn" id="2_214n2"]
+
+[sub_resource type="Environment" id="Environment_p1lhn"]
+background_mode = 1
+background_color = Color(0.85123724, 0.66252357, 0.718834, 1)
+
+[sub_resource type="World3D" id="World3D_214n2"]
+environment = SubResource("Environment_p1lhn")
+
+[node name="IconRendererScene" type="Node3D" unique_id=651248804 node_paths=PackedStringArray("camera3D", "sceneParent", "subViewport")]
+script = ExtResource("1_68kak")
+camera3D = NodePath("SubViewport/Root/Camera3D")
+sceneParent = NodePath("SubViewport/Root/ItemParent")
+subViewport = NodePath("SubViewport")
+
+[node name="SubViewport" type="SubViewport" parent="." unique_id=722462403]
+own_world_3d = true
+world_3d = SubResource("World3D_214n2")
+transparent_bg = true
+size = Vector2i(64, 64)
+render_target_update_mode = 1
+
+[node name="Root" type="Node3D" parent="SubViewport" unique_id=1972968482]
+
+[node name="Camera3D" type="Camera3D" parent="SubViewport/Root" unique_id=772191968]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0028657913, 0, 0.23921496)
+
+[node name="ItemParent" type="Node3D" parent="SubViewport/Root" unique_id=545763835]
+
+[node name="Brick" parent="SubViewport/Root/ItemParent" unique_id=1336809618 instance=ExtResource("2_214n2")]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="SubViewport/Root" unique_id=1529181447]
+transform = Transform3D(-0.8660254, -0.43301278, 0.25, 0, 0.49999997, 0.86602545, -0.50000006, 0.75, -0.43301266, 0, 0, 0)
+directional_shadow_mode = 0

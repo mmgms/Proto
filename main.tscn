@@ -39,7 +39,7 @@
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
-[ext_resource type="MeshLibrary" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="MeshLibrary" uid="uid://38dgvwgueqnx" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
@@ -47,6 +47,7 @@
 [ext_resource type="PackedScene" uid="uid://ea0h0tos0ry7" path="res://loot_scene.tscn" id="34_0cp0l"]
 [ext_resource type="PackedScene" uid="uid://bh8pymlc8hqxv" path="res://mini_map_manager.tscn" id="38_come4"]
 [ext_resource type="PackedScene" uid="uid://dltk2saurc2va" path="res://scenes/items/ItemZoo.tscn" id="39_wnkbs"]
+[ext_resource type="PackedScene" uid="uid://biq8mhgiqlqxy" path="res://icon_renderer_scene.tscn" id="48_f6a44"]
 
 [sub_resource type="QuadMesh" id="QuadMesh_g56q4"]
 orientation = 1
@@ -88,7 +89,7 @@ height = 5
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_8lruo"]
 bg_color = Color(0.78, 0.15599999, 0.22880006, 1)
 
-[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager", "moneyAmountLabel", "perkList")]
+[node name="Main" type="Node3D" unique_id=1900012768 node_paths=PackedStringArray("cameraYaw", "debugLabel", "labelInteractionHint", "interactionDescription", "disguiseLabel", "disguiseStatusLabel", "areaInfoLabel", "ladderBlocksParent", "solidBlocksParent", "charactersParent", "charactersSpawnerParent", "doorSpawnerParent", "projectileParent", "spawnPositionParent", "ropeParent", "footStepsAudioPlayer", "aggroAudioPlayer", "inventoryUi", "lockedOnUi", "previewThrowMeshinstance", "hpProgressBar", "gridMap", "miniMapManager", "moneyAmountLabel", "iconRendererScene", "perkList")]
 script = ExtResource("1_ig7tw")
 cameraYaw = NodePath("Yaw")
 debugLabel = NodePath("CanvasLayer/RichTextLabel")
@@ -135,6 +136,7 @@ illegalItemDetectorScene = ExtResource("32_h8e4i")
 lootScene = ExtResource("34_0cp0l")
 moneyAmountLabel = NodePath("CanvasLayer/Money")
 itemZoo = ExtResource("39_wnkbs")
+iconRendererScene = NodePath("IconRendererScene")
 disguiseScene = ExtResource("17_0odxb")
 perkList = NodePath("CanvasLayer/Perks")
 explosionScene = ExtResource("25_0rl1p")
@@ -301,3 +303,5 @@ offset_bottom = 64.0
 
 [node name="Aggro" type="AudioStreamPlayer" parent="." unique_id=532154254]
 stream = ExtResource("28_xuqvo")
+
+[node name="IconRendererScene" parent="." unique_id=651248804 instance=ExtResource("48_f6a44")]

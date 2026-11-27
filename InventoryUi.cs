@@ -12,10 +12,12 @@ public partial class InventoryUi : PanelContainer
 	public PackedScene itemSlotUi;
 	private LimitedSizeInventory<CharacterScene.ItemSlot> limitedSizeInventory;
 	private Func<List<int>> getSelectedSlots;
+	private Func<ItemId, Texture2D> getItemIconTexture;
 
-	public void setup(LimitedSizeInventory<CharacterScene.ItemSlot> limitedSizeInventory, Func<List<int>> getSelectedSlots)
+	public void setup(LimitedSizeInventory<CharacterScene.ItemSlot> limitedSizeInventory, Func<List<int>> getSelectedSlots, Func<ItemId, Texture2D> getItemIconTexture)
 	{
 		this.getSelectedSlots = getSelectedSlots;
+		this.getItemIconTexture = getItemIconTexture;
 		foreach (var child in container.GetChildren())
 		{
 			child.QueueFree();
@@ -41,11 +43,13 @@ public partial class InventoryUi : PanelContainer
 			var itemslot = limitedSizeInventory.getItem(i);
 			if (isUsed)
 			{
-				instance.setup(itemslot.item.id.ToString(), limitedSizeInventory.getStackAmountPerSlot(i), selectedSlots.Contains(i), itemslot.item.canBeStacked);
+				instance.setup(itemslot.item.id.ToString(), 
+					getItemIconTexture(itemslot.item.id),
+					limitedSizeInventory.getStackAmountPerSlot(i), selectedSlots.Contains(i), itemslot.item.canBeStacked);
 			}
 			else
 			{
-				instance.setup("", -1, selectedSlots.Contains(i), false);
+				instance.setup("", null, -1, selectedSlots.Contains(i), false);
 			}
 		}
 	}

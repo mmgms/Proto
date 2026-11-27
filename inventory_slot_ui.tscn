@@ -10,10 +10,11 @@ border_width_top = 1
 border_width_right = 1
 border_width_bottom = 1
 
-[node name="InventorySlotUi" type="PanelContainer" unique_id=368148222 node_paths=PackedStringArray("nameLabel", "stackedAmountLabel", "controlSelected")]
+[node name="InventorySlotUi" type="PanelContainer" unique_id=368148222 node_paths=PackedStringArray("nameLabel", "icon", "stackedAmountLabel", "controlSelected")]
 custom_minimum_size = Vector2(64, 64)
 script = ExtResource("1_tpl3w")
 nameLabel = NodePath("Name")
+icon = NodePath("Icon")
 stackedAmountLabel = NodePath("Stacked")
 controlSelected = NodePath("PanelContainer")
 
@@ -21,7 +22,11 @@ controlSelected = NodePath("PanelContainer")
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_tpl3w")
 
+[node name="Icon" type="TextureRect" parent="." unique_id=421555570]
+layout_mode = 2
+
 [node name="Name" type="Label" parent="." unique_id=1395733342]
+visible = false
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_xjhvh")
 text = "fefef"

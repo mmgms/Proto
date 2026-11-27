@@ -4,6 +4,12 @@ namespace Definitions;
 
 public enum KeyId {SecurityRoom, StaffArea}
 public enum NpcType {Guard, ShopKeeper}
+
+public static class UI
+{
+	public static Vector2I itemIconSize = Vector2I.One * 64;
+}
+
 public static class Layers
 {
 	public static uint staticLayer = 0b1;
