@@ -779,6 +779,7 @@ public partial class Main : Node3D
 				{
 					aiControllers.ForEach((x) => x.process(delta));
 					characters.ForEach((x) => x.process(delta));
+					characterModels.ForEach((x) => x.process(delta));
 					doorScenes.ForEach((x) => x.process(delta));
 					illegalItemDetectorScenes.ForEach((x) => x.process(delta));
 					processObjects(delta);
@@ -874,11 +875,20 @@ public partial class Main : Node3D
 
 	private float zoomedInCameraFov = 40;
 
+	private List<CharacterModel> characterModels = [];
+
 	public CharacterScene spawnCharacter(int id, Transform3D transform, bool isPlayer, Definitions.NpcType? npcType=null)
 	{
 		var instance = characterScene.Instantiate() as CharacterScene;
 		charactersParent.AddChild(instance);
 		var characterModelInstance = isPlayer ? null : characterModelScene.Instantiate() as CharacterModel;
+
+		if(characterModelInstance != null)
+		{
+			characterModelInstance.setup(() => instance.getCurrentVelocity().Length() > 0);
+			characterModels.Add(characterModelInstance);
+			characterModelInstance.RotateY(Mathf.Pi);
+		}
 
 		instance.setup(
 			id,

@@ -15,6 +15,7 @@ public class BodyPart
 public class BodyPartInfo
 {
 	public Node3D node;
+	public Node3D parent;
 	public Transform3D originalLocalTransform;
 	public BodyPart bodyPart;
 	public List<BodyPartInfo> children = [];
@@ -25,6 +26,12 @@ public class CharacterBuilder
 	public Node3D root;
 
 	private List<BodyPartInfo> bodyPartInfos = [];
+
+	public int hipId = 0;
+	public int upperRightLegId = 0;
+	public int lowerRightLegId = 0;
+	public int upperLeftLegId = 0;
+	public int lowerLeftLegId = 0;
 
 	public int createRoot(Node3D parent, BodyPart bodyPart)
 	{
@@ -58,22 +65,21 @@ public class CharacterBuilder
 		child.AddChild(meshInstance);
 
 		bodyPartInfos.Add(new BodyPartInfo{
-			node = child, 
+			node = child,
+			parent = parent, 
 			bodyPart=bodyPart,
 			originalLocalTransform = child.Transform});
 
 		return bodyPartInfos.Count-1;
 	} 
 
-	public void moveToTarget(int bone1, int bone2, Vector3 targetPositionGlobalSpace)
+	public void moveToTarget(int bone1, int bone2, Vector3 targetPositionGlobalSpace, Vector3 polePositionGlobalSpace)
 	{
 		var info1 = bodyPartInfos[bone1];
 		var info2 = bodyPartInfos[bone2];
-		var pole = (info1.node.GetParent() as Node3D).GlobalTransform * info1.originalLocalTransform * Vector3.Up; 
-		DebugDraw3D.DrawSphere(pole, 0.1f, Colors.Red);
-
+		var pole = polePositionGlobalSpace; 
 		var (a, b) = TwoBoneIK.solve(
-			info1.node.GlobalTransform, 
+			info1.parent.GlobalTransform * info1.originalLocalTransform, 
 			info2.originalLocalTransform, 
 			info2.bodyPart.lengthZ,
 			targetPositionGlobalSpace,
@@ -85,31 +91,69 @@ public class CharacterBuilder
 
 	}
 
-	public struct HumanoidParameters
+	public void moveBoneLocal(int id, Vector3 offset)
 	{
-		public float hipWidth = 2;
-		public float hipHeight = 1;
-		public float hipDepth = 1;
+		var info = bodyPartInfos[id];
+		info.node.Position = info.originalLocalTransform.Origin + offset;
+	}
 
-		public float upperLegLength = 2.5f;
-		public float upperLegSize = 0.5f;
-		public float torsoLength = 3f;
-		public float lowerLegLength = 3f;
-		public float lowerLegSize = 0.4f;
-		public float upperArmLength = 2.5f;
-		public float upperArmSize = 0.5f;
-		public float lowerArmLength = 3f;
-		public float lowerArmSize = 0.4f;
-		public float neckLength = 0.2f;
-		public float neckWidth = 0.1f;
-		public float neckDepth = 0.1f;
-		public float headLength = 1f;
-		public float headWidth = 0.5f;
-		public float headDepth = 0.5f;
+	public class HumanoidParameters
+	{
+		public float height = 2f;
+		public float width = 2f;
+		public float depth = 0.1f;
 
-		public HumanoidParameters()
+		public float lTorsoHipPerc = 0.25f;
+		public float lLegsPerc = 0.6f;
+		public float lHeadNeckPerc {get {return 1 - lTorsoHipPerc -  lLegsPerc;}}
+
+		public float lHipPerc = 0.2f;
+		public float lTorsoPerc {get {return 1 - lHipPerc;}}
+		public float lUpperLegperc = 0.5f;
+		public float lLowerLegperc {get {return 1 - lUpperLegperc;}}
+		public float lNeckPerc {get {return 1 - lHeadperc;}}
+		public float lHeadperc = 0.8f;
+
+		public float wArmsPerc = 0.8f;
+		public float whipPerc {get {return 1 - wArmsPerc;}}
+
+		public float lUpperArmPerc = 0.5f;
+		public float lLowerArmPerc {get {return 1 - lUpperArmPerc;}}
+
+		public float hipWidth {get {return width * whipPerc;}}
+		public float hipLength {get {return height * lTorsoHipPerc * lHipPerc;}}
+		public float hipDepth {get {return depth;}}
+		public float upperLegLength {get {return height * lLegsPerc * lUpperLegperc;}}
+		public float upperLegSize {get {return hipWidth * 0.25f;}}
+		public float torsoWidth {get {return hipWidth * 0.9f;}}
+		public float torsoDepth {get {return hipDepth * 0.8f;}}
+
+		public float torsoLength {get {return height * lTorsoHipPerc * lTorsoPerc;}}
+		public float lowerLegLength {get {return height * lLegsPerc * lLowerLegperc;}}
+		public float lowerLegSize {get {return upperLegSize * 0.8f;}}
+		public float upperArmLength {get {return width * wArmsPerc * lUpperArmPerc/2;}}
+		public float upperArmSize {get {return torsoLength * 0.2f;}}
+		public float lowerArmLength {get {return width * wArmsPerc * lLowerArmPerc/2;}}
+		public float lowerArmSize {get {return upperArmSize * 0.8f;}}
+		public float neckLength {get {return height * lHeadNeckPerc * lNeckPerc;}}
+		public float neckWidth {get {return headWidth * 0.5f;}}
+		public float neckDepth {get {return headDepth * 0.5f;}}
+		public float headLength {get {return height * lHeadNeckPerc * lHeadperc;}}
+		public float headWidth {get {return torsoWidth * 0.4f;}}
+		public float headDepth {get {return torsoDepth * 0.3f;}}
+
+		public HumanoidParameters(float height=2.1f, float width=3, float depth=0.3f)
 		{
+			this.height = height;
+			this.width = width;
+			this.depth = depth;
 		}
+
+		public float getComHeight()
+		{
+			return upperLegLength + lowerLegLength;
+		}
+
 	}
 
 	public static CharacterBuilder buildHumanoid(Node3D parent, HumanoidParameters parameters)
@@ -117,15 +161,16 @@ public class CharacterBuilder
 
 		var characterBuilder = new CharacterBuilder();
 		
-		var root = characterBuilder.createRoot(parent, new BodyPart
+		var hip = characterBuilder.createRoot(parent, new BodyPart
 		{
-			mesh = new BoxMesh{Size = new Vector3(parameters.hipWidth, parameters.hipHeight, parameters.hipDepth)}
+			mesh = new BoxMesh{Size = new Vector3(parameters.hipWidth, parameters.hipLength, parameters.hipDepth)}
 		});
+		characterBuilder.hipId = hip;
 
 		foreach (var offset in new List<Vector3>{Vector3.Left, Vector3.Right})
 		{
 			var upperLegMesh = new BoxMesh{Size = new Vector3(parameters.upperLegSize, parameters.upperLegSize, parameters.upperLegLength)};
-			var upperLeg = characterBuilder.attachLimb(root, new BodyPart
+			var upperLeg = characterBuilder.attachLimb(hip, new BodyPart
 			{
 				mesh = upperLegMesh,
 				meshOffset = new Vector3(0, 0, parameters.upperLegLength/2),
@@ -141,18 +186,27 @@ public class CharacterBuilder
 				lengthZ = parameters.lowerLegLength
 			}, 
 			new Transform3D(Basis.Identity, Vector3.Back * parameters.upperLegLength));
+
+			if (offset.X > 0)
+			{
+				characterBuilder.upperRightLegId = upperLeg;
+				characterBuilder.lowerRightLegId = lowerLeg;
+			}
+			else
+			{
+				characterBuilder.upperLeftLegId = upperLeg;
+				characterBuilder.lowerLeftLegId = lowerLeg;
+			}
 		}
 
-		var torsoWidth = parameters.hipWidth * 0.9f;
-		var torsoDepth = parameters.hipDepth * 0.8f;
-		var torsoMesh = new BoxMesh{Size = new Vector3(torsoWidth, parameters.torsoLength, torsoDepth)};
+		var torsoMesh = new BoxMesh{Size = new Vector3(parameters.torsoWidth, parameters.torsoLength, parameters.torsoDepth)};
 
-		var torso = characterBuilder.attachLimb(root, new BodyPart
+		var torso = characterBuilder.attachLimb(hip, new BodyPart
 		{
 			mesh = torsoMesh,
 			meshOffset = new Vector3(0, parameters.torsoLength/2, 0)
 		}, 
-		new Transform3D(Basis.Identity, Vector3.Up * parameters.hipHeight/2));
+		new Transform3D(Basis.Identity, Vector3.Up * parameters.hipLength/2));
 
 
 		foreach (var offset in new List<Vector3>{Vector3.Left, Vector3.Right})
@@ -164,7 +218,7 @@ public class CharacterBuilder
 				meshOffset = new Vector3(0, 0, parameters.upperArmLength/2),
 				lengthZ = parameters.upperArmLength
 			}, 
-			new Transform3D(Basis.Identity, Vector3.Up * parameters.torsoLength + offset * torsoWidth/2).RotatedLocal(Vector3.Up, Mathf.Sign(offset.X) * Mathf.Pi/2));
+			new Transform3D(Basis.Identity, Vector3.Up * parameters.torsoLength + offset * parameters.torsoWidth/2).RotatedLocal(Vector3.Up, Mathf.Sign(offset.X) * Mathf.Pi/2));
 
 			var lowerArmMesh = new BoxMesh{Size = new Vector3(parameters.lowerArmSize, parameters.lowerArmSize, parameters.lowerArmLength)};
 			var lowerArm = characterBuilder.attachLimb(upperArm, new BodyPart
@@ -190,7 +244,7 @@ public class CharacterBuilder
 		var head = characterBuilder.attachLimb(neck, new BodyPart
 		{
 			mesh = headMesh,
-			meshOffset = new Vector3(0, parameters.headLength/2, 0)
+			meshOffset = new Vector3(0, parameters.headLength/2, parameters.neckDepth)
 		}, 
 		new Transform3D(Basis.Identity, Vector3.Up * parameters.neckLength));
 
@@ -203,24 +257,22 @@ public class CharacterBuilder
 
 public static class TwoBoneIK
 {
-	//z axis along bone
-	//second bone can only move around x
 	public static (Transform3D First, Transform3D Second) solve(
-		Transform3D firstBoneGlobal,
+		Transform3D firstBoneGlobalOriginal,
 		Transform3D secondBoneLocalOriginal,
 		float bone2Length,
 		Vector3 targetGlobalPosition,
 		Vector3 poleGlobalPosition)
 		{
-			var a = firstBoneGlobal.Origin;
-			var b = (firstBoneGlobal * secondBoneLocalOriginal).Origin;
+			var a = firstBoneGlobalOriginal.Origin;
+			var b = (firstBoneGlobalOriginal * secondBoneLocalOriginal).Origin;
 
 			var p = poleGlobalPosition;
 			var t = targetGlobalPosition;
 
 			var toT = t - a;
 
-			var bone1GlobalTransform = new Transform3D(Basis.Identity, a).LookingAt(p, null, true);
+			var bone1GlobalTransform = firstBoneGlobalOriginal.LookingAt(p, null, true);
 
 			var (founSol, angle1, angle2) = CalcIK_2D_TwoBoneAnalytic(false, a.DistanceTo(b), bone2Length, 
 				new Vector2(toT.Dot(bone1GlobalTransform.Basis.Z), toT.Dot(bone1GlobalTransform.Basis.Y)) );
@@ -229,7 +281,6 @@ public static class TwoBoneIK
 			var bone2Local = secondBoneLocalOriginal.RotatedLocal(Vector3.Right, -angle2);
 
 			return (bone1GlobalTransform, bone2Local);
-
 
 		}
 

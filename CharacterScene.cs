@@ -825,7 +825,12 @@ public partial class CharacterScene : Node3D
 	}
 
 
-	private int currentVelocity;
+	private Vector3 currentVelocity;
+
+	public Vector3 getCurrentVelocity()
+	{
+		return currentVelocity;
+	}
 
 	public void setupMovementHsmNpc()
 	{
@@ -837,7 +842,8 @@ public partial class CharacterScene : Node3D
 				{
 					this.LookAt(this.GlobalPosition + lastDesiredHeading);
 				}
-				this.GlobalPosition += lastGlobalMovementDirection * speed.value * delta; 
+				currentVelocity = lastGlobalMovementDirection * speed.value;
+				this.GlobalPosition += currentVelocity * delta; 
 			}
 		});
 		var airborneState = new AtomicState("Airborne", new StateCallbacks
