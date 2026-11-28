@@ -407,7 +407,7 @@ public partial class Main : Node3D
 
 		characters.Add(character);
 
-		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Bow), 0);
+		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower), 0);
 		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Arrow), 1, 100);
 		character.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 2);
 
@@ -888,6 +888,14 @@ public partial class Main : Node3D
 			characterModelInstance.setup(() => instance.getCurrentVelocity().Length() > 0);
 			characterModels.Add(characterModelInstance);
 			characterModelInstance.RotateY(Mathf.Pi);
+
+			instance.OnEquipItem += (item, dur) =>
+			{
+				if (item.isGun && item.packedScene != null)
+				{
+					characterModelInstance.equipWeapon(item.packedScene, getItemScale(item.packedScene.ResourcePath));
+				}
+			};
 		}
 
 		instance.setup(

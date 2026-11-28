@@ -8,9 +8,7 @@ public partial class CharacterModel : Node3D
 
 	[Export]
 	public Material seeThroughMaterial;
-	private List<MeshInstance3D> meshes;
-
-	
+	private List<MeshInstance3D> meshes;	
 
 	private bool isSeeTrough;
 
@@ -71,10 +69,27 @@ public partial class CharacterModel : Node3D
 			(Vector3.Zero + dir * humanoidParameters.hipWidth/2 + Vector3.Up * maxAmp * Mathf.Abs(Mathf.Sin(time * Mathf.Tau * freq + phaseOff)));
 	}
 
+	public Vector3 getLeftArmWeaponPlacement()
+	{
+		return currentWeaponParent.GlobalTransform * (Vector3.Zero );
+	}
+
+	private float weaponLength = 0.5f;
+	public Vector3 getRightArmWeaponPlacement()
+	{
+		return currentWeaponParent.GlobalTransform * (Vector3.Back *  weaponLength * 0.7f);
+	}
+
 	public Vector3 getIdleLegPolePosition(Vector3 dir)
 	{
 		return modelRoot.GlobalTransform * 
 			(Vector3.Zero + dir * humanoidParameters.hipWidth/2 + Vector3.Up * humanoidParameters.lowerLegLength + Vector3.Back);
+	}
+
+	public Vector3 getIdleArmPolePosition(Vector3 dir)
+	{
+		return characterBuilder.getNode(characterBuilder.hipId).GlobalTransform * 
+			(Vector3.Up * humanoidParameters.torsoLength / 2 + dir * (humanoidParameters.hipWidth/2) * 2 + Vector3.Forward);
 	}
 
 
@@ -105,10 +120,10 @@ public partial class CharacterModel : Node3D
 	public void walkAnimation(float delta)
 	{
 		currentTime += delta;
-		// var ampl = humanoidParameters.hipLength/4;
+		var ampl = humanoidParameters.hipLength/4;
 		// var offset = ampl * (Mathf.Sin(Mathf.Tau * walkFreq * currentTime)-1);
 		
-		// characterBuilder.moveBoneLocal(characterBuilder.hipId, Vector3.Up * offset );
+		characterBuilder.moveBoneLocal(characterBuilder.hipId, - Vector3.Up * ampl );
 		
 		foreach (var dir in new List<Vector3>{Vector3.Left, Vector3.Right })
 		{
@@ -121,7 +136,55 @@ public partial class CharacterModel : Node3D
 				getWalkLegTargetPosition(dir, currentTime, walkFreq, humanoidParameters.lowerLegLength/2, phaseOff),
 				getIdleLegPolePosition(dir));
 		}
+	}
 
+	private Node3D currentWeaponParent; 
+	public void equipWeapon(PackedScene packedScene, Vector3 scale)
+	{
+		if (currentWeaponParent != null)
+		{
+			currentWeaponParent.QueueFree();
+			currentWeaponParent = null;
+		}
+		currentWeaponParent = new Node3D();
+		characterBuilder.getNode(characterBuilder.hipId).AddChild(currentWeaponParent);
+
+		var instance = packedScene.Instantiate() as Node3D;
+		currentWeaponParent.AddChild(instance);
+
+		currentWeaponParent.Position = 
+			Vector3.Back * humanoidParameters.hipDepth + Vector3.Up * humanoidParameters.torsoLength / 2 + Vector3.Left * humanoidParameters.torsoWidth*1.1f/2;
+		currentWeaponParent.RotateY(Mathf.Pi/2);
+		instance.Scale = scale;
+
+	}
+
+	public void placeArmsOnCurrentWeapon()
+	{
+		if (currentWeaponParent == null)
+		{
+			return;
+		}
+		// var size = 0.1f;
+		// DebugDraw3D.DrawSphere(getLeftArmWeaponPlacement(), size, Colors.RebeccaPurple);
+		// DebugDraw3D.DrawSphere(getIdleArmPolePosition(Vector3.Left), size, Colors.Red);
+
+		// DebugDraw3D.DrawSphere(getRightArmWeaponPlacement(), size, Colors.Green);
+		// DebugDraw3D.DrawSphere(getIdleArmPolePosition(Vector3.Right), size, Colors.OrangeRed);
+		var info = characterBuilder.getInfo(characterBuilder.upperLeftArmId);
+		// DebugDraw3D.DrawGizmo(info.node.GlobalTransform);
+		// DebugDraw3D.DrawGizmo(info.parent.GlobalTransform * info.originalLocalTransform);
+		characterBuilder.moveToTarget(
+				characterBuilder.upperLeftArmId, 
+				characterBuilder.lowerLeftArmId, 
+				getLeftArmWeaponPlacement(),
+				getIdleArmPolePosition(Vector3.Left));
+
+		characterBuilder.moveToTarget(
+				characterBuilder.upperRightArmId, 
+				characterBuilder.lowerRightArmId, 
+				getRightArmWeaponPlacement(),
+				getIdleArmPolePosition(Vector3.Right));
 	}
 
 	public void process(float delta)
@@ -138,5 +201,7 @@ public partial class CharacterModel : Node3D
 		{	
 			idleAnimation(delta);
 		}
+
+		placeArmsOnCurrentWeapon();
 	}
 }

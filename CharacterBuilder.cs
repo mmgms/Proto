@@ -33,6 +33,11 @@ public class CharacterBuilder
 	public int upperLeftLegId = 0;
 	public int lowerLeftLegId = 0;
 
+	public int upperRightArmId = 0;
+	public int lowerRightArmId = 0;
+	public int upperLeftArmId = 0;
+	public int lowerLeftArmId = 0;
+
 	public int createRoot(Node3D parent, BodyPart bodyPart)
 	{
 		root = new Node3D();
@@ -73,11 +78,21 @@ public class CharacterBuilder
 		return bodyPartInfos.Count-1;
 	} 
 
+	public Node3D getNode(int boneId)
+	{
+		return bodyPartInfos[boneId].node;
+	}
+	public BodyPartInfo getInfo(int boneId)
+	{
+		return bodyPartInfos[boneId];
+	}
+
 	public void moveToTarget(int bone1, int bone2, Vector3 targetPositionGlobalSpace, Vector3 polePositionGlobalSpace)
 	{
 		var info1 = bodyPartInfos[bone1];
 		var info2 = bodyPartInfos[bone2];
 		var pole = polePositionGlobalSpace; 
+
 		var (a, b) = TwoBoneIK.solve(
 			info1.parent.GlobalTransform * info1.originalLocalTransform, 
 			info2.originalLocalTransform, 
@@ -228,6 +243,17 @@ public class CharacterBuilder
 				lengthZ = parameters.lowerArmLength
 			}, 
 			new Transform3D(Basis.Identity, Vector3.Back * parameters.upperArmLength));
+
+			if (offset.X > 0)
+			{
+				characterBuilder.upperRightArmId = upperArm;
+				characterBuilder.lowerRightArmId = lowerArm;
+			}
+			else
+			{
+				characterBuilder.upperLeftArmId = upperArm;
+				characterBuilder.lowerLeftArmId = lowerArm;
+			}
 		}
 
 		var neckMesh = new BoxMesh{Size = new Vector3(parameters.neckWidth, parameters.neckLength, parameters.neckDepth)};
@@ -272,7 +298,13 @@ public static class TwoBoneIK
 
 			var toT = t - a;
 
-			var bone1GlobalTransform = firstBoneGlobalOriginal.LookingAt(p, null, true);
+			var plane = new Plane(a, p, t);
+			var z = (p - a).Normalized();
+			var x = -plane.Normal;
+			var y = z.Cross(x);
+
+			// var bone1GlobalTransform = firstBoneGlobalOriginal.LookingAt(p, null, true);
+			var bone1GlobalTransform = new Transform3D(new Basis(x, y, z), a);
 
 			var (founSol, angle1, angle2) = CalcIK_2D_TwoBoneAnalytic(false, a.DistanceTo(b), bone2Length, 
 				new Vector2(toT.Dot(bone1GlobalTransform.Basis.Z), toT.Dot(bone1GlobalTransform.Basis.Y)) );

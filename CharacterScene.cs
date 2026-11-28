@@ -367,7 +367,7 @@ public partial class CharacterScene : Node3D
 
 	private float throwMaxRange = 5;
 
-	private float equipDuration = 0.2f;
+	public float equipDuration = 0.2f;
 	private float useDuration = 0.2f;
 
 	public CharacterScene characterLockedOn;

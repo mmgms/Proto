@@ -147,6 +147,7 @@ public class AiController
 		setupMeleeState(characterScene, getPath);
 
 		setupRangedState(characterScene, getPath);
+
 		setupFollowWallState();
 		setupPatrolPositionState();
 		setupPatrolDoorState();
@@ -175,6 +176,10 @@ public class AiController
 		var idleState = new CompoundState("Idle", [idleChild, followCharacterState], new StateCallbacks
 		{
 			onEnterAction = () => {
+				if (mode == AggroMode.Ranged)
+				{
+					equipFirstGun(characterScene);
+				}
 				characterScene.speed.forceValue(speedIdle);
 				currentTarget = null;
 			},
@@ -229,6 +234,7 @@ public class AiController
 		});
 
 		var aggroChild = meleeState;
+
 		if (mode == AggroMode.Ranged)
 		{
 			aggroChild = rangedState;
@@ -639,8 +645,7 @@ public class AiController
 		var moveToNewTargetPosition = new AtomicState("MoveToNewTargetingPosition", new StateCallbacks
 		{
 			onEnterAction = () =>
-			{
-				
+			{		
 				var targetingPosition = getTargetingPosition(characterScene.GlobalPosition, currentTarget.GlobalPosition, desiredShootingRange); 
 				var target = currentTarget.GlobalPosition;
 				if (targetingPosition != null)
@@ -663,6 +668,7 @@ public class AiController
 				}
 			}
 		});
+
 		var shootTarget = new AtomicState("ShootTarget", new StateCallbacks
 		{
 			onProcessAction = (delta) =>
@@ -684,15 +690,23 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
-				// characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.Bow).First());
-				// characterScene.requestSelectSlot(characterScene.inventory.getSlotIndices((x) => x.id == ItemId.Arrow).First());
-				characterScene.currentSelectedGunSlot = 0;
-				characterScene.currentSelectedItemSlot = 1;
 			}
 		})
 			.addTransition(moveToNewTargetPosition.getId(), shootTarget.getId(), pathCompleted)
 			.addTransition(shootTarget.getId(), moveToNewTargetPosition.getId(), targetObstructed);
 	}
+
+	private static async void equipFirstGun(CharacterScene characterScene)
+	{
+		var gunId = characterScene.inventory.getSlotIndices((x) => x.item.isGun).First();
+		characterScene.requestSelectSlot(gunId);
+		
+		var millis = (int)(characterScene.equipDuration * 1100);
+		await System.Threading.Tasks.Task.Delay(millis);
+		var arrId = characterScene.inventory.getSlotIndices((x) => x.item.id == ItemId.Arrow).First();
+		characterScene.requestSelectSlot(arrId);
+	}
+
 
 	private void aimAtTarget()
 	{
