@@ -439,6 +439,19 @@ public partial class Main : Node3D
 			}
 		};
 
+		aiController.OnRangedAggro = (enabled) =>
+		{
+			CharacterModel characterModel = character.characterModel;
+			if (enabled)
+			{
+				characterModel.aimWeapon();
+			}
+			else
+			{
+				characterModel.unAimWeapon();
+			}	
+		};
+
 		aiController.OnPercVisibleTargetChanged += (x, perc) =>
 		{
 			if (x == playerCharacterScene.id)
@@ -996,15 +1009,18 @@ public partial class Main : Node3D
 			throwActionPreview.setEnabled(false);
 		};
 
-		instance.OnAim += (item) =>
-		{
-			getCamera().Fov = zoomedInCameraFov;
-		};
+		if (isPlayer)
+		{	
+			instance.OnAim += (item) =>
+			{
+				getCamera().Fov = zoomedInCameraFov;
+			};
 
-		instance.OnUnAim += () =>
-		{
-			getCamera().Fov = regularCameraFov;
-		};
+			instance.OnUnAim += () =>
+			{
+				getCamera().Fov = regularCameraFov;
+			};
+		}
 		
 		return instance;
 	}
@@ -2167,7 +2183,7 @@ public partial class Main : Node3D
 		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
-		debugLabel.Text = playerCharacterScene.combatHsm.getDebugString();
+		debugLabel.Text = aiCharacterToDebug.combatHsm.getDebugString();
 		//debugLabel.Text = doorSceneToDebug.hsm.getDebugString();
 
 		// DebugDraw3D.DrawSphere(MathUtils.Funtions.GetCenteredPositionFromGridIdx(playerTileIdx, Vector3.One), 0.25f, Colors.AliceBlue);

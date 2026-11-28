@@ -11,6 +11,10 @@ public class AiController
 {
 	public delegate void BodyWokenUp();
 	public BodyWokenUp OnBodyWokenUp; 
+	
+	public delegate void RangedAggro(bool enabled);
+	public RangedAggro OnRangedAggro; 
+
 
 	public delegate void PercVisibleTargetChanged(int targetId, float perc);
 	public PercVisibleTargetChanged OnPercVisibleTargetChanged; 
@@ -690,6 +694,11 @@ public class AiController
 		{
 			onEnterAction = () =>
 			{
+				OnRangedAggro?.Invoke(true);
+			},
+			onExitAction = () =>
+			{
+				OnRangedAggro?.Invoke(false);
 			}
 		})
 			.addTransition(moveToNewTargetPosition.getId(), shootTarget.getId(), pathCompleted)
@@ -700,7 +709,7 @@ public class AiController
 	{
 		var gunId = characterScene.inventory.getSlotIndices((x) => x.item.isGun).First();
 		characterScene.requestSelectSlot(gunId);
-		
+
 		var millis = (int)(characterScene.equipDuration * 1100);
 		await System.Threading.Tasks.Task.Delay(millis);
 		var arrId = characterScene.inventory.getSlotIndices((x) => x.item.id == ItemId.Arrow).First();

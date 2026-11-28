@@ -89,7 +89,7 @@ public partial class CharacterModel : Node3D
 	public Vector3 getIdleArmPolePosition(Vector3 dir)
 	{
 		return characterBuilder.getNode(characterBuilder.hipId).GlobalTransform * 
-			(Vector3.Up * humanoidParameters.torsoLength / 2 + dir * (humanoidParameters.hipWidth/2) * 2 + Vector3.Forward);
+			(Vector3.Up * humanoidParameters.torsoLength / 2 + dir * (humanoidParameters.hipWidth*3/2) * 2 + Vector3.Forward);
 	}
 
 
@@ -152,11 +152,25 @@ public partial class CharacterModel : Node3D
 		var instance = packedScene.Instantiate() as Node3D;
 		currentWeaponParent.AddChild(instance);
 
+		unAimWeapon();
+		instance.Scale = scale;
+	}
+
+	public void aimWeapon()
+	{
+		currentWeaponParent.Basis = Basis.Identity;
+		currentWeaponParent.Position = 
+			Vector3.Back * humanoidParameters.hipDepth + Vector3.Up * humanoidParameters.torsoLength / 2;
+		
+	}
+
+	public void unAimWeapon()
+	{
+		currentWeaponParent.Basis = Basis.Identity;
 		currentWeaponParent.Position = 
 			Vector3.Back * humanoidParameters.hipDepth + Vector3.Up * humanoidParameters.torsoLength / 2 + Vector3.Left * humanoidParameters.torsoWidth*1.1f/2;
 		currentWeaponParent.RotateY(Mathf.Pi/2);
-		instance.Scale = scale;
-
+		
 	}
 
 	public void placeArmsOnCurrentWeapon()
