@@ -283,22 +283,22 @@ public partial class Main : Node3D
 	private void setupThrowActionPreview()
 	{
 		throwActionPreview = new ThrowActionPreview(
-					getCamera(),
-					lockedOnUi,
-					previewThrowMeshinstance,
-					(from, to) =>
-					{
-						var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState,
+			getCamera(),
+			lockedOnUi,
+			previewThrowMeshinstance,
+			(from, to) =>
+			{
+				var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState,
 
-							Definitions.Layers.staticLayer, from, to);
-						if (res == null)
-						{
-							return null;
-						}
-						return res.Position;
-					},
-					(id) => characters[id].getHeadPosition()
-					);
+					Definitions.Layers.staticLayer, from, to);
+				if (res == null)
+				{
+					return null;
+				}
+				return res.Position;
+			},
+			(id) => characters[id].hitBoxHead.GlobalPosition
+			);
 	}
 
 
@@ -1412,7 +1412,7 @@ public partial class Main : Node3D
 		var finalVelocity = throwVelocity * direction;
 		if (lockedOnCharacter != null)
 		{
-			finalVelocity = position.DirectionTo(lockedOnCharacter.getHeadPosition()) * throwFastVelocity;
+			finalVelocity = position.DirectionTo(lockedOnCharacter.hitBoxHead.GlobalPosition) * throwFastVelocity;
 		}
 
 		setupProjectile(instance, character, slot.item, position, finalVelocity, lockedOnCharacter, slot.itemSceneControlledId);
@@ -1672,7 +1672,8 @@ public partial class Main : Node3D
 					{
 						lockedOnCharacter.hitBoxHead.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
 					}
-					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true});
+					hb.Hit(new Definitions.DamageInfo{damage=10, isLethal=true, 
+						addKnockbackOnProjectile=true, projectileKnockBack=projKnockBackVelocity, projectileOrigin=position});
 					return;
 				}
 
@@ -1911,6 +1912,7 @@ public partial class Main : Node3D
 	}
 	
 	public float explosionDamange = 100;
+	public float projKnockBackVelocity = 5;
 	public float explosionKnockBackVelocity = 15;
 
 	[Export]

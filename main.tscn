@@ -39,7 +39,7 @@
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
-[ext_resource type="MeshLibrary" uid="uid://38dgvwgueqnx" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="MeshLibrary" uid="uid://bufohbbhlv5wn" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]
@@ -277,9 +277,19 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.76, 0.71566665, 0.228, 1)
 theme_override_fonts/font = ExtResource("5_kek77")
 
-[node name="LockedOnUi" type="TextureRect" parent="CanvasLayer" unique_id=20699074]
+[node name="LockedOnUi" type="Control" parent="CanvasLayer" unique_id=99163496]
+layout_mode = 3
+anchors_preset = 0
 offset_right = 40.0
 offset_bottom = 40.0
+mouse_filter = 2
+
+[node name="LockedOnUi2" type="TextureRect" parent="CanvasLayer/LockedOnUi" unique_id=1633710648]
+layout_mode = 0
+offset_left = -20.0
+offset_top = -20.0
+offset_right = 20.0
+offset_bottom = 20.0
 texture = ExtResource("28_qsp4k")
 
 [node name="Money" type="Label" parent="CanvasLayer" unique_id=513592347]

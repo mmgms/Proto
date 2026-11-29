@@ -195,9 +195,28 @@ public partial class CharacterModel : Node3D
 		characterBuilder.activateRagdoll();
 	}
 
+	public (Node3D, Vector3) getHeadNodeAndSize()
+	{
+		var info = characterBuilder.getInfo(characterBuilder.headId);
+
+		return (info.meshInstance, info.bodyPart.size);
+	}
+
+	public (Node3D, Vector3) getTorsoNodeAndSize()
+	{
+		var info = characterBuilder.getInfo(characterBuilder.torsoId);
+
+		return (info.meshInstance, info.bodyPart.size);
+	}
+
 	public void addImpulseToHips(Vector3 impulse)
 	{
 		characterBuilder.getInfo(characterBuilder.hipId).rb.ApplyImpulse(impulse);
+	}
+
+	public void addImpulseToHead(Vector3 impulse)
+	{
+		characterBuilder.getInfo(characterBuilder.headId).rb.ApplyImpulse(impulse);
 	}
 
 	public void placeArmsOnCurrentWeapon()

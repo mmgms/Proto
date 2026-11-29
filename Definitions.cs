@@ -27,6 +27,9 @@ public static class Physics
 public class DamageInfo: HitBox3D.HitData
 {
 	public float damage;
+	public bool addKnockbackOnProjectile;
+	public float projectileKnockBack;
+	public Vector3 projectileOrigin;
 	public bool isLethal;
 	public bool isExplosion;
 	public Vector3 explosionCenter;

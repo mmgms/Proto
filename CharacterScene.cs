@@ -211,6 +211,10 @@ public partial class CharacterScene : Node3D
 		this.GlobalTransform = transform3D;
 		inventory = new LimitedSizeInventory<ItemSlot>(maxInventoryCapacity, (a, b) => a.item.id == b.item.id, (x) => x.item.canBeStacked, (x) => int.MaxValue);
 		
+		if (characterModel != null)
+		{
+			setupHitboxesFromCharacterModel();
+		}
 		setupHp(enableHeadHitbox);
 		this.shootProjectileAction = shootProjectileAction;
 		this.useItemAction = useItemAction;
@@ -231,10 +235,36 @@ public partial class CharacterScene : Node3D
 		setupCombatHsm();
 		setupModeHsm();
 	}
+	
+	private Node3D nodeToFollowHitBoxHead;
+	private Node3D nodeToFollowHitBoxBody;
+
+	private void setupHitboxesFromCharacterModel()
+	{
+		var (node, size) = characterModel.getHeadNodeAndSize();
+		var collshape = hitBoxHead.GetChild(0) as CollisionShape3D;
+		collshape.Transform = Transform3D.Identity;
+		var shape = new BoxShape3D();
+		shape.Size = size;
+		collshape.Shape = shape;
+		nodeToFollowHitBoxHead = node;
+
+		var (nodeT, sizeT) = characterModel.getTorsoNodeAndSize();
+		var collshapeT = hitBoxBody.GetChild(0) as CollisionShape3D;
+		collshapeT.Transform = Transform3D.Identity;
+		var shapeT = new BoxShape3D();
+		shapeT.Size = sizeT;
+		collshapeT.Shape = shapeT;
+		nodeToFollowHitBoxBody = nodeT;
+
+		hitBoxHead.TopLevel = true;
+		hitBoxBody.TopLevel = true;
+	}
 
 	private const float baseHp = 100;
 
 	private Vector3? lastExplosionKnockback;
+	private Vector3? lastHeadHitKnockback;
 	private void setupHp(bool enableHeadHitbox)
 	{
 		hp = new Stat(baseHp, baseHp, baseHp);
@@ -267,6 +297,10 @@ public partial class CharacterScene : Node3D
 				}
 				if (data.isLethal)
 				{
+					if (data.addKnockbackOnProjectile)
+					{
+						lastHeadHitKnockback = data.projectileOrigin.DirectionTo(hitBoxHead.GlobalPosition) * data.projectileKnockBack;
+					}
 					hp.increase(-hp.value);
 				}
 				else
@@ -309,6 +343,10 @@ public partial class CharacterScene : Node3D
 					if (lastExplosionKnockback != null)
 					{
 						characterModel.addImpulseToHips(lastExplosionKnockback.Value * 10);
+					}
+					if (lastHeadHitKnockback != null)
+					{
+						characterModel.addImpulseToHead(lastHeadHitKnockback.Value * 5);
 					}
 				}
 				OnDead?.Invoke();
@@ -981,6 +1019,11 @@ public partial class CharacterScene : Node3D
 
 	public void process(float delta)
 	{
+		if (nodeToFollowHitBoxBody != null)
+		{
+			hitBoxBody.GlobalTransform = nodeToFollowHitBoxBody.GlobalTransform;
+			hitBoxHead.GlobalTransform = nodeToFollowHitBoxHead.GlobalTransform;
+		}
 		modeHsm.onProcess(delta);
 		speed.processTempChange(delta);
 		//DebugDraw3D.DrawText(this.Position + Vector3.Up *2.3f, $"{hp.value}");
