@@ -19,6 +19,7 @@ public partial class ProjectileScene : Node3D
 	public Node3D scene;
 	public int id;
 	public int controlledSceneId;
+	public Vector3 lastHitboxPosition;
 	public void setup(int id, Vector3 position, Vector3 velocity, Node3D scene, Func<String, Vector3> getSceneScale,
 		Action<Vector3, Vector3> onStaticCollide, Action<HitBox3D> onHitBoxCollide, int controlledSceneId=-1)
 	{
@@ -57,6 +58,7 @@ public partial class ProjectileScene : Node3D
 		projectileComponent3D.HitStatic += (b, p, n) => onStaticCollide(p, n);
 		projectileComponent3D.HitHitbox += (a, p) => 
 		{
+			lastHitboxPosition = p;
 			onHitBoxCollide(a as HitBox3D);
 		};
 		//projectileComponent3D.LifetimeOver += (p) => this.QueueFree();
@@ -99,6 +101,7 @@ public partial class ProjectileScene : Node3D
 	private Transform3D nodeToFollowOffset;
 	public void setAsFollowNode(Node3D nodeToFollow)
 	{
+		GlobalPosition = lastHitboxPosition;
 		isFollowingNode = true;
 		this.nodeToFollow = nodeToFollow;
 		nodeToFollowOffset = nodeToFollow.GlobalTransform.AffineInverse() * this.GlobalTransform;

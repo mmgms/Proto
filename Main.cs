@@ -839,7 +839,7 @@ public partial class Main : Node3D
 	private void collectInteractable()
 	{
 		var area = PhysicsUtils.Queries.CheckAreaRaycastAvoidStatic3D(GetWorld3D().DirectSpaceState, Definitions.Layers.staticLayer, Definitions.Layers.interactableLayer, 
-			playerCharacterScene.getHeadPosition(), playerCharacterScene.getHeadPosition() + playerCharacterScene.lastDesiredAimDirection * maxInteractDistance);
+			playerCharacterScene.getHeadPositionFirstPerson(), playerCharacterScene.getHeadPositionFirstPerson() + playerCharacterScene.lastDesiredAimDirection * maxInteractDistance);
 		if (area != null)
 		{
 			lastInteractable = area as Interactable3D;
@@ -1361,7 +1361,7 @@ public partial class Main : Node3D
 	{
 		var info = new CharacterScene.ClimbInfo();
 		var direction = characterScene.getHeading();
-		var headPosition = characterScene.getHeadPosition();
+		var headPosition = characterScene.getHeadPositionFirstPerson();
 		var targetPosition = headPosition+direction*detectObstacleOffset;
 
 		var res = PhysicsUtils.Queries.CheckStaticRaycastCollision3D(this.GetWorld3D().DirectSpaceState, 0b1, headPosition, targetPosition);
@@ -2141,7 +2141,7 @@ public partial class Main : Node3D
 
 	private void cameraFollowPlayer()
 	{
-		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPosition();
+		cameraYaw.GlobalPosition = playerCharacterScene.getHeadPositionFirstPerson();
 	}
 
 

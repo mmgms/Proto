@@ -503,7 +503,7 @@ public partial class CharacterScene : Node3D
 			},
 			onProcessAction = (delta) =>
 			{
-				characterLockedOn = getCharacterThrowLockon(getHeadPosition(), lastDesiredAimDirection, throwMaxRange);	
+				characterLockedOn = getCharacterThrowLockon(getHeadPositionFirstPerson(), lastDesiredAimDirection, throwMaxRange);	
 			},
 			onExitAction = () =>
 			{
@@ -690,7 +690,7 @@ public partial class CharacterScene : Node3D
 				}
 				if (isNearLadder())
 				{
-					var facingObstacle = isFacingObstacle(getHeadPosition(), getHeading());
+					var facingObstacle = isFacingObstacle(getHeadPositionFirstPerson(), getHeading());
 					if (facingObstacle && convertToGlobal(lastLocalMovementDirection).Dot(getHeading()) > 0)
 					{
 						movementHsm.handleEvent(ladderEnterEvent);
@@ -1012,7 +1012,7 @@ public partial class CharacterScene : Node3D
 
 		var finalVelocityY = velocityY;
 
-		if((getHeadPosition().Y + finalVelocityY*delta*acell) > lastRopeTopPosition.Y)
+		if((getHeadPositionFirstPerson().Y + finalVelocityY*delta*acell) > lastRopeTopPosition.Y)
 		{
 			finalVelocityY = 0;
 		}
@@ -1054,7 +1054,7 @@ public partial class CharacterScene : Node3D
 	{
 		var itemSlot = inventory.getItem(currentSelectedItemSlot);
 		reduceCurrentItemAmount();
-		shootProjectileAction(inventory.getItem(currentSelectedGunSlot).item.gunInfo, itemSlot, getHeadPosition(), lastDesiredAimDirection);
+		shootProjectileAction(inventory.getItem(currentSelectedGunSlot).item.gunInfo, itemSlot, getHeadPositionFirstPerson(), lastDesiredAimDirection);
 	}
 
 	private void performMeleeAttack()
@@ -1100,9 +1100,14 @@ public partial class CharacterScene : Node3D
 		lastDesiredAimDirection = aimDirection;
 	}
 
-	public Vector3 getHeadPosition()
+	public Vector3 getHeadPositionFirstPerson()
 	{
 		return this.GlobalPosition + Vector3.Up * headHeight;
+	}
+
+	public Vector3 getHeadPositionModel()
+	{
+		return hitBoxHead.GlobalPosition;
 	}
 
 	private Vector3 throwPosition;

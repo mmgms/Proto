@@ -141,7 +141,7 @@ public class AiController
 
 		spawnPosition = characterScene.GlobalPosition;
 
-		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPosition());
+		aiVision = new AiVision3D(characterScene.GetWorld3D(), Definitions.Layers.staticLayer, Definitions.Layers.hitboxLayer, () => characterScene.getHeadPositionModel());
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRange, visionConeDeg / 2).SetDirectionCallback(() => characterScene.getHeading()));
 		//aiVision.AddShape(new AiVision3D.AiVision3DShapeSphere(maxVisRangeClose));
 		aiVision.AddShape(new AiVision3D.AiVision3DShapeCone(maxVisRangeClose, 90).SetDirectionCallback(() => characterScene.getHeading()));
@@ -683,7 +683,7 @@ public class AiController
 				characterScene.setGlobalMovementDirection(Vector3.Zero);
 
 				characterScene.requestShoot();
-				if (!checkCanShoot(characterScene.GlobalPosition, currentTarget.getHeadPosition()))
+				if (!checkCanShoot(characterScene.GlobalPosition, currentTarget.getHeadPositionFirstPerson()))
 				{
 					modeHsm.handleEvent(targetObstructed);
 				}
@@ -719,7 +719,7 @@ public class AiController
 
 	private void aimAtTarget()
 	{
-		var desiredAimDirection = characterScene.getHeadPosition().DirectionTo(currentTarget.getDetectPosition());
+		var desiredAimDirection = characterScene.getHeadPositionFirstPerson().DirectionTo(currentTarget.getDetectPosition());
 		characterScene.setDesiredAimDirection(desiredAimDirection);
 	}
 
