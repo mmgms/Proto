@@ -233,6 +233,8 @@ public partial class CharacterScene : Node3D
 	}
 
 	private const float baseHp = 100;
+
+	private Vector3? lastExplosionKnockback;
 	private void setupHp(bool enableHeadHitbox)
 	{
 		hp = new Stat(baseHp, baseHp, baseHp);
@@ -242,6 +244,7 @@ public partial class CharacterScene : Node3D
 			if (data.isExplosion)
 			{
 				lastKnockBackVelocity = data.explosionCenter.DirectionTo(getCenterOfBody()) * data.explosionKnockBack; 
+				lastExplosionKnockback = lastKnockBackVelocity;
 				movementHsm.handleEvent(knockBackEvent);
 
 				if (takeExplosionDamage)
@@ -300,7 +303,14 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isDead = true;
-				characterModel.setRagdoll();
+				if (characterModel != null)
+				{
+					characterModel.setRagdoll();
+					if (lastExplosionKnockback != null)
+					{
+						characterModel.addImpulseToHips(lastExplosionKnockback.Value * 10);
+					}
+				}
 				OnDead?.Invoke();
 			},
 			onProcessAction = (delta) =>
@@ -315,6 +325,10 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isUnconcious = true;
+				if (characterModel != null)
+				{
+					characterModel.setRagdoll();
+				}
 				OnUnconcious?.Invoke();
 			},
 			onExitAction = () =>

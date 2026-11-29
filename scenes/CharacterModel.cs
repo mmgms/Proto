@@ -195,6 +195,11 @@ public partial class CharacterModel : Node3D
 		characterBuilder.activateRagdoll();
 	}
 
+	public void addImpulseToHips(Vector3 impulse)
+	{
+		characterBuilder.getInfo(characterBuilder.hipId).rb.ApplyImpulse(impulse);
+	}
+
 	public void placeArmsOnCurrentWeapon()
 	{
 		if (currentWeaponParent == null)

@@ -251,16 +251,16 @@ public static class MapDefinitionsTests
 		{
 			lockedDoors = {{pos, Definitions.KeyId.SecurityRoom}},
 			npcSpawns = [
-				// new NpcSpawn {transform = new Transform2D(0, guardsSpawns[0]), idleMode = AiController.IdleMode.PatrolDoor},
-				// new NpcSpawn {transform = new Transform2D(0, guardsSpawns[1]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[0]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn {transform = new Transform2D(0, guardsSpawns[1]), idleMode = AiController.IdleMode.PatrolDoor},
 				new NpcSpawn {
 					transform = new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), 
 					idleMode = AiController.IdleMode.PatrolPosition,
 					npcType = Definitions.NpcType.Guard},
-				// new NpcSpawn {
-				// 	transform = new  Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
-				// 	idleMode = AiController.IdleMode.FollowWall, 
-				// 	keyId = Definitions.KeyId.SecurityRoom}
+				new NpcSpawn {
+					transform = new  Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
+					idleMode = AiController.IdleMode.FollowWall, 
+					keyId = Definitions.KeyId.SecurityRoom}
 			],
 			objectSpawns = [
 				(RoomObjectId.Loot, new Transform2D(0, getRandomPositionInRoomType(random, map, backRoom))
