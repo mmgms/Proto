@@ -256,7 +256,7 @@ public static class MapDefinitionsTests
 				new NpcSpawn {
 					transform = new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), 
 					idleMode = AiController.IdleMode.PatrolPosition,
-					npcType = Definitions.NpcType.ShopKeeper},
+					npcType = Definitions.NpcType.Guard},
 				// new NpcSpawn {
 				// 	transform = new  Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
 				// 	idleMode = AiController.IdleMode.FollowWall, 

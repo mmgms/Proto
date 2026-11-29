@@ -898,9 +898,9 @@ public partial class Main : Node3D
 
 		if(characterModelInstance != null)
 		{
-			characterModelInstance.setup(() => instance.getCurrentVelocity().Length() > 0);
-			characterModels.Add(characterModelInstance);
 			characterModelInstance.RotateY(Mathf.Pi);
+			characterModels.Add(characterModelInstance);
+			characterModelInstance.setup(() => instance.getCurrentVelocity().Length() > 0);
 
 			instance.OnEquipItem += (item, dur) =>
 			{

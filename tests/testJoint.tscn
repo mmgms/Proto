@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://cld8pm0wwn32w"]
+
+[ext_resource type="Script" uid="uid://x2qji342g4eb" path="res://tests/TestJoint.cs" id="1_m3x7d"]
+
+[node name="TestJoint" type="Node3D" unique_id=1920641877]
+script = ExtResource("1_m3x7d")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=713280233]
+transform = Transform3D(-0.007442807, -0.45151174, 0.89223397, 4.656613e-10, 0.8922587, 0.45152432, -0.9999723, 0.003360608, -0.006640909, 3.245688, 1.2153226, -0.27743688)

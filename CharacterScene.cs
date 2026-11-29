@@ -300,6 +300,7 @@ public partial class CharacterScene : Node3D
 			onEnterAction = () => 
 			{
 				isDead = true;
+				characterModel.setRagdoll();
 				OnDead?.Invoke();
 			},
 			onProcessAction = (delta) =>

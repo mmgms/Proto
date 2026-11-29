@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Threading.Tasks;
 using Godot;
 
 public class BodyPart
@@ -18,12 +19,19 @@ public class BodyPartInfo
 	public Node3D parent;
 	public Transform3D originalLocalTransform;
 	public BodyPart bodyPart;
+
+	public RigidBody3D rb;
 	public List<BodyPartInfo> children = [];
 }
 
 public class CharacterBuilder
 {
 	public Node3D root;
+	public BodyPartInfo rootBodyPart;
+
+	public Node3D ragdollParent;
+	public Node3D ragdollRbsParents;
+	public Node3D ragdollLinksParents;
 
 	private List<BodyPartInfo> bodyPartInfos = [];
 
@@ -54,6 +62,8 @@ public class CharacterBuilder
 			originalLocalTransform = root.Transform
 		});
 
+		rootBodyPart = bodyPartInfos.Last();
+
 		return bodyPartInfos.Count-1;
 	}
 	
@@ -74,9 +84,108 @@ public class CharacterBuilder
 			parent = parent, 
 			bodyPart=bodyPart,
 			originalLocalTransform = child.Transform});
+		
+		bodyPartInfos[parentId].children.Add(bodyPartInfos[bodyPartInfos.Count-1]);
 
 		return bodyPartInfos.Count-1;
-	} 
+	}
+
+	public void createRagdoll(Node3D parent, uint layer, uint staticLayer)
+	{
+		ragdollParent = new Node3D();
+		parent.AddChild(ragdollParent);
+		ragdollParent.Transform = root.Transform;
+		// ragdollParent.TopLevel = true;
+
+		ragdollRbsParents = new Node3D();
+		ragdollParent.AddChild(ragdollRbsParents);
+
+		ragdollLinksParents = new Node3D();
+		ragdollParent.AddChild(ragdollLinksParents);
+
+		_ = addRbAsync(rootBodyPart, layer, staticLayer, Transform3D.Identity);
+	}
+
+	private async Task<RigidBody3D> addRbAsync(BodyPartInfo info, uint layer, uint staticLayer, Transform3D parentTransform)
+	{
+		var rb = new RigidBody3D();
+		rb.CollisionLayer = layer;
+		rb.CollisionMask = layer | staticLayer;
+		var collision = new CollisionShape3D();
+		
+		rb.AddChild(collision);
+		var shape = new BoxShape3D();
+		shape.Size = info.bodyPart.mesh.GetAabb().Size;
+		collision.Shape = shape;
+		collision.Position = info.bodyPart.meshOffset;
+		rb.Freeze = true;
+
+		ragdollRbsParents.AddChild(rb);
+
+		info.rb = rb;
+
+		var tree = root.GetTree();  
+		await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+		info.rb.Transform = parentTransform * info.originalLocalTransform;
+
+		foreach (var child in info.children)
+		{
+			var childRb = await addRbAsync(child, layer, staticLayer, info.rb.Transform);
+			
+			var joint = new Generic6DofJoint3D();
+			joint.ExcludeNodesFromCollision = true;
+
+			ragdollLinksParents.AddChild(joint);
+			// await tree.ToSignal(tree, SceneTree.SignalName.ProcessFrame);
+
+			joint.GlobalTransform = childRb.GlobalTransform;
+			joint.SetParamX(Generic6DofJoint3D.Param.AngularLowerLimit, Mathf.DegToRad(-45));
+			joint.SetParamX(Generic6DofJoint3D.Param.AngularUpperLimit, Mathf.DegToRad(0));
+
+			joint.NodeA = joint.GetPathTo(rb);
+			joint.NodeB = joint.GetPathTo(childRb);
+
+		}
+
+		return rb;
+	}
+
+	public void setRagdollToMeshes()
+	{
+		foreach (var info in bodyPartInfos)
+		{
+			info.rb.GlobalTransform = info.node.GlobalTransform;
+		}
+	}
+
+	public void activateRagdoll()
+	{
+		ragdollParent.TopLevel = true;
+		foreach (var info in bodyPartInfos)
+		{
+			info.rb.Freeze = false;
+		}
+	}
+
+	public void deactivateRagdoll()
+	{
+		foreach (var info in bodyPartInfos)
+		{
+			info.rb.Freeze = true;
+		}
+	}
+
+	public void setMeshesToRagdoll()
+	{
+		foreach (var info in bodyPartInfos)
+		{
+			info.node.GlobalTransform = info.rb.GlobalTransform;
+		}
+	}
+
+
+
 
 	public Node3D getNode(int boneId)
 	{

@@ -2,6 +2,7 @@ using Godot;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 public partial class CharacterModel : Node3D
 {
@@ -15,7 +16,7 @@ public partial class CharacterModel : Node3D
 	private Node3D modelRoot;
 	private Node3D modelCom;
 
-	private CharacterBuilder characterBuilder;
+	public CharacterBuilder characterBuilder;
 	private CharacterBuilder.HumanoidParameters humanoidParameters;
 
 	private bool setupComplete;
@@ -35,7 +36,19 @@ public partial class CharacterModel : Node3D
 
 		characterBuilder = CharacterBuilder.buildHumanoid(modelCom, humanoidParameters);
 		meshes = GenericUtils.NodeUtilities.FindChildren(this, (x) => x is MeshInstance3D).Select((x) => (x as MeshInstance3D)).ToList();
+		_ = deferCreateRagdoll();
 		setupComplete = true;
+	}
+
+	public async Task deferCreateRagdoll()
+	{
+		await Task.Delay(10);	
+		characterBuilder.createRagdoll(modelCom, Definitions.Layers.rbLayer, Definitions.Layers.staticLayer);
+		// await Task.Delay(1000);	
+		// foreach (var joint in GenericUtils.NodeUtilities.FindChildren(characterBuilder.ragdollParent, (x) => x is Joint3D))
+		// {
+		// 	DebugDraw3D.DrawGizmo((joint as Node3D).GlobalTransform, null, false, 1000);
+		// }
 	}
 
 	public void setSeeThrough(bool enable)
@@ -173,6 +186,15 @@ public partial class CharacterModel : Node3D
 		
 	}
 
+	private bool isRagdoll;
+	public void setRagdoll()
+	{
+		isRagdoll = true;
+		
+		characterBuilder.setRagdollToMeshes();
+		characterBuilder.activateRagdoll();
+	}
+
 	public void placeArmsOnCurrentWeapon()
 	{
 		if (currentWeaponParent == null)
@@ -205,6 +227,11 @@ public partial class CharacterModel : Node3D
 	{
 		if (!setupComplete)
 		{
+			return;
+		}
+		if (isRagdoll)
+		{
+			characterBuilder.setMeshesToRagdoll();
 			return;
 		}
 		if (isWalking())
