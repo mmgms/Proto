@@ -259,6 +259,16 @@ public partial class CharacterScene : Node3D
 
 		hitBoxHead.TopLevel = true;
 		hitBoxBody.TopLevel = true;
+
+		var shapeInteractable = new SphereShape3D();
+		shapeInteractable.Radius = sizeT.Y/2;
+
+		var collShapeInt = interactable3D.GetChild(0) as CollisionShape3D;
+		collShapeInt.Transform = Transform3D.Identity;
+		collShapeInt.Shape = shapeInteractable;
+
+		interactable3D.TopLevel = true;
+		
 	}
 
 	private const float baseHp = 100;
@@ -1023,6 +1033,7 @@ public partial class CharacterScene : Node3D
 		{
 			hitBoxBody.GlobalTransform = nodeToFollowHitBoxBody.GlobalTransform;
 			hitBoxHead.GlobalTransform = nodeToFollowHitBoxHead.GlobalTransform;
+			interactable3D.GlobalPosition = nodeToFollowHitBoxBody.GlobalPosition;
 		}
 		modeHsm.onProcess(delta);
 		speed.processTempChange(delta);

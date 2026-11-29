@@ -94,6 +94,16 @@ public partial class ProjectileScene : Node3D
 		isRigidBody = true;
 	}
 
+	private bool isFollowingNode;
+	private Node3D nodeToFollow;
+	private Transform3D nodeToFollowOffset;
+	public void setAsFollowNode(Node3D nodeToFollow)
+	{
+		isFollowingNode = true;
+		this.nodeToFollow = nodeToFollow;
+		nodeToFollowOffset = nodeToFollow.GlobalTransform.AffineInverse() * this.GlobalTransform;
+	}
+
 	public async Task snapToSurfaceAsync(Vector3 position, Vector3 normal)
 	{
 		this.GlobalPosition = position;
@@ -126,6 +136,12 @@ public partial class ProjectileScene : Node3D
 				{
 					actionOnDetected(res as HitBox3D);
 				}
+			}
+
+			if (isFollowingNode)
+			{
+				this.GlobalTransform = nodeToFollow.GlobalTransform * nodeToFollowOffset;
+				return;
 			}
 			return;
 		}

@@ -964,13 +964,13 @@ public partial class Main : Node3D
 		{
 			if (available)
 			{
-				return "Take Disguise";	
+				return $"Take Disguise ({instance.disguiseWearing.Value})";;	
 			}
 			return "Already Wearing Disguise";
 		};
 		instance.interactable3D.canInteract = (x) =>
 		{
-			return instance.disguiseWearing != null;
+			return instance.disguiseWearing != null && instance.disguiseWearing.Value != playerCharacterScene.disguiseWearing.Value;
 		};
 		instance.interactable3D.onInteraction = (x) =>
 		{
@@ -1667,6 +1667,7 @@ public partial class Main : Node3D
 				if (item.id == ItemId.Knife)
 				{
 					instance.enabled = false;
+					instance.setAsFollowNode(hb);
 					setupItemInteractable(instance, item);
 					if (lockedOnCharacter != null)
 					{
@@ -1776,6 +1777,14 @@ public partial class Main : Node3D
 			}
 			playerCharacterScene.setDisguise(instance.disguiseType);
 			instance.QueueFree();
+		};
+		instance.interactable3D.getActionDescription = (canInteract) =>
+		{
+			if (!canInteract)
+			{
+				return "Already Wearing Disguise";
+			}
+			return $"Take Disguise ({instance.disguiseType})";
 		};
 		disguiseScenes.Add(instance);
 
