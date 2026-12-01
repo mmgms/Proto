@@ -1,6 +1,6 @@
 using System.Collections.Generic;
 using Godot;
-using MapGenerator;
+using MapGenerator3D;
 
 public struct Tile
 {

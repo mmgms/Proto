@@ -146,6 +146,8 @@ public partial class Main : Node3D
 	public MiniMapManager miniMapManager;
 
 	private Random random;
+
+	private float floorHeight = 3;
 	public override void _Ready()
 	{
 		Engine.MaxFps = 60;
@@ -159,7 +161,7 @@ public partial class Main : Node3D
 		buildItemScaleCache();
 		iconRendererScene.setup(Definitions.UI.itemIconSize);
 
-		miniMapManager.setup(() => playerCharacterScene.GlobalTransform);
+		miniMapManager.setup(() => playerCharacterScene.GlobalTransform, floorHeight);
 
 		labelInteractionHint.Hide();
 
@@ -193,7 +195,7 @@ public partial class Main : Node3D
 		return roomThemes.FirstOrDefault((x) => GenericUtils.Files.getFileNameOfResource(x) == name, defaultTheme);
 	}
 
-	private MapGenerator.Map map;
+	private MapGenerator3D.Map map;
 
 	private async Task generateMapAndSpawnCharacters()
 	{
@@ -233,17 +235,17 @@ public partial class Main : Node3D
 			var cell = new Vector3I(pos.X, -1, pos.Y);
 			switch (tile.type)
 			{
-				case MapGenerator.Tile.Type.Ground:
+				case MapGenerator3D.Tile.Type.Ground:
 					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
 					break;
-				case MapGenerator.Tile.Type.Wall:
+				case MapGenerator3D.Tile.Type.Wall:
 					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
-					foreach (var i in Enumerable.Range(0, 3))
+					foreach (var i in Enumerable.Range(0, (int)floorHeight))
 					{
 						world.setTile(cell + Vector3I.Up * i, new Tile { type = Tile.Type.Solid, material = Tile.Material.Stone });
 					}
 					break;
-				case MapGenerator.Tile.Type.Door:
+				case MapGenerator3D.Tile.Type.Door:
 					world.setTile(cell, new Tile { type = Tile.Type.Solid, material = tileType });
 					break;
 			}
@@ -419,7 +421,7 @@ public partial class Main : Node3D
 		var aiController = new AiController(character, AiController.AggroMode.Ranged, idleMode,
 			isTargetEnemy, (from, to) => getPath(from, to, true), getTargetingPosition, checkCanShoot, isTileWalkable,
 			getTileDoorInfo, openDoorOnTile,
-			getTransformPerDoorToPatrolFromCellIdx,
+			null,
 			(ch) =>
 			{
 				return ch == playerCharacterScene;
@@ -1318,43 +1320,6 @@ public partial class Main : Node3D
 	public Vector3 getFloorSnappedPositionFromGridIdx(Vector3I idx)
 	{
 		return MathUtils.Functions.GetCenteredPositionFromGridIdx(idx, Vector3.One) - Vector3.Up/2;
-	}
-
-	public Transform3D getTransformPerDoorToPatrolFromCellIdx(Vector3I cell)
-	{
-		var tileBelow = world.getTile(cell + Vector3I.Down);
-		if (tileBelow.roomId == -1)
-		{
-			return new Transform3D(Basis.Identity, getFloorSnappedPositionFromGridIdx(cell));
-		}
-
-		foreach (var (doorTile, otherRoomId) in map.getConnectedDoorsForRoom(tileBelow.roomId))
-		{
-			foreach (var posInFrontOfDoor in Functions.getNeighbours4(doorTile))
-			{
-				var tile = map.getTile(posInFrontOfDoor);
-				if (tile.type != MapGenerator.Tile.Type.Ground)
-				{
-					continue;
-				}
-				if (tile.roomId != tileBelow.roomId)
-				{
-					continue;
-				}
-				var finalPos = Functions.getNeighbours4(posInFrontOfDoor)
-					.First((x) => x != doorTile && map.getTile(x).type == MapGenerator.Tile.Type.Ground && x.DistanceTo(doorTile) < 2);
-
-				var origin = new Vector3(finalPos.X, 0, finalPos.Y);
-				var vec = posInFrontOfDoor - doorTile;
-				var angle = Functions.toVec2(vec).AngleTo(Vector2.Right);
-				var transform = new Transform3D(Basis.Identity, origin).LookingAt(origin + new Vector3(vec.X, 0, vec.Y), null, true);
-
-				return transform;
-
-			}
-		}
-		Debug.Assert(false);
-		return Transform3D.Identity;
 	}
 
 	public CharacterScene.ClimbInfo getClimbInfo(CharacterScene characterScene)

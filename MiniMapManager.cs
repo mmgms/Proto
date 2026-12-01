@@ -1,11 +1,14 @@
 using System;
+using System.Collections.Generic;
 using Godot;
 
 public partial class MiniMapManager: Node
 {
 	
 	[Export]
-	public TileMapLayer tileMapLayer;
+	public Node2D tileMapLayerParent;
+	[Export]
+	public TileSet tileSet;
 	[Export]
 	public Camera2D camera2D;
 	[Export]
@@ -23,12 +26,20 @@ public partial class MiniMapManager: Node
 	private Vector2I tileSize = Vector2I.One * 16;
 	private Vector2I size = new Vector2I(200, 172);
 
+	private Dictionary<int, TileMapLayer> floorToTileMapLayer = [];
+
 	private float cameraSpeed;
 
-	public void setup(Func<Transform3D> getPlayerTransform)
+	private float floorHeight;
+
+	private int maxFloor = int.MinValue;
+	private int minFloor = int.MaxValue;
+
+	public void setup(Func<Transform3D> getPlayerTransform, float floorHeight)
 	{
 
 		this.getPlayerTransform = getPlayerTransform;
+		this.floorHeight = floorHeight;
 		cameraSpeed = tileSize.X/2;
 		setFullScreen(false);
 		subViewportContainer.CustomMinimumSize = size;
@@ -69,6 +80,28 @@ public partial class MiniMapManager: Node
 		playerSprite.Position = position;
 		playerSprite.Rotation = rotation;
 
+		var playerFloor = getPlayerFloor(playerTransform);
+		showfloor(playerFloor);
+	}
+
+	public int getPlayerFloor(Transform3D transform3D)
+	{
+		return Math.Clamp((int)Math.Floor(transform3D.Origin.Y/floorHeight), minFloor, maxFloor);
+	}
+
+	public void showfloor(int floor)
+	{
+		foreach (var (f, layer) in floorToTileMapLayer)
+		{
+			if (f == floor)
+			{
+				layer.Show();
+			}
+			else
+			{
+				layer.Hide();
+			}
+		}
 	}
 
 	public void moveCameraToPlayer()
@@ -78,8 +111,24 @@ public partial class MiniMapManager: Node
 	}
 
 
-	public void setTile(LevelGenerator.GridMapTile.Type tileType, Vector2I pos, int rotIdx )
+	public void setTile(LevelGenerator.GridMapTile.Type tileType, Vector3I pos, int rotIdx )
 	{
+		var floor = pos.Z;
+		if (!floorToTileMapLayer.ContainsKey(floor))
+		{
+			var layer = new TileMapLayer();
+			tileMapLayerParent.AddChild(layer);
+			layer.TileSet = tileSet;
+			floorToTileMapLayer[floor] = layer;
+			if (floor > maxFloor)
+			{
+				maxFloor = floor;
+			}
+			if (floor < minFloor)
+			{
+				minFloor = floor;
+			}
+		}
 		var atlasId = Vector2I.One;
 		switch (tileType)
 		{
@@ -96,7 +145,8 @@ public partial class MiniMapManager: Node
 				atlasId = atlasIdPerWallTile;
 				break;
 		}
+		var floorLayer = floorToTileMapLayer[floor];
 		var angleDeg = Mathf.Wrap(Mathf.RadToDeg(MathUtils.Definitions.Rotations[rotIdx]), 0, 360);
-		TileMapUtils.SetTileRotationDeg(tileMapLayer, pos, 0, atlasId, angleDeg);
+		TileMapUtils.SetTileRotationDeg(floorLayer, new Vector2I(pos.X, pos.Y), 0, atlasId, angleDeg);
 	}
 }

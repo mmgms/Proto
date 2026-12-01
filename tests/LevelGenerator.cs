@@ -1,6 +1,6 @@
 using DataStructures;
 using Godot;
-using MapGenerator;
+using MapGenerator3D;
 using MathUtils;
 using System;
 using System.Collections.Generic;
@@ -56,7 +56,7 @@ public class SpawnInfo3D
 public class LevelGenerator
 {
 	public Map map;
-	private SpawnInfo spawns;
+	private SpawnInfo3D spawns;
 
 	private int groundItemBlueprintId = 1;
 	private int wallItemBluePrintId = 0;
@@ -73,7 +73,7 @@ public class LevelGenerator
 	private Action<Transform3D> spawnPlayerAction;
 	private Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction;
 	private Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction;
-	private Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile;
+	private Action<GridMapTile.Type, Vector3I, int> spawnMiniMapTile;
 
 	public LevelGenerator(
 		Func<String, RoomTheme> findRoomTheme, 
@@ -81,7 +81,7 @@ public class LevelGenerator
 		Action<Transform3D> spawnPlayerAction, 
 		Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction,
 		Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction,
-		Action<GridMapTile.Type, Vector2I, int> spawnMiniMapTile, 
+		Action<GridMapTile.Type, Vector3I, int> spawnMiniMapTile, 
 		Action<RoomObjectId, Transform3D> spawnRoomObjectAction,
 		Func<RoomObjectId, RoomObject> getRoomObjectById
 		)
@@ -136,11 +136,11 @@ public class LevelGenerator
 		meshLibrary.SetItemShapes(id, meshLibrary.GetItemShapes(blueprintId));
 	}
 
-	private Dictionary<Vector2I, GridMapTile> tiles;
+	private Dictionary<Vector3I, GridMapTile> tiles;
 	public async Task generate(Random random)
 	{
 		map = new Map();
-		spawns = await MapDefinitionsTests.test(random, map, getRoomObjectById);
+		spawns = await MapDefinitionsTests3D.test(random, map, getRoomObjectById);
 
 		tiles = iterateMapAndGenerateTiles(map);
 
@@ -508,13 +508,13 @@ public class LevelGenerator
 		return parent;
 	}
 
-	private void spawnStraightWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	private void spawnStraightWall(Node3D parent, GridMapTile tile, Vector3I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
 		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) - Vector3.Up / 2;
 
 		var outerRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
-		var mtileOuter = map.getTile(pos + outerRoomOffset);
+		var mtileOuter = map.getTile(pos + new Vector3I(outerRoomOffset.X, outerRoomOffset.Y, 0));
 
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomOuter = map.getRoomPlacement(mtileOuter.roomId);
@@ -571,17 +571,17 @@ public class LevelGenerator
 	}
 
 
-	private void spawnCornerWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	private void spawnCornerWall(Node3D parent, GridMapTile tile, Vector3I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
 		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
 		
 		var topRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
-		var mtileTop = map.getTile(pos+topRoomOffset);
+		var mtileTop = map.getTile(pos+new Vector3I(topRoomOffset.X, topRoomOffset.Y, 0));
 		var roomTop = map.getRoomPlacement(mtileTop.roomId);
 
 		var leftRoomOffset = Functions.rotateVec2I(Vector2I.Left, tile.rotationId);
-		var mtileleft = map.getTile(pos+leftRoomOffset);
+		var mtileleft = map.getTile(pos+new Vector3I(leftRoomOffset.X, leftRoomOffset.Y, 0));
 		var roomleft = map.getRoomPlacement(mtileleft.roomId);
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
@@ -605,13 +605,13 @@ public class LevelGenerator
 		parentNode.RotateY(-MathUtils.Definitions.Rotations[tile.rotationId]);
 	}
 
-	private void spawnDoorWall(Node3D parent, GridMapTile tile, Vector2I pos, Vector3I cell)
+	private void spawnDoorWall(Node3D parent, GridMapTile tile, Vector3I pos, Vector3I cell)
 	{
 		var parentNode = new Node3D();
 		parentNode.Position = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One)-Vector3.Up/2;
 		
 		var topRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
-		var mtileTop = map.getTile(pos+topRoomOffset);
+		var mtileTop = map.getTile(pos+new Vector3I(topRoomOffset.X, topRoomOffset.Y, 0));
 		var roomTop = map.getRoomPlacement(mtileTop.roomId);
 		var room = map.getRoomPlacement(tile.roomId).Value;
 		var roomThemeInner = findRoomTheme(room.roomType.roomThemeName);
@@ -644,9 +644,9 @@ public class LevelGenerator
 		public int rotationId;
 	}
 
-	public Dictionary<Vector2I, GridMapTile> iterateMapAndGenerateTiles(MapGenerator.Map map)
+	public Dictionary<Vector3I, GridMapTile> iterateMapAndGenerateTiles(Map map)
 	{
-		var tiles = new Dictionary<Vector2I, GridMapTile>();
+		var tiles = new Dictionary<Vector3I, GridMapTile>();
 
 		foreach (var roomId in map.iterateRoomsLeafToRootBiggerFirst())
 		{
@@ -667,7 +667,7 @@ public class LevelGenerator
 
 	//-/   : door wall default orientation  
 	//__
-	public void generateGridMapTilesPerRoom(Dictionary<Vector2I, GridMapTile> tiles, RoomPlacement room)
+	public void generateGridMapTilesPerRoom(Dictionary<Vector3I, GridMapTile> tiles, RoomPlacement room)
 	{
 		if (room.roomType.isObject)
 		{
@@ -675,86 +675,92 @@ public class LevelGenerator
 		}
 		var globalRoomPlacement = map.getRoomGlobalPlacement(room.uniqueId);
 		var roomRect =  globalRoomPlacement.getRect();
-		foreach (var border in Functions.getBorders(roomRect.Size))
+		foreach (var zoffset in Enumerable.Range(0, globalRoomPlacement.finalHeight))
 		{
-			var pos = roomRect.Position + border;
-
-			if (tiles.ContainsKey(pos))
+			
+			foreach (var border in Functions.getBorders(roomRect.Size))
 			{
-				continue;
-			}
+				var posXY = roomRect.Position + border;
+				var pos = new Vector3I(posXY.X, posXY.Y, globalRoomPlacement.zStart+zoffset);
 
-			if (map.getTile(pos).type == MapGenerator.Tile.Type.Door)
-			{
-				var rotationId = 0;
-				if (border.X == 0)
+				if (tiles.ContainsKey(pos))
 				{
-					rotationId = 1;
+					continue;
 				}
-				else if (border.X == roomRect.Size.X-1)
-				{
-					rotationId = 3;
-				}
-				else if (border.Y == 0)
-				{
-					rotationId = 0;
-				}
-				else if (border.Y == roomRect.Size.Y-1)
-				{
-					rotationId = 2;
-				}
-				tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId, roomId=room.uniqueId};
-				continue;
-			}
 
-			if (map.getTile(pos).type == MapGenerator.Tile.Type.Wall)
-			{
-				var rotationId = 0;
-				if (Functions.isOnCorner(border, roomRect.Size))
+				if (map.getTile(pos).type == MapGenerator3D.Tile.Type.Door)
 				{
-					if (border.X == 0 && border.Y == 0)
-					{
-						rotationId = 0;
-					}
-					else if (border.X == roomRect.Size.X-1 && border.Y == 0)
-					{
-						rotationId = 3;
-					}
-					else if (border.Y == roomRect.Size.Y-1 && border.X == 0)
+					var rotationId = 0;
+					if (border.X == 0)
 					{
 						rotationId = 1;
 					}
-					else if (border.Y == roomRect.Size.Y-1 && border.X == roomRect.Size.X-1)
+					else if (border.X == roomRect.Size.X-1)
+					{
+						rotationId = 3;
+					}
+					else if (border.Y == 0)
+					{
+						rotationId = 0;
+					}
+					else if (border.Y == roomRect.Size.Y-1)
 					{
 						rotationId = 2;
 					}
-					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId, roomId=room.uniqueId};
+					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId, roomId=room.uniqueId};
 					continue;
-					
 				}
-				if (border.X == 0)
+
+				if (map.getTile(pos).type == MapGenerator3D.Tile.Type.Wall)
 				{
-					rotationId = 1;
+					var rotationId = 0;
+					if (Functions.isOnCorner(border, roomRect.Size))
+					{
+						if (border.X == 0 && border.Y == 0)
+						{
+							rotationId = 0;
+						}
+						else if (border.X == roomRect.Size.X-1 && border.Y == 0)
+						{
+							rotationId = 3;
+						}
+						else if (border.Y == roomRect.Size.Y-1 && border.X == 0)
+						{
+							rotationId = 1;
+						}
+						else if (border.Y == roomRect.Size.Y-1 && border.X == roomRect.Size.X-1)
+						{
+							rotationId = 2;
+						}
+						tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId, roomId=room.uniqueId};
+						continue;
+						
+					}
+					if (border.X == 0)
+					{
+						rotationId = 1;
+					}
+					else if (border.X == roomRect.Size.X-1)
+					{
+						rotationId = 3;
+					}
+					else if (border.Y == 0)
+					{
+						rotationId = 0;
+					}
+					else if (border.Y == roomRect.Size.Y-1)
+					{
+						rotationId = 2;
+					}
+					tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId, roomId=room.uniqueId};
+					continue;
 				}
-				else if (border.X == roomRect.Size.X-1)
-				{
-					rotationId = 3;
-				}
-				else if (border.Y == 0)
-				{
-					rotationId = 0;
-				}
-				else if (border.Y == roomRect.Size.Y-1)
-				{
-					rotationId = 2;
-				}
-				tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId, roomId=room.uniqueId};
-				continue;
 			}
 		}
 		var innerRect = globalRoomPlacement.getInsideRect();
-		foreach (var pos in Functions.enumerateSize(innerRect.Position, innerRect.Size))
+		foreach (var posXY in Functions.enumerateSize(innerRect.Position, innerRect.Size))
 		{
+			var pos = new Vector3I(posXY.X, posXY.Y, globalRoomPlacement.zStart);
 			if (tiles.ContainsKey(pos))
 			{
 				continue;
@@ -779,10 +785,10 @@ public class LevelGenerator
 		foreach (var npcSpawn in spawns.npcSpawns)
 		{
 			var npcSpawnPos = npcSpawn.transform.Origin;
-			Vector3 posNpc = getVec3FromMapTileCoord(Functions.toVec2I(npcSpawnPos));
+			Vector3 posNpc = getVec3FromMapTileCoord(Functions.toVec3I(npcSpawnPos));
 			spawnNpcAction(
 				npcSpawn.npcType,
-				new Transform3D(Basis.Identity.Rotated(Vector3.Up, npcSpawn.transform.Rotation), posNpc), 
+				new Transform3D(npcSpawn.transform.Basis, posNpc), 
 				npcSpawn.idleMode, 
 				npcSpawn.keyId);
 		}
@@ -795,16 +801,16 @@ public class LevelGenerator
 
 		foreach (var (id, objTranform) in spawns.objectSpawns)
 		{
-			Vector3 p = getVec3FromMapTileCoord(Functions.toVec2I(objTranform.Origin));
-			var transform = new Transform3D(Basis.Identity, p).RotatedLocal(Vector3.Up, objTranform.Rotation);
+			Vector3 p = getVec3FromMapTileCoord(Functions.toVec3I(objTranform.Origin));
+			var transform = new Transform3D(objTranform.Basis, p);
 			spawnRoomObjectAction(id, transform);
 		}
 
 	}
 
-	private static Vector3 getVec3FromMapTileCoord(Vector2I npcSpawn)
+	private static Vector3 getVec3FromMapTileCoord(Vector3I coord)
 	{
-		var cell = new Vector3I(npcSpawn.X, 0, npcSpawn.Y);
+		var cell = new Vector3I(coord.X, coord.Z, coord.Y);
 		var pos = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
 		return pos;
 	}

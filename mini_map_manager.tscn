@@ -4,9 +4,10 @@
 [ext_resource type="TileSet" uid="uid://ct0knn2ikt41r" path="res://tile_set_minimap.tres" id="2_tkdop"]
 [ext_resource type="Texture2D" uid="uid://tf6fr7v5p71q" path="res://assets/minimap_player.png" id="3_6s2hs"]
 
-[node name="MiniMapManager" type="CanvasLayer" unique_id=254350995 node_paths=PackedStringArray("tileMapLayer", "camera2D", "playerSprite", "subViewportContainer")]
+[node name="MiniMapManager" type="CanvasLayer" unique_id=254350995 node_paths=PackedStringArray("tileMapLayerParent", "camera2D", "playerSprite", "subViewportContainer")]
 script = ExtResource("1_7gj4n")
-tileMapLayer = NodePath("Control/SubViewportContainer/SubViewport/Node2D/TileMapLayer")
+tileMapLayerParent = NodePath("Control/SubViewportContainer/SubViewport/Node2D/Tilemaps")
+tileSet = ExtResource("2_tkdop")
 camera2D = NodePath("Control/SubViewportContainer/SubViewport/Node2D/Camera2D")
 playerSprite = NodePath("Control/SubViewportContainer/SubViewport/Node2D/PlayerSprite")
 subViewportContainer = NodePath("Control/SubViewportContainer")
@@ -42,10 +43,8 @@ render_target_update_mode = 4
 [node name="Camera2D" type="Camera2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1160992049]
 zoom = Vector2(1.545, 1.545)
 
-[node name="TileMapLayer" type="TileMapLayer" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=779567741]
-tile_map_data = PackedByteArray(0, 0, 63, 0, 34, 0, 0, 0, 0, 0, 0, 0, 0, 0, 64, 0, 34, 0, 0, 0, 1, 0, 0, 0, 0, 0, 64, 0, 35, 0, 0, 0, 1, 0, 0, 0, 0, 0)
-tile_set = ExtResource("2_tkdop")
-
 [node name="PlayerSprite" type="Sprite2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=379148261]
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("3_6s2hs")
+
+[node name="Tilemaps" type="Node2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1521896072]
