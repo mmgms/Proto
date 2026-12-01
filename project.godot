@@ -11,7 +11,7 @@ config_version=5
 [application]
 
 config/name="Lurker2"
-run/main_scene="uid://dp0wgu4na1dtt"
+run/main_scene="uid://h8aoh2hka5vl"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 config/icon="res://icon.svg"
 

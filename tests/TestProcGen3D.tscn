@@ -1,0 +1,9 @@
+[gd_scene format=3 uid="uid://h8aoh2hka5vl"]
+
+[ext_resource type="Script" uid="uid://bd0m1bptyp8xn" path="res://tests/TestProcGen3d.cs" id="1_gv6e5"]
+
+[node name="TestProcGen3d" type="Node3D" unique_id=477140037]
+script = ExtResource("1_gv6e5")
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1786930655]
+transform = Transform3D(1, 0, 0, 0, 0.9741569, 0.22587228, 0, -0.22587228, 0.9741569, 0.02266121, 2.0796628, 3.338133)

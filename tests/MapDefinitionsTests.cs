@@ -22,7 +22,7 @@ public static class MapDefinitionsTests
 
 	}
 
-	public static async Task<SpawnInfo> vaultExample(Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo> vaultExample(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 		var mainHall = map.addRoomType(new RoomType
 		{
@@ -80,12 +80,6 @@ public static class MapDefinitionsTests
 		);
 		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
 		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
-
-
-		var seed = -284409592;
-		//seed = System.Environment.TickCount;
-		var random = new Random(seed);
-		GD.Print($"Seed: {seed}");
 
 		var problem = new RoomPlacementProblem();
 		problem.connect(entranceHall, 0, securityCheck, 0);
@@ -256,7 +250,7 @@ public static class MapDefinitionsTests
 				new NpcSpawn {
 					transform = new Transform2D(MathUtils.Definitions.Rotations[shopOwnerRot], shopOwnerSpawn), 
 					idleMode = AiController.IdleMode.PatrolPosition,
-					npcType = Definitions.NpcType.Guard},
+					npcType = Definitions.NpcType.ShopKeeper},
 				new NpcSpawn {
 					transform = new  Transform2D(0, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
 					idleMode = AiController.IdleMode.FollowWall, 

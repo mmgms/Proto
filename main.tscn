@@ -39,7 +39,7 @@
 [ext_resource type="Texture2D" uid="uid://qj0738k7kvj3" path="res://assets/lockon.png" id="28_qsp4k"]
 [ext_resource type="AudioStream" uid="uid://d0s3tsi5jx655" path="res://assets/aggroSound.wav" id="28_xuqvo"]
 [ext_resource type="Resource" uid="uid://bie3lg37toy5f" path="res://resources/room_themes/guardRoom.tres" id="29_facbu"]
-[ext_resource type="MeshLibrary" uid="uid://bufohbbhlv5wn" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
+[ext_resource type="MeshLibrary" uid="uid://dqmra74xx4uj8" path="res://tests/test_mesh_library.tres" id="29_jq2sk"]
 [ext_resource type="Resource" uid="uid://b8adre4wwffyx" path="res://resources/room_themes/outside.tres" id="30_b1qrp"]
 [ext_resource type="Resource" uid="uid://brqy00qxylajk" path="res://resources/room_themes/default.tres" id="30_facbu"]
 [ext_resource type="PackedScene" uid="uid://nsnmtp3qmp3d" path="res://metal_detector.tscn" id="32_h8e4i"]

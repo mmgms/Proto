@@ -1215,7 +1215,7 @@ public class Map
 			var pos = Functions.vec2ILocToGlobal(connection.relPosInFromRoom, rotation, origin);
 			setTile(pos, getTile(pos) with { type = Tile.Type.Door });
 			doorPositions.Add(pos);
-			GD.Print($"Door: {pos}");
+ 			GD.Print($"Door: {pos}");
 		}
 	}
 
