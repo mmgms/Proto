@@ -12,15 +12,106 @@ using System.Linq;
 public static class MapDefinitionsTests3D
 {
 	
-	public static async Task<SpawnInfo> test(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo3D> test(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
-		var spawns = await example(random, map, getRoomObjectById);
+		var spawns = await storeExample(random, map, getRoomObjectById);
 
 		GD.Print(map.getRepr(false, true));
 		return spawns;
 	}
 
-	public static async Task<SpawnInfo> example(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	public static async Task<SpawnInfo3D> vaultExample(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	{
+		var mainHall = map.addRoomType(new RoomType
+		{
+			name = "MainHall",
+			size = new Vector2I(8, 8),
+			debugChar = "M"
+		});
+
+		var entranceHall = map.addRoomType(new RoomType
+		{
+			name = "EntranceHall",
+			size = new Vector2I(4, 4),
+			debugChar = "E"
+		}
+		.setConstraintForSideHeight(Vector2I.Down, 0, DoorSideConstraint.Type.ReservedForEntrance)
+		);
+
+		var securityCheck = map.addRoomType(new RoomType
+		{
+			name = "Security",
+			size = new Vector2I(6, 4),
+			debugChar = "S"
+		}
+		.setConstraintForSideHeight(Vector2I.Up, 0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Down, 0,  DoorSideConstraint.Type.CantPlace));
+
+
+		var vault = map.addRoomType(new RoomType
+		{
+			name = "Vault",
+			size = new Vector2I(6, 6),
+			debugChar = "V",
+			isHostile = true,
+			roomThemeName = "vault"
+		});
+
+		var guardRoom = map.addRoomType(new RoomType
+		{
+			name = "Guard",
+			size = new Vector2I(7, 7),
+			debugChar = "G",
+			roomThemeName = "guardRoom"
+		});
+
+		var corridor = map.addRoomType(new RoomType
+		{
+			name = "Corridor",
+			debugChar = "C",
+			isVariableSize = true,
+			size = new Vector2I(5, 4),
+			minSize = new Vector2I(5, 4),
+			maxSize = new Vector2I(7, 4),
+		}
+		);
+		// .setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Constraint.CantPlace)
+		// .setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Constraint.CantPlace));
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(entranceHall, 0, securityCheck, 0);
+		problem.connect(securityCheck, 0, mainHall, 0);
+		problem.connect(securityCheck, 1, mainHall, 0);
+		problem.connect(securityCheck, 1, vault, 0);
+		problem.connect(corridor, 0, vault, 0);
+		problem.connect(corridor, 0, guardRoom, 0);
+		problem.connect(corridor, 1, guardRoom, 0);
+		problem.connect(corridor, 1, mainHall, 0);
+		problem.connect(entranceHall, 1, guardRoom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		var bank = map.addCompoundRoomType(sol);
+		map.roomTypes[bank].isTrespassing = true;
+
+		var outside = map.addRoomType(new RoomType
+		{
+			name = "Outside",
+			debugChar = "O",
+			size = new Vector2I(10, 20),
+			roomThemeName = "outside"
+		});
+
+		var problem1 = new RoomPlacementProblem();
+		problem1.connect(bank, 0, outside, 0);
+
+		var sol1 = await map.solveConstraintProblem(random, problem1);
+
+		map.addSolution(sol1);
+		return null;
+	}
+
+	public static async Task<SpawnInfo3D> example2floors(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
 
 		var twoStory = map.addRoomType(new RoomType
@@ -57,7 +148,7 @@ public static class MapDefinitionsTests3D
 			height = 1,
 			debugChar = "1"
 		}
-		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.ReservedForEntrance)
 		.setConstraintForSideHeight(Vector2I.Right, 0, DoorSideConstraint.Type.CantPlace)
 		.setConstraintForSideHeight(Vector2I.Down, 0, DoorSideConstraint.Type.CantPlace));
 
@@ -105,5 +196,153 @@ public static class MapDefinitionsTests3D
 		map.buildDoorList();
 
 		return null;
+	}
+
+	public static async Task<SpawnInfo3D> storeExample(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
+	{
+		var storeFront = map.addRoomType(new RoomType
+		{
+			name = "StoreFront",
+			size = new Vector2I(9, 8),
+			debugChar = "F"
+		}.setConstraintForSideHeight(Vector2I.Up, 0, DoorSideConstraint.Type.ReservedForEntrance));
+
+		var backRoom = map.addRoomType(new RoomType
+		{
+			name = "BackRoom",
+			size = new Vector2I(4, 4),
+			debugChar = "B"
+		}.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.ReservedForEntrance));
+
+		var shop = map.addRoomType(new RoomType
+		{
+			name = "shop",
+			size = new Vector2I(5, 6),
+			debugChar = "S"
+		}
+		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Right, 0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Down, 0, DoorSideConstraint.Type.CantPlace)
+		
+		);
+
+		var problem = new RoomPlacementProblem();
+		problem.connect(storeFront, 0, backRoom, 0);
+
+		var sol = await map.solveConstraintProblem(random, problem);
+
+		var store = map.addCompoundRoomType(sol);
+		map.roomTypes[store].name = "store";
+		map.roomTypes[store].roomThemeName = "vault";
+		map.roomTypes[store].isTrespassing = true;
+		map.roomTypes[store].allowedDisguises = [CharacterScene.DisguiseType.Guard];
+
+		var outside = map.addCompoundRoomType([
+			new RoomPlacement
+			{
+				instanceId = 0,
+				centerOfRotation = Vector2I.Zero,
+				roomType = map.roomTypes[store],
+				finalSize = map.roomTypes[store].size,
+				finalHeight = 1
+			},
+			new RoomPlacement
+			{
+				instanceId = 1,
+				centerOfRotation = new Vector2I(20, 5),
+				rotationId = 3,
+				roomType = map.roomTypes[shop],
+				finalSize = map.roomTypes[shop].size,
+				finalHeight = 1
+			}
+		], 4);
+		map.roomTypes[outside].name = "outside";
+		map.roomTypes[outside].roomThemeName = "outside";
+		map.roomTypes[outside].debugChar = "O";
+		map.roomTypes[outside].isOutside = true;
+
+		map.addRoomPlacement(new RoomPlacement
+		{
+			roomType = map.roomTypes[outside],
+			finalSize = map.roomTypes[outside].size,
+			finalHeight = 1
+		});
+
+		map.buildDoorList();
+
+		var pos = map.findDoorPositionsByRoomTypes(outside, backRoom).First();
+		var posFrontRoom = map.findDoorPositionsByRoomTypes(outside, storeFront).First();
+		var outsideId = map.findRoomPlacementByRoomTypeId(outside).Value;
+		var shopId = map.findRoomPlacementByRoomTypeId(shop).Value;
+
+		var posGuard = map.getPositionInFrontOfDoorIntoRoomType(posFrontRoom, outside).Value;
+		var guardsSpawns = getGuardSpawnFromInFrontOfDoorPos(map, posGuard);
+
+		var (shopOwnerRot, shopOwnerSpawn) = map.getGlobalTransformFromLocalInRoomId(2, new Vector3I(1, 4, 0), shopId);
+
+		var spawns = new SpawnInfo3D
+		{
+			lockedDoors = {{pos, Definitions.KeyId.SecurityRoom}},
+			npcSpawns = [
+				new NpcSpawn3D {transform = new Transform3D(Basis.Identity, guardsSpawns[0]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn3D {transform = new Transform3D(Basis.Identity, guardsSpawns[1]), idleMode = AiController.IdleMode.PatrolDoor},
+				new NpcSpawn3D {
+					transform = new Transform3D(Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[shopOwnerRot]), shopOwnerSpawn),
+					idleMode = AiController.IdleMode.PatrolPosition,
+					npcType = Definitions.NpcType.ShopKeeper},
+				new NpcSpawn3D {
+					transform = new  Transform3D(Basis.Identity, map.iterateUnoccupiedPositionInRoom(outsideId).First()), 
+					idleMode = AiController.IdleMode.FollowWall, 
+					keyId = Definitions.KeyId.SecurityRoom}
+			],
+			objectSpawns = [
+				(RoomObjectId.Loot, new Transform3D(Basis.Identity, getRandomPositionInRoomType(random, map, backRoom))
+				),
+			
+			]
+
+		};
+
+		var allShopRooms = map.iterateAllRoomsOfType(shop).ToList();
+
+		if (getRoomObjectById != null)
+		{
+			foreach (var roomId in allShopRooms)
+			{
+				var id = map.addObject((int)RoomObjectId.ShopCounter, getRoomObjectById(RoomObjectId.ShopCounter).size, new Vector2I(0, 3), 0, roomId);
+
+				var globPlacement = map.getRoomGlobalPlacement(id); 
+				var objTranform = new Transform3D(
+					Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[globPlacement.rotationId]), 
+					new Vector3(globPlacement.centerOfRotation.X, globPlacement.centerOfRotation.Y, globPlacement.zStart));
+				spawns.objectSpawns.Add((RoomObjectId.ShopCounter, objTranform));
+			}
+			
+		}
+
+		spawns.playerSpawn = map.iterateUnoccupiedPositionInRoom(shopId).First();
+		spawns.itemSpawns.Add((ItemId.SoldierBoots, map.iterateUnoccupiedPositionInRoom(shopId).First()));
+
+		return spawns;
+
+	}
+
+
+
+	private static List<Vector3I> getGuardSpawnFromInFrontOfDoorPos(Map map, Vector3I pos)
+	{
+		return Functions.getNeighbours4XY(pos).Where((x) => 
+			map.getTile(x).type == MapGenerator3D.Tile.Type.Ground
+			&& Functions.getNeighbours4XY(x).Any((n) => map.getTile(n).type == MapGenerator3D.Tile.Type.Wall)	
+		).Take(2).ToList();
+
+	}
+
+	private static Vector3I getRandomPositionInRoomType(Random random, Map map, int roomTypeId)
+	{
+		var id = map.findRoomPlacementByRoomTypeId(roomTypeId).Value;
+		var placement = map.getRoomGlobalPlacement(id);
+		var xy = Functions.sampleInRect(random, placement.getInsideRect()); 
+		return new Vector3I(xy.X, xy.Y, placement.zStart);
 	}
 }

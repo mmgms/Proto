@@ -48,6 +48,8 @@ public class RoomType
 	public Vector2I maxSize;
 
 	public String debugChar;
+
+	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 	public Dictionary<(Vector2I, int), DoorSideConstraint> doorSideConstraints = [];
 
 	public bool isEntrance;
@@ -131,7 +133,7 @@ public struct RoomPlacement
 	public Aabb getAABB()
 	{
 		var tl = getTl();
-		var pos = new Vector3(tl.X, finalHeight, tl.Y);
+		var pos = new Vector3(tl.X, zStart, tl.Y);
 		return new Aabb(pos, new Vector3(finalSize.X, finalHeight,finalSize.Y));
 	}
 
@@ -787,7 +789,7 @@ public class Map
 	}
 
 	public RoomPlacementPartialSolution currentSol;
-	public float delaybetweenUpdates = 0.00001f;
+	public float delaybetweenUpdates = 0.0001f;
 	public int currentStep = 0;
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
@@ -1071,7 +1073,7 @@ public class Map
 				foreach (var x in Enumerable.Range(0, size.X))
 				{
 					var posXY = tl + new Vector2I(x, y);
-					var pos = new Vector3I(x, y, z);
+					var pos = new Vector3I(posXY.X, posXY.Y, z);
 					var tile = getTile(pos);
 					if (tile.objId != -1)
 					{
@@ -1223,8 +1225,18 @@ public class Map
 			placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR, ownGlobalH);
 		}
 		return uniqueId;
-
 	}
+
+	public void addSolution(RoomPlacementPartialSolution solution)
+	{
+		foreach (var placement in solution.rooms)
+		{
+			addRoomPlacement(placement, 0, Vector2I.Zero, 0, 
+				solution.connections.Where((x) => x.fromRoomId == placement.instanceId).ToList(),
+				-1);
+		}
+	}
+
 	public IEnumerable<RoomPlacement> iterateRoomChildToParent(int uniqueid)
 	{
 		var currentId = uniqueid;
@@ -1290,6 +1302,127 @@ public class Map
 		}
 	}
 
+	public IEnumerable<Vector3I> findDoorPositionsByRoomTypes(int roomTypeFrom, int roomTypeTo)
+	{
+		foreach (var door in doors)
+		{
+			var roomFrom = rooms[door.from];
+			var roomTo = rooms[door.to];
 
+			if ((roomFrom.roomType.id == roomTypeFrom && roomTo.roomType.id == roomTypeTo)
+				|| (roomTo.roomType.id == roomTypeFrom && roomFrom.roomType.id == roomTypeTo))
+			{
+				yield return door.position;
+			}
+		}
+	}
+
+	public int? findRoomPlacementByRoomTypeId(int id)
+	{
+		foreach (var (roomId, room) in rooms)
+		{
+			if (room.roomType.id == id)
+			{
+				return roomId;
+			}
+		}
+		return null;
+	}
+
+	public Vector3I? getPositionInFrontOfDoorIntoRoomType(Vector3I doorTile, int roomType)
+	{
+		var h = doorTile.Z;
+		foreach (var posInFrontOfDoor in Functions.getNeighbours4(new Vector2I(doorTile.X, doorTile.Y)))
+		{
+			var zpos = new Vector3I(posInFrontOfDoor.X, posInFrontOfDoor.Y, h);
+			var tile = getTile(zpos);
+			if (tile.type != Tile.Type.Ground)
+			{
+				continue;
+			}
+			if (rooms[tile.roomId].roomType.id != roomType)
+			{
+				continue;
+			}
+			return zpos;
+		}
+		return null;
+	}
+
+	public RoomPlacement getRoomGlobalPlacement(int uniqueid)
+	{
+		var room = rooms[uniqueid];
+		var parentId = room.parentId;
+		while (parentId != -1)
+		{
+			var parentRoom = rooms[parentId];
+			room = room with {
+				rotationId = addRotations(room.rotationId, parentRoom.rotationId),
+				centerOfRotation = Functions.vec2ILocToGlobal(room.centerOfRotation, parentRoom.rotationId, parentRoom.centerOfRotation),
+				zStart = room.zStart + parentRoom.zStart
+			};
+			parentId = parentRoom.parentId;
+		}
+		return room;
+	}
+
+	public (int, Vector3I) getGlobalTransformFromLocalInRoomId(int rotationId, Vector3I localPos, int roomid)
+	{
+		var globalPlacement = getRoomGlobalPlacement(roomid);
+		var localPosXY = new Vector2I(localPos.X, localPos.Y);		
+
+		var globalPosXY = Functions.vec2ILocToGlobal(localPosXY, globalPlacement.rotationId, globalPlacement.centerOfRotation); 
+		return (addRotations(rotationId, globalPlacement.rotationId), 
+			new Vector3I(globalPosXY.X, globalPosXY.Y, localPos.Z + globalPlacement.zStart));
+	}
+
+	public IEnumerable<Vector3I> iterateUnoccupiedPositionInRoom(int roomId)
+	{
+		var placement = getRoomGlobalPlacement(roomId);
+		var rect = placement.getInsideRect();
+		foreach (var pos in Functions.enumerateSize(rect.Position, rect.Size))
+		{
+			var posGlobal = new Vector3I(pos.X, pos.Y, placement.zStart);
+			var tile = getTile(posGlobal);
+			if (tile.objId == -1)
+			{
+				yield return posGlobal;
+			}
+			
+		}
+	}
+
+	public IEnumerable<int> iterateAllRoomsOfType(int id)
+	{
+		foreach (var (roomId, room) in rooms)
+		{
+			if (room.roomType.id == id)
+			{
+				yield return roomId;
+			}
+		}
+	}
+
+	public int addObject(int id, Vector2I size, Vector2I topLeft, int rotationid, int relativeToRoom)
+	{
+		var room = rooms[relativeToRoom];
+		var global = getRoomGlobalPlacement(relativeToRoom);
+		addRoomPlacement(new RoomPlacement {
+			finalSize = size, 
+			centerOfRotation = topLeft, 
+			rotationId = rotationid, 
+			roomType = new RoomType{id = -1, isObject=true}
+		}, 
+			global.rotationId, global.centerOfRotation, 0, [], relativeToRoom, false);
+		
+		var placement = getRoomGlobalPlacement(currRoomId-1);
+		var globalRect = placement.getRect();
+		foreach (var pos in Functions.enumerateSize(globalRect.Position, globalRect.Size))
+		{
+			var posGlobal = new Vector3I(pos.X, pos.Y, placement.zStart);
+			setTile(posGlobal, getTile(posGlobal) with {objId = id});
+		}
+		return currRoomId - 1;
+	}
 
 }

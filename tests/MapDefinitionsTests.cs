@@ -11,8 +11,8 @@ public static class MapDefinitionsTests
 
 	public static async Task<SpawnInfo> test(Random random, Map map, Func<RoomObjectId, RoomObject> getRoomObjectById)
 	{
-		// var spawns = await vaultExample(map, getRoomObjectById);
-		var spawns = await storeExample(random, map, getRoomObjectById);
+		var spawns = await vaultExample(random, map, getRoomObjectById);
+		// var spawns = await storeExample(random, map, getRoomObjectById);
 		// await keyLockExample(map);
 		// await houseExample(map);
 		// await constraintTest(map);
@@ -46,8 +46,8 @@ public static class MapDefinitionsTests
 			size = new Vector2I(6, 4),
 			debugChar = "S"
 		}
-		.setConstraintForSide(Vector2I.Up, MapGenerator.DoorSideConstraint.Type.CantPlace)
-		.setConstraintForSide(Vector2I.Down, MapGenerator.DoorSideConstraint.Type.CantPlace));
+		.setConstraintForSide(Vector2I.Up, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSide(Vector2I.Down, DoorSideConstraint.Type.CantPlace));
 
 
 		var vault = map.addRoomType(new RoomType

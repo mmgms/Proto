@@ -17,6 +17,18 @@ public struct NpcSpawn
 	public NpcSpawn()
 	{
 	}
+}
+
+public struct NpcSpawn3D
+{
+	public Transform3D transform;
+	public AiController.IdleMode idleMode;
+	public Definitions.KeyId? keyId = null;
+	public Definitions.NpcType npcType = Definitions.NpcType.Guard;
+
+	public NpcSpawn3D()
+	{
+	}
 
 }
 public class SpawnInfo
@@ -28,7 +40,17 @@ public class SpawnInfo
 	public List<(RoomObjectId, Transform2D)> objectSpawns=[];
 
 	public Dictionary<Vector2I, Definitions.KeyId> lockedDoors = [];
+}
 
+public class SpawnInfo3D
+{
+	public Vector3I playerSpawn;
+
+	public List<NpcSpawn3D> npcSpawns = [];
+	public List<(ItemId, Vector3I)> itemSpawns=[];
+	public List<(RoomObjectId, Transform3D)> objectSpawns=[];
+
+	public Dictionary<Vector3I, Definitions.KeyId> lockedDoors = [];
 }
 
 public class LevelGenerator
