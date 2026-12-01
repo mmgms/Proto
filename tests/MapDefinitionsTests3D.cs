@@ -218,11 +218,13 @@ public static class MapDefinitionsTests3D
 		{
 			name = "shop",
 			size = new Vector2I(5, 6),
-			debugChar = "S"
+			debugChar = "S",
+			height = 2
 		}
 		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.CantPlace)
 		.setConstraintForSideHeight(Vector2I.Right, 0, DoorSideConstraint.Type.CantPlace)
 		.setConstraintForSideHeight(Vector2I.Down, 0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintHeight(1, DoorSideConstraint.Type.CantPlace)
 		
 		);
 
@@ -253,7 +255,7 @@ public static class MapDefinitionsTests3D
 				rotationId = 3,
 				roomType = map.roomTypes[shop],
 				finalSize = map.roomTypes[shop].size,
-				finalHeight = 1
+				finalHeight = 2
 			}
 		], 4);
 		map.roomTypes[outside].name = "outside";

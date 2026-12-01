@@ -137,12 +137,16 @@ public class LevelGenerator
 	}
 
 	private Dictionary<Vector3I, GridMapTile> tiles;
-	public async Task generate(Random random)
+
+	private int floorHeight;
+	public async Task generate(Random random, int floorHeight)
 	{
 		map = new Map();
 		spawns = await MapDefinitionsTests3D.test(random, map, getRoomObjectById);
 
 		tiles = iterateMapAndGenerateTiles(map);
+
+		this.floorHeight = floorHeight;
 
 		GD.Print(map.getRepr(false, true));	
 		GD.Print(map.getReprCustom((pos) =>
@@ -236,7 +240,7 @@ public class LevelGenerator
 			var roomType = room.Value.roomType;
 			var theme = findRoomTheme(roomType.roomThemeName);
 
-			var cell = new Vector3I(pos.X, 0, pos.Y);
+			var cell = new Vector3I(pos.X, pos.Z*floorHeight, pos.Y);
 			var finalIdFloor = groundItemBlueprintId;
 			var finalIdCeil = ceilItemBluePrintId;
 			
@@ -256,11 +260,16 @@ public class LevelGenerator
 				}
 			}
 		
-			gridMap.SetCellItem(cell, finalIdFloor);
+			if (tile.hasFloor)
+			{
+				gridMap.SetCellItem(cell, finalIdFloor);
+			}
 			if (!theme.hideCeiling)
 			{
-				
-				gridMap.SetCellItem(cell + Vector3I.Up*3, finalIdCeil);
+				if (tile.hasCeiling)
+				{
+					gridMap.SetCellItem(cell + Vector3I.Up*floorHeight, finalIdCeil);
+				}
 			}
 
 			switch (tile.type)
@@ -638,10 +647,13 @@ public class LevelGenerator
 
 	public struct GridMapTile
 	{
-		public enum Type {Ground, Corner, StraightWall, Door}
+		public enum Type {Ground, Corner, StraightWall, Door, Ceiling}
 		public Type type; 
 		public int roomId;
 		public int rotationId;
+
+		public bool hasCeiling; 
+		public bool hasFloor; 
 	}
 
 	public Dictionary<Vector3I, GridMapTile> iterateMapAndGenerateTiles(Map map)
@@ -673,8 +685,10 @@ public class LevelGenerator
 		{
 			return;
 		}
+
 		var globalRoomPlacement = map.getRoomGlobalPlacement(room.uniqueId);
 		var roomRect =  globalRoomPlacement.getRect();
+
 		foreach (var zoffset in Enumerable.Range(0, globalRoomPlacement.finalHeight))
 		{
 			
@@ -707,7 +721,12 @@ public class LevelGenerator
 					{
 						rotationId = 2;
 					}
-					tiles[pos] = new GridMapTile{type = GridMapTile.Type.Door, rotationId = rotationId, roomId=room.uniqueId};
+					tiles[pos] = new GridMapTile{
+						type = GridMapTile.Type.Door, 
+						rotationId = rotationId, 
+						roomId=room.uniqueId, 
+						hasCeiling = zoffset == globalRoomPlacement.finalHeight-1,
+						hasFloor = zoffset == 0};
 					continue;
 				}
 
@@ -732,7 +751,12 @@ public class LevelGenerator
 						{
 							rotationId = 2;
 						}
-						tiles[pos] = new GridMapTile{type = GridMapTile.Type.Corner, rotationId = rotationId, roomId=room.uniqueId};
+						tiles[pos] = new GridMapTile{
+							type = GridMapTile.Type.Corner, 
+							rotationId = rotationId, 
+							roomId=room.uniqueId,
+							hasCeiling = zoffset == globalRoomPlacement.finalHeight-1,
+							hasFloor = zoffset == 0};
 						continue;
 						
 					}
@@ -752,7 +776,12 @@ public class LevelGenerator
 					{
 						rotationId = 2;
 					}
-					tiles[pos] = new GridMapTile{type = GridMapTile.Type.StraightWall, rotationId = rotationId, roomId=room.uniqueId};
+					tiles[pos] = new GridMapTile{
+						type = GridMapTile.Type.StraightWall, 
+						rotationId = rotationId, 
+						roomId=room.uniqueId,
+						hasCeiling = zoffset == globalRoomPlacement.finalHeight-1,
+						hasFloor = zoffset == 0};
 					continue;
 				}
 			}
@@ -765,7 +794,26 @@ public class LevelGenerator
 			{
 				continue;
 			}
-			tiles[pos] = new GridMapTile{type = GridMapTile.Type.Ground, roomId = room.uniqueId};
+			tiles[pos] = new GridMapTile{
+				type = GridMapTile.Type.Ground, 
+				roomId = room.uniqueId,
+				hasCeiling = globalRoomPlacement.finalHeight==1,
+				hasFloor = true};
+		}
+		if (globalRoomPlacement.finalHeight > 1)
+		{
+			foreach (var posXY in Functions.enumerateSize(innerRect.Position, innerRect.Size))
+			{
+				var pos = new Vector3I(posXY.X, posXY.Y, globalRoomPlacement.zStart+globalRoomPlacement.finalHeight-1);
+				if (tiles.ContainsKey(pos))
+				{
+					continue;
+				}
+				tiles[pos] = new GridMapTile{
+					type = GridMapTile.Type.Ceiling, 
+					roomId = room.uniqueId,
+					hasCeiling = true};
+			}	
 		}
 	}
 

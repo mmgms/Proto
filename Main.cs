@@ -213,7 +213,7 @@ public partial class Main : Node3D
 			getRoomObjectById);
 
 		levelGenerator.updateMeshLibrary(roomThemes.ToList(), floorMesh, gridMap.MeshLibrary);
-		await levelGenerator.generate(random);
+		await levelGenerator.generate(random, (int)floorHeight);
 
 		map = levelGenerator.map;
 		world.rooms = levelGenerator.map.rooms;
