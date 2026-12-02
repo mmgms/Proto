@@ -232,7 +232,7 @@ public partial class Main : Node3D
 			{
 				tileType = findRoomThemeByFileName(roomType.roomThemeName).floorTileMaterial;
 			}
-			var cell = new Vector3I(pos.X, -1, pos.Y);
+			var cell = new Vector3I(pos.X, pos.Z*(int)floorHeight-1, pos.Y);
 			switch (tile.type)
 			{
 				case MapGenerator3D.Tile.Type.Ground:
