@@ -835,6 +835,10 @@ public class LevelGenerator
 		{
 			return;
 		}
+		if (findRoomTheme(room.roomType.roomThemeName).spawnWalls == false)
+		{
+			return;
+		}
 
 		var globalRoomPlacement = map.getRoomGlobalPlacement(room.uniqueId);
 		var roomRect =  globalRoomPlacement.getRect();

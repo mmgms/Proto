@@ -263,7 +263,7 @@ public static class MapDefinitionsTests3D
 
 		var store = map.addCompoundRoomType(sol);
 		map.roomTypes[store].name = "store";
-		map.roomTypes[store].roomThemeName = "vault";
+		map.roomTypes[store].roomThemeName = "no_walls";
 		map.roomTypes[store].isTrespassing = true;
 		map.roomTypes[store].allowedDisguises = [CharacterScene.DisguiseType.Guard];
 

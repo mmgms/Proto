@@ -12,5 +12,7 @@ public partial class RoomTheme: Resource
 	[Export]
 	public bool hideCeiling;
 	[Export]
+	public bool spawnWalls = true;
+	[Export]
 	public Tile.Material floorTileMaterial;
 }

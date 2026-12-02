@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomTheme" format=3 uid="uid://byy13c8vfcacw"]
+
+[ext_resource type="Script" uid="uid://cuyenwod2q36q" path="res://RoomTheme.cs" id="1_rdq46"]
+[ext_resource type="Material" uid="uid://8lf61u6ew0jn" path="res://materials/mat_stone.tres" id="2_1gnxi"]
+
+[resource]
+script = ExtResource("1_rdq46")
+wallMaterial = ExtResource("2_1gnxi")
+spawnWalls = false
+metadata/_custom_type_script = "uid://cuyenwod2q36q"
