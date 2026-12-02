@@ -259,7 +259,6 @@ public static class MapDefinitionsTests3D
 		problem.forceAbove(topRoom, 0, storeFront, 0);
 		problem.forceAbove(topRoom, 1, topRoom, 0);
 
-
 		var sol = await map.solveConstraintProblem(random, problem);
 
 		var store = map.addCompoundRoomType(sol);

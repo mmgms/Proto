@@ -252,7 +252,7 @@ public partial class Main : Node3D
 			world.setTile(cell, world.getTile(cell) with { roomId = tile.roomId });
 		}
 
-		levelGenerator.spawn(gridMap);
+		levelGenerator.spawn(random, gridMap);
 	}
 
 
