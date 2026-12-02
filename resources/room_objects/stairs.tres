@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="RoomObject" format=3 uid="uid://bwumo6b41113i"]
+
+[ext_resource type="Script" uid="uid://cy5mt1e5y7o50" path="res://RoomObject.cs" id="1_034sv"]
+[ext_resource type="Material" uid="uid://cqkyrimw24c6o" path="res://materials/mat_metalB.tres" id="1_tcvac"]
+
+[resource]
+script = ExtResource("1_034sv")
+id = 4
+material = ExtResource("1_tcvac")
+metadata/_custom_type_script = "uid://cy5mt1e5y7o50"

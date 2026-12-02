@@ -1104,7 +1104,7 @@ public partial class Main : Node3D
 		world.setTile(gridIdx, world.getTile(gridIdx) with {doorId = doorScenes.Count-1});
 	}
 
-	public void spawnRoomObject(RoomObjectId id, Transform3D transform)
+	public void spawnRoomObject(RoomObjectId id, Transform3D transform, Vector3I size)
 	{
 		if (id == RoomObjectId.MetalDetector)
 		{
@@ -1120,16 +1120,86 @@ public partial class Main : Node3D
 		if (id == RoomObjectId.ShopCounter)
 		{
 			var obj = getRoomObjectById(id);
-			spawnObstacle(transform, obj.size, obj.material);
+			var obstaclesHeight=1.1f;
+			spawnObstacle(transform, obj.size, obj.material, obstaclesHeight);
 			var from = transform.Translated(Vector3.Up * obstaclesHeight).Origin;
 			var to = from + transform.Basis.X * (obj.size.X-1);
 			spawnItemsOnCounter(4, from, to);
 			return;
 		}
+
+		if (id == RoomObjectId.Obstacle)
+		{
+			spawnObstacle(transform, new Vector2I(size.X, size.Y), allRoomObjects.First((x) => x.id == RoomObjectId.Obstacle).material, size.Z);
+			return;
+		}
+		
+		if (id == RoomObjectId.Stairs)
+		{
+			spawnStairs(transform.TranslatedLocal((Vector3.Left + Vector3.Forward)/2), size, allRoomObjects.First((x) => x.id == RoomObjectId.Stairs).material);
+			return;
+		}
 	}
 
-	private float obstaclesHeight = 1.1f;
-	public void spawnObstacle(Transform3D transform, Vector2I size, Material material)
+	public void spawnStairs(Transform3D transform, Vector3I size, Material material)
+	{
+		var parent = new Node3D();
+		GetTree().CurrentScene.AddChild(parent);
+		parent.Transform = transform with {Origin = transform.Origin * new Vector3(1, floorHeight, 1)};
+
+		var meshInstance = new MeshInstance3D();
+		// var mesh = new BoxMesh();
+		// mesh.Size = new Vector3(size.X, size.Z, size.Y);
+		var st = new SurfaceTool();
+		st.Begin(Mesh.PrimitiveType.Triangles);
+		// front face
+		st.AddVertex(Vector3.Zero);
+		st.AddVertex(new Vector3(size.X, size.Z, 0));
+		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
+
+		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
+		st.AddVertex(new Vector3(0, 0, size.Y));
+		st.AddVertex(Vector3.Zero);
+
+		//side faces
+		st.AddVertex(Vector3.Zero);
+		st.AddVertex(new Vector3(size.X, 0, 0));
+		st.AddVertex(new Vector3(size.X, size.Z, 0));
+
+		st.AddVertex(new Vector3(0, 0, size.Y));
+		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
+		st.AddVertex(new Vector3(size.X, 0, size.Y));
+
+		//back face
+		st.AddVertex(new Vector3(size.X, 0, 0));
+		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
+		st.AddVertex(new Vector3(size.X, size.Z, 0));
+
+		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
+		st.AddVertex(new Vector3(size.X, 0, 0));
+		st.AddVertex(new Vector3(size.X, 0, size.Y));
+		
+		st.Index();
+		st.GenerateNormals();
+		var mesh = st.Commit();
+
+		parent.AddChild(meshInstance);
+		// meshInstance.Position = new Vector3(size.X, size.Z, size.Y)/2;
+		meshInstance.Mesh = mesh;
+		meshInstance.MaterialOverride = material;
+		meshInstance.CreateConvexCollision();
+
+		// var staticBody = new StaticBody3D();
+		// var collision = new CollisionShape3D();
+		// var shape = meshInstance.CreateConvexCollision();
+		// shape.Size = new Vector3(size.X, obstaclesHeight, size.Y );
+		// collision.Shape = shape;
+		// parent.AddChild(staticBody);
+		// staticBody.AddChild(collision);
+		// collision.Shape = shape;
+	}
+
+	public void spawnObstacle(Transform3D transform, Vector2I size, Material material, float obstaclesHeight)
 	{
 		var parent = new Node3D();
 		var staticBody = new StaticBody3D();
@@ -1153,7 +1223,7 @@ public partial class Main : Node3D
 		meshInstance.Position = offset;
 
 		GetTree().CurrentScene.AddChild(parent);
-		parent.Transform = transform;
+		parent.Transform = transform with {Origin = transform.Origin * new Vector3(1, floorHeight, 1)};
 
 		foreach (var pos in Functions.enumerateSize(Vector2I.Zero, size))
 		{

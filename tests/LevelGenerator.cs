@@ -48,7 +48,7 @@ public class SpawnInfo3D
 
 	public List<NpcSpawn3D> npcSpawns = [];
 	public List<(ItemId, Vector3I)> itemSpawns=[];
-	public List<(RoomObjectId, Transform3D)> objectSpawns=[];
+	public List<(RoomObjectId, Transform3D, Vector3I)> objectSpawns=[];
 
 	public Dictionary<Vector3I, Definitions.KeyId> lockedDoors = [];
 }
@@ -68,7 +68,7 @@ public class LevelGenerator
 
 	private Func<String, RoomTheme> findRoomTheme;
 	private Action<ItemId, Vector3> spawnItemAction;
-	private Action<RoomObjectId, Transform3D> spawnRoomObjectAction;
+	private Action<RoomObjectId, Transform3D, Vector3I> spawnRoomObjectAction;
 	private Func<RoomObjectId, RoomObject> getRoomObjectById;
 	private Action<Transform3D> spawnPlayerAction;
 	private Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction;
@@ -82,7 +82,7 @@ public class LevelGenerator
 		Action<Definitions.NpcType, Transform3D, AiController.IdleMode, Definitions.KeyId?> spawnNpcAction,
 		Action<Transform3D, Vector3, Definitions.KeyId?> spawnDoorAction,
 		Action<GridMapTile.Type, Vector3I, int> spawnMiniMapTile, 
-		Action<RoomObjectId, Transform3D> spawnRoomObjectAction,
+		Action<RoomObjectId, Transform3D, Vector3I> spawnRoomObjectAction,
 		Func<RoomObjectId, RoomObject> getRoomObjectById
 		)
 	{
@@ -847,11 +847,11 @@ public class LevelGenerator
 			spawnItemAction(id, p);
 		}
 
-		foreach (var (id, objTranform) in spawns.objectSpawns)
+		foreach (var (id, objTranform, size) in spawns.objectSpawns)
 		{
 			Vector3 p = getVec3FromMapTileCoord(Functions.toVec3I(objTranform.Origin));
 			var transform = new Transform3D(objTranform.Basis, p);
-			spawnRoomObjectAction(id, transform);
+			spawnRoomObjectAction(id, transform, size);
 		}
 
 	}

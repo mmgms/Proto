@@ -324,6 +324,38 @@ public class RoomPlacementPartialSolution
 		return false;
 	}
 
+	public bool violatesAboveConstraint(RoomPlacementProblem problem, RoomPlacement roomPlacement)
+	{
+		foreach (var (idAbove, idBelow) in problem.pairsAboveConstraint)
+		{
+			if (idAbove == roomPlacement.instanceId)
+			{
+				RoomPlacement? alreadyPlacedRoom = rooms.FirstOrDefault((x) => x.instanceId == idBelow);
+				if (alreadyPlacedRoom == null)
+				{
+					continue;
+				}
+				if (alreadyPlacedRoom.Value.zStart >= roomPlacement.zStart)
+				{
+					return true;
+				}
+			}
+			if (idBelow == roomPlacement.instanceId)
+			{
+				RoomPlacement? alreadyPlacedRoom = rooms.FirstOrDefault((x) => x.instanceId == idAbove);
+				if (alreadyPlacedRoom == null)
+				{
+					continue;
+				}
+				if (alreadyPlacedRoom.Value.zStart <= roomPlacement.zStart)
+				{
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
 	public struct Plane
 	{
 		public Vector2I origin;
@@ -431,6 +463,7 @@ public class RoomPlacementProblem
 {
 	public List<RoomInstance> roomInstances = []; 
 	public Graph<int> roomInstancesConnections;
+	public List<(int, int)> pairsAboveConstraint = [];
 
 	private Dictionary<(int, int), int> tempInstances = [];
 	private int currentInstanceId = 0;
@@ -468,6 +501,14 @@ public class RoomPlacementProblem
 		var instanceIdB = tempInstances[(roomTypeIdB, instanceNumberB)];
 
 		roomInstancesConnections.addConnection(instanceIdA, instanceIdB);
+	}
+
+	public void forceAbove(int roomTypeIdA, int instanceNumberA, int roomTypeIdB, int instanceNumberB)
+	{
+		var instanceIdA = tempInstances[(roomTypeIdA, instanceNumberA)];
+		var instanceIdB = tempInstances[(roomTypeIdB, instanceNumberB)];
+		
+		pairsAboveConstraint.Add((instanceIdA, instanceIdB));
 	}
 
 }
@@ -632,7 +673,8 @@ public class Map
 		}
 	}
 
-	public IEnumerable<(RoomPlacement, Connection)> enumerateRandomRoomPlacements(Random random, RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to)
+	public IEnumerable<(RoomPlacement, Connection)> enumerateRandomRoomPlacements(Random random, 
+		RoomPlacementProblem placementProblem, RoomPlacementPartialSolution sol, RoomPlacement from, RoomInstance to)
 	{
 		var possibleRotations = Enumerable.Range(0, 4).ToList();
 		GenericUtils.ListUtils.Shuffle(random, possibleRotations);
@@ -673,7 +715,23 @@ public class Map
 							var amountToTranslate = pos - toPlacement.getTl();
 							toPlacement.translate(amountToTranslate);
 							toPlacement.zStart = from.zStart + relh;
-							if (!sol.intersects(toPlacement) && !sol.intersectsWithEntrancesBoundaries(toPlacement))
+
+							if (placementProblem.pairsAboveConstraint.Contains((to.id, from.instanceId)))
+							{
+								if (!(toPlacement.zStart > from.zStart))
+								{
+									continue;
+								}
+							}
+
+							if (placementProblem.pairsAboveConstraint.Contains((from.instanceId, to.id)))
+							{
+								if (!(from.zStart > toPlacement.zStart))
+								{
+									continue;
+								}
+							}
+							if (!sol.violatesAboveConstraint(placementProblem, toPlacement) && !sol.intersects(toPlacement) && !sol.intersectsWithEntrancesBoundaries(toPlacement))
 							{
 								foreach (var doorPlacement in enumerateRandomDoorPlacement(from, toPlacement, side))
 								{
@@ -794,7 +852,6 @@ public class Map
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
 	{
-
 		foreach (var node in problem.roomInstancesConnections.getNodes())
 		{
 			foreach (var neigh in problem.roomInstancesConnections.getNeighBours(node))
@@ -852,7 +909,7 @@ public class Map
 				continue;
 			}
 
-			foreach (var (roomPlacement, connection) in enumerateRandomRoomPlacements(random, sol, 
+			foreach (var (roomPlacement, connection) in enumerateRandomRoomPlacements(random, problem, sol, 
 				roomInstancePlacement, 
 				problem.roomInstances.First((x) => x.id == instanceNeigh))
 				)
@@ -1437,7 +1494,7 @@ public class Map
 		}
 	}
 
-	public int addObject(int id, Vector2I size, Vector2I topLeft, int rotationid, int relativeToRoom)
+	public int addObject(int id, Vector2I size, int height, Vector2I topLeft, int rotationid, int relativeToRoom)
 	{
 		var room = rooms[relativeToRoom];
 		var global = getRoomGlobalPlacement(relativeToRoom);

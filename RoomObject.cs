@@ -6,7 +6,9 @@ public enum RoomObjectId
 None,
 MetalDetector,
 Loot,
-ShopCounter
+ShopCounter, 
+Stairs,
+Obstacle
 }
 
 
@@ -21,4 +23,5 @@ public partial class RoomObject: Resource
 	public Material material;	
 	[Export]
 	public Vector2I size;	
+	public int height;
 }

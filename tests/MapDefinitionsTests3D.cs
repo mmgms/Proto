@@ -214,6 +214,27 @@ public static class MapDefinitionsTests3D
 			debugChar = "B"
 		}.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.ReservedForEntrance));
 
+		var topRoom = map.addRoomType(new RoomType
+		{
+			name = "topRoom",
+			size = new Vector2I(4, 4),
+			debugChar = "T"
+		});
+
+		var stairs = map.addRoomType(new RoomType
+		{
+			name = "stairs",
+			size = new Vector2I(6, 4),
+			height = 2,
+			debugChar = "S"
+		}
+		.setConstraintHeight(0, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.None)
+
+		.setConstraintHeight(1, DoorSideConstraint.Type.CantPlace)
+		.setConstraintForSideHeight(Vector2I.Right, 1, DoorSideConstraint.Type.None)
+		);
+
 		var shop = map.addRoomType(new RoomType
 		{
 			name = "shop",
@@ -230,6 +251,14 @@ public static class MapDefinitionsTests3D
 
 		var problem = new RoomPlacementProblem();
 		problem.connect(storeFront, 0, backRoom, 0);
+		problem.connect(storeFront, 0, stairs, 0);
+		problem.connect(stairs, 0, topRoom, 0);
+		problem.connect(stairs, 1, topRoom, 0);
+		problem.connect(stairs, 1, topRoom, 1);
+
+		problem.forceAbove(topRoom, 0, storeFront, 0);
+		problem.forceAbove(topRoom, 1, topRoom, 0);
+
 
 		var sol = await map.solveConstraintProblem(random, problem);
 
@@ -246,7 +275,7 @@ public static class MapDefinitionsTests3D
 				centerOfRotation = Vector2I.Zero,
 				roomType = map.roomTypes[store],
 				finalSize = map.roomTypes[store].size,
-				finalHeight = 1
+				finalHeight = map.roomTypes[store].height
 			},
 			new RoomPlacement
 			{
@@ -255,7 +284,7 @@ public static class MapDefinitionsTests3D
 				rotationId = 3,
 				roomType = map.roomTypes[shop],
 				finalSize = map.roomTypes[shop].size,
-				finalHeight = 2
+				finalHeight = map.roomTypes[shop].height
 			}
 		], 4);
 		map.roomTypes[outside].name = "outside";
@@ -276,6 +305,7 @@ public static class MapDefinitionsTests3D
 		var posFrontRoom = map.findDoorPositionsByRoomTypes(outside, storeFront).First();
 		var outsideId = map.findRoomPlacementByRoomTypeId(outside).Value;
 		var shopId = map.findRoomPlacementByRoomTypeId(shop).Value;
+		var frId = map.findRoomPlacementByRoomTypeId(storeFront).Value;
 
 		var posGuard = map.getPositionInFrontOfDoorIntoRoomType(posFrontRoom, outside).Value;
 		var guardsSpawns = getGuardSpawnFromInFrontOfDoorPos(map, posGuard);
@@ -298,8 +328,7 @@ public static class MapDefinitionsTests3D
 					keyId = Definitions.KeyId.SecurityRoom}
 			],
 			objectSpawns = [
-				(RoomObjectId.Loot, new Transform3D(Basis.Identity, getRandomPositionInRoomType(random, map, backRoom))
-				),
+				(RoomObjectId.Loot, new Transform3D(Basis.Identity, getRandomPositionInRoomType(random, map, backRoom)), Vector3I.Zero),
 			
 			]
 
@@ -311,18 +340,43 @@ public static class MapDefinitionsTests3D
 		{
 			foreach (var roomId in allShopRooms)
 			{
-				var id = map.addObject((int)RoomObjectId.ShopCounter, getRoomObjectById(RoomObjectId.ShopCounter).size, new Vector2I(0, 3), 0, roomId);
+				var id = map.addObject((int)RoomObjectId.ShopCounter, getRoomObjectById(RoomObjectId.ShopCounter).size, 1, new Vector2I(0, 3), 0, roomId);
 
 				var globPlacement = map.getRoomGlobalPlacement(id); 
 				var objTranform = new Transform3D(
 					Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[globPlacement.rotationId]), 
 					new Vector3(globPlacement.centerOfRotation.X, globPlacement.centerOfRotation.Y, globPlacement.zStart));
-				spawns.objectSpawns.Add((RoomObjectId.ShopCounter, objTranform));
+				spawns.objectSpawns.Add((RoomObjectId.ShopCounter, objTranform, Vector3I.Zero));
 			}
 			
 		}
 
-		spawns.playerSpawn = map.iterateUnoccupiedPositionInRoom(shopId).First();
+		var allStairsRom = map.iterateAllRoomsOfType(stairs).ToList();
+
+		var stairsSize = new Vector3I(3, 2, 3);
+		var platformSize = new Vector3I(1, 4, 3);
+		var stairsId = 0;
+
+		foreach (var roomId in allStairsRom)
+		{
+			stairsId = roomId;
+			var id = map.addObject((int)RoomObjectId.Stairs, new Vector2I(stairsSize.X, stairsSize.Y), stairsSize.Z, new Vector2I(2, 0), 0, roomId);
+			var idObs = map.addObject((int)RoomObjectId.Obstacle, new Vector2I(1, 2), stairsSize.Z, new Vector2I(5, 0), 0, roomId);
+
+			var globPlacement = map.getRoomGlobalPlacement(id); 
+			var objTranform = new Transform3D(
+				Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[globPlacement.rotationId]), 
+				new Vector3(globPlacement.centerOfRotation.X, globPlacement.centerOfRotation.Y, globPlacement.zStart));
+			spawns.objectSpawns.Add((RoomObjectId.Stairs, objTranform, stairsSize));
+
+			var globPlacementObs = map.getRoomGlobalPlacement(idObs); 
+			var objTranformObs = new Transform3D(
+				Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[globPlacementObs.rotationId]), 
+				new Vector3(globPlacementObs.centerOfRotation.X, globPlacementObs.centerOfRotation.Y, globPlacementObs.zStart));
+			spawns.objectSpawns.Add((RoomObjectId.Obstacle, objTranformObs, platformSize));
+		}
+
+		spawns.playerSpawn = map.iterateUnoccupiedPositionInRoom(frId).First();
 		spawns.itemSpawns.Add((ItemId.SoldierBoots, map.iterateUnoccupiedPositionInRoom(shopId).First()));
 
 		return spawns;

@@ -43,8 +43,8 @@ render_target_update_mode = 4
 [node name="Camera2D" type="Camera2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1160992049]
 zoom = Vector2(1.545, 1.545)
 
+[node name="Tilemaps" type="Node2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1521896072]
+
 [node name="PlayerSprite" type="Sprite2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=379148261]
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("3_6s2hs")
-
-[node name="Tilemaps" type="Node2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1521896072]

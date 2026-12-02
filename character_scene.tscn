@@ -37,6 +37,7 @@ mesh = SubResource("BoxMesh_8lruo")
 [node name="CharacterBody3D" type="CharacterBody3D" parent="." unique_id=785960399]
 top_level = true
 collision_layer = 2
+floor_constant_speed = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="CharacterBody3D" unique_id=1833750560]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)

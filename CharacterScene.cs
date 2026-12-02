@@ -80,7 +80,7 @@ public partial class CharacterScene : Node3D
 
 	public Vector3 lastDesiredAimDirection;
 
-	private const float baseSpeed = 2;
+	private const float baseSpeed = 3;
 	public Stat speed = new Stat(baseSpeed, baseSpeed, float.PositiveInfinity);
 	private float speedLadder = 1.5f;
 
