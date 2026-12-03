@@ -740,9 +740,10 @@ public class AiController
 		characterScene.setDesiredHeading(desiredHeading);
 	}
 
+	private float offset = 0.1f;
 	private void planPath(Vector3 targetPos)
 	{
-		currentPath = getPath(characterScene.GlobalPosition, targetPos).ToList();
+		currentPath = getPath(characterScene.GlobalPosition + Vector3.Up*offset, targetPos).ToList();
 		lastTargetPosition = targetPos;
 		currentPathIdx = 0;
 	}

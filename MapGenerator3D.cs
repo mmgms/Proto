@@ -1201,19 +1201,23 @@ public class Map
 	}
 
 	private int currRoomId;
-	public int setTilesInRect(Vector2I tl, int height, Vector2I size, int id)
+	public int setTilesInRect(Vector2I tl, int height, Vector2I size, int id, bool setGround=true)
 	{
-		foreach (var x in Enumerable.Range(0, size.X))
+		if (setGround)
 		{
-			foreach (var y in Enumerable.Range(0, size.Y))
+			
+			foreach (var x in Enumerable.Range(0, size.X))
 			{
-				var posXY = tl + new Vector2I(x, y);
-				var pos = new Vector3I(posXY.X, posXY.Y, height);
-				if (getTile(pos).type == Tile.Type.Door)
+				foreach (var y in Enumerable.Range(0, size.Y))
 				{
-					continue;
+					var posXY = tl + new Vector2I(x, y);
+					var pos = new Vector3I(posXY.X, posXY.Y, height);
+					if (getTile(pos).type == Tile.Type.Door)
+					{
+						continue;
+					}
+					setTile(pos, new Tile{type = Tile.Type.Ground, roomId = id});
 				}
-				setTile(pos, new Tile{type = Tile.Type.Ground, roomId = id});
 			}
 		}
 
@@ -1284,7 +1288,7 @@ public class Map
 			{
 				foreach (var h in Enumerable.Range(ownGlobalH, placement.finalHeight))
 				{
-					setTilesInRect(tl, h, size, uniqueId);
+					setTilesInRect(tl, h, size, uniqueId, h == ownGlobalH);
 				}
 				placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR, ownGlobalH);
 			}
@@ -1311,7 +1315,7 @@ public class Map
 		{
 			foreach (var h in Enumerable.Range(ownGlobalH, placement.finalHeight))
 			{
-				setTilesInRect(shiftedPlacement.getRect().Position, h, shiftedPlacement.getRect().Size, uniqueId);
+				setTilesInRect(shiftedPlacement.getRect().Position, h, shiftedPlacement.getRect().Size, uniqueId, h==ownGlobalH);
 			}
 			placeDoorsInRefFrame(connectionsToPlace, ownGlobalRotation, ownGlobalCoR, ownGlobalH);
 		}

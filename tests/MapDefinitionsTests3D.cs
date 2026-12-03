@@ -224,7 +224,7 @@ public static class MapDefinitionsTests3D
 		var stairs = map.addRoomType(new RoomType
 		{
 			name = "stairs",
-			size = new Vector2I(6, 4),
+			size = new Vector2I(8, 4),
 			height = 2,
 			debugChar = "S"
 		}
@@ -353,14 +353,14 @@ public static class MapDefinitionsTests3D
 		var allStairsRom = map.iterateAllRoomsOfType(stairs).ToList();
 
 		var stairsSize = new Vector3I(3, 2, 3);
-		var platformSize = new Vector3I(1, 4, 3);
+		var platformSize = new Vector3I(2, 4, 3);
 		var stairsId = 0;
 
 		foreach (var roomId in allStairsRom)
 		{
 			stairsId = roomId;
-			var id = map.addObject((int)RoomObjectId.Stairs, new Vector2I(stairsSize.X, stairsSize.Y), stairsSize.Z, new Vector2I(2, 0), 0, roomId);
-			var idObs = map.addObject((int)RoomObjectId.Obstacle, new Vector2I(1, 2), stairsSize.Z, new Vector2I(5, 0), 0, roomId);
+			var id = map.addObject((int)RoomObjectId.Stairs, new Vector2I(stairsSize.X, stairsSize.Y), stairsSize.Z, new Vector2I(3, 0), 0, roomId);
+			var idObs = map.addObject((int)RoomObjectId.Obstacle, new Vector2I(platformSize.X, platformSize.Y), stairsSize.Z, new Vector2I(6, 0), 0, roomId);
 
 			var globPlacement = map.getRoomGlobalPlacement(id); 
 			var objTranform = new Transform3D(

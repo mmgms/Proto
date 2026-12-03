@@ -158,7 +158,7 @@ public class LevelGenerator
 			var tile = tiles[pos];
 			if (tile.type == GridMapTile.Type.Ground)
 			{
-				return " ";
+				return "=";
 			}
 			if (tile.type == GridMapTile.Type.Door)
 			{
@@ -1010,11 +1010,11 @@ public class LevelGenerator
 
 	}
 
-	private static Vector3 getVec3FromMapTileCoord(Vector3I coord)
+	private Vector3 getVec3FromMapTileCoord(Vector3I coord)
 	{
 		var cell = new Vector3I(coord.X, coord.Z, coord.Y);
 		var pos = Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One) + Vector3.Down / 2;
-		return pos;
+		return pos with {Y = coord.Z * floorHeight};
 	}
 
 }

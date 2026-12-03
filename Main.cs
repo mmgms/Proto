@@ -533,14 +533,14 @@ public partial class Main : Node3D
 	{
 		playerCharacterScene = spawnCharacter(0, transform, true);
 
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.RemoteMine), 0);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.AllyBrick), 0);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Knife), 1, 3);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.SpeedPills), 2, 3);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.FireCracker), 2, 3);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Granade), 3, 30);
 		// playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.ProximityMine), 4, 30);
 		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.Thrower), 4);
-		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.AllyBrick), 5);
+		playerCharacterScene.addItem(allItems.FirstOrDefault((x) => x.id == ItemId.GrapplingHook), 5);
 
 		playerController = new PlayerController(playerCharacterScene, cameraYaw);
 
@@ -1145,43 +1145,12 @@ public partial class Main : Node3D
 	{
 		var parent = new Node3D();
 		GetTree().CurrentScene.AddChild(parent);
-		parent.Transform = transform with {Origin = transform.Origin * new Vector3(1, floorHeight, 1)};
 
 		var meshInstance = new MeshInstance3D();
 		// var mesh = new BoxMesh();
 		// mesh.Size = new Vector3(size.X, size.Z, size.Y);
-		var st = new SurfaceTool();
-		st.Begin(Mesh.PrimitiveType.Triangles);
-		// front face
-		st.AddVertex(Vector3.Zero);
-		st.AddVertex(new Vector3(size.X, size.Z, 0));
-		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
-
-		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
-		st.AddVertex(new Vector3(0, 0, size.Y));
-		st.AddVertex(Vector3.Zero);
-
-		//side faces
-		st.AddVertex(Vector3.Zero);
-		st.AddVertex(new Vector3(size.X, 0, 0));
-		st.AddVertex(new Vector3(size.X, size.Z, 0));
-
-		st.AddVertex(new Vector3(0, 0, size.Y));
-		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
-		st.AddVertex(new Vector3(size.X, 0, size.Y));
-
-		//back face
-		st.AddVertex(new Vector3(size.X, 0, 0));
-		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
-		st.AddVertex(new Vector3(size.X, size.Z, 0));
-
-		st.AddVertex(new Vector3(size.X, size.Z, size.Y));
-		st.AddVertex(new Vector3(size.X, 0, 0));
-		st.AddVertex(new Vector3(size.X, 0, size.Y));
-		
-		st.Index();
-		st.GenerateNormals();
-		var mesh = st.Commit();
+		ArrayMesh mesh = GenericUtils.MeshGeneration.generateRamp(size);
+		parent.Transform = transform;
 
 		parent.AddChild(meshInstance);
 		// meshInstance.Position = new Vector3(size.X, size.Z, size.Y)/2;
@@ -1189,19 +1158,37 @@ public partial class Main : Node3D
 		meshInstance.MaterialOverride = material;
 		meshInstance.CreateConvexCollision();
 
-		// var staticBody = new StaticBody3D();
-		// var collision = new CollisionShape3D();
-		// var shape = meshInstance.CreateConvexCollision();
-		// shape.Size = new Vector3(size.X, obstaclesHeight, size.Y );
-		// collision.Shape = shape;
-		// parent.AddChild(staticBody);
-		// staticBody.AddChild(collision);
-		// collision.Shape = shape;
+		foreach (var x in Enumerable.Range(0, size.X+1))
+		{
+			foreach (var y in Enumerable.Range(0, size.Y))
+			{
+				
+				var cell = Functions.GetGridIdxFromPos(transform.Origin + (transform.Basis.X+transform.Basis.Z)/2 + Vector3.Up/2
+					+ transform.Basis.X * x
+					+ transform.Basis.Y * x + transform.Basis.Z * y, Vector3.One);
+				if (x == size.X)
+				{
+					
+					world.setTile(cell, world.getTile(cell) with {type = Tile.Type.Free, isTopOfRamp=true, facingDirection = -transform.Basis.X });
+				}
+				else
+				{
+					world.setTile(cell, world.getTile(cell) with {type = Tile.Type.Free, isRamp=true, facingDirection = -transform.Basis.X });
+				}
+
+				// DebugDraw3D.DrawSphere(Functions.GetCenteredPositionFromGridIdx(cell, Vector3.One), 0.5f, null, 1000);
+			}
+
+		}
+
 	}
+
 
 	public void spawnObstacle(Transform3D transform, Vector2I size, Material material, float obstaclesHeight)
 	{
 		var parent = new Node3D();
+		parent.Transform = transform;
+
 		var staticBody = new StaticBody3D();
 		var collision = new CollisionShape3D();
 		var shape = new BoxShape3D();
@@ -1223,14 +1210,16 @@ public partial class Main : Node3D
 		meshInstance.Position = offset;
 
 		GetTree().CurrentScene.AddChild(parent);
-		parent.Transform = transform with {Origin = transform.Origin * new Vector3(1, floorHeight, 1)};
 
 		foreach (var pos in Functions.enumerateSize(Vector2I.Zero, size))
 		{
-			var cell = Functions.GetGridIdxFromPos(transform.Origin + Vector3.Up/2
-				+ transform.Basis.X * pos.X
-				+ transform.Basis.Z * pos.Y, Vector3.One);
-			world.setTile(cell, world.getTile(cell) with {type = Tile.Type.Solid});
+			foreach (var z in Enumerable.Range(0, (int)obstaclesHeight))
+			{	
+				var cell = Functions.GetGridIdxFromPos(transform.Origin + Vector3.Up/2
+					+ transform.Basis.X * pos.X
+					+ transform.Basis.Z * pos.Y + transform.Basis.Y * z, Vector3.One);
+				world.setTile(cell, world.getTile(cell) with {type = Tile.Type.Solid});
+			}
 		}
 	}
 
@@ -1659,12 +1648,12 @@ public partial class Main : Node3D
 					var gridIdx = MathUtils.Functions.GetGridIdxFromPos(p, Vector3.One);
 					//var p = MathUtils.Funtions.GetCenteredPositionFromGridIdx(gridIdx, Vector3.One);
 					//DebugDraw3D.DrawSphere(p, 0.5f, null, 1);
-					if (world.getTile(gridIdx).material != Tile.Material.Wood)
-					{
-						instance.setAsRigidBody();
-						setupItemInteractable(instance, item);
-						return;
-					}
+					// if (world.getTile(gridIdx).material != Tile.Material.Wood)
+					// {
+					// 	instance.setAsRigidBody();
+					// 	setupItemInteractable(instance, item);
+					// 	return;
+					// }
 
 					var rope = spawnRope((instance.scene.FindChild("GHTail") as Node3D).GlobalPosition);
 					instance.enabled = false;
@@ -2073,14 +2062,47 @@ public partial class Main : Node3D
 		var path = GenericUtils.GraphSearchUtils.AStar(fromIdx, toIdx, 
 			(x) => getNeighBourTiles(x, ignoreDoor).Where((x) => x.DistanceTo(fromIdx) < maxGoalPathDistance), 
 			EqualityComparer<Vector3I>.Default, (a, b) => a.DistanceTo(b), (a, b) => a.DistanceTo(b), null, true );
-		return path.Select((x) => MathUtils.Functions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f);
+		return path.Select((x) => {
+			var pos = Functions.GetCenteredPositionFromGridIdx(x, Vector3.One) + Vector3.Down * 0.5f;
+			return pos;
+			});
 	}
 
 	private IEnumerable<Vector3I> getNeighBourTiles(Vector3I from, bool ignoreDoor)
 	{
-		return MathUtils.Functions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
+		var tileFrom = world.getTile(from);
+		if (tileFrom.isRamp)
+		{
+			yield return from - Functions.toVec3I(tileFrom.facingDirection) + Vector3I.Up;	
+			yield return from + Functions.toVec3I(tileFrom.facingDirection) + Vector3I.Down;	
+			foreach (var neigh in Functions.getNeighbours4XZ(from))
+			{
+				if (world.getTile(neigh).type == Tile.Type.Free)
+				{
+					yield return neigh;
+				}
+			}
+			yield break;
+		}
+		if (tileFrom.isTopOfRamp)
+		{
+			yield return from + Functions.toVec3I(tileFrom.facingDirection) + Vector3I.Down;
+		}
+		foreach (var x in getNeighBourTilesFlat(from, ignoreDoor))
+		{
+			yield return x;
+		}
+	}
+	private IEnumerable<Vector3I> getNeighBourTilesFlat(Vector3I from, bool ignoreDoor)
+	{
+		return Functions.getNeighbours8XZAvoidCorners(from, (x) => world.getTile(x).type == Tile.Type.Solid)
 				.Where((x) => 
 				{
+					var tile = world.getTile(x);
+					if (tile.isRamp)
+					{
+						return true;
+					}
 					if (world.getTile(x + Vector3I.Down).type != Tile.Type.Solid)
 					{
 						return false;
@@ -2089,7 +2111,6 @@ public partial class Main : Node3D
 					{
 						return true;
 					}
-					var tile = world.getTile(x);
 					if (tile.doorId == -1)
 					{
 						return true;
@@ -2225,8 +2246,11 @@ public partial class Main : Node3D
 	private void processDebug()
 	{
 		var playerTileIdx = MathUtils.Functions.GetGridIdxFromPos(playerCharacterScene.GlobalPosition, Vector3.One);
+		var playerTile = world.getTile(playerTileIdx);
 		DebugDraw2D.SetText("tile Idx: ", playerTileIdx.ToString());
-		DebugDraw2D.SetText("tile Type: ", world.getTile(playerTileIdx).type.ToString());
+		DebugDraw2D.SetText("tile Type: ", playerTile.type.ToString());
+		DebugDraw2D.SetText("tile is ramp: ", playerTile.isRamp.ToString());
+		DebugDraw2D.SetText("tile is door: ", (playerTile.doorId != -1).ToString());
 		//debugLabel.Text = aiToDebug.modeHsm.getDebugString();
 		//debugLabel.Text = playerCharacterScene.movementHsm.getDebugString();
 		debugLabel.Text = aiCharacterToDebug.combatHsm.getDebugString();
