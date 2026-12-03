@@ -3,14 +3,21 @@
 [ext_resource type="Script" uid="uid://blty66ngxm7ch" path="res://MiniMapManager.cs" id="1_7gj4n"]
 [ext_resource type="TileSet" uid="uid://ct0knn2ikt41r" path="res://tile_set_minimap.tres" id="2_tkdop"]
 [ext_resource type="Texture2D" uid="uid://tf6fr7v5p71q" path="res://assets/minimap_player.png" id="3_6s2hs"]
+[ext_resource type="Texture2D" uid="uid://8k3mjs6jk3xs" path="res://assets/stairs_icon.png" id="3_mtisx"]
+[ext_resource type="Texture2D" uid="uid://cyf1gs4wy4j20" path="res://assets/stairs_arrow.png" id="4_7maf2"]
+[ext_resource type="Texture2D" uid="uid://tbo2mlhihnox" path="res://assets/arrow_up.png" id="4_yxcw0"]
 
-[node name="MiniMapManager" type="CanvasLayer" unique_id=254350995 node_paths=PackedStringArray("tileMapLayerParent", "camera2D", "playerSprite", "subViewportContainer")]
+[node name="MiniMapManager" type="CanvasLayer" unique_id=254350995 node_paths=PackedStringArray("tileMapLayerParent", "camera2D", "playerSprite", "playerArrowSprite", "subViewportContainer", "iconParent")]
 script = ExtResource("1_7gj4n")
 tileMapLayerParent = NodePath("Control/SubViewportContainer/SubViewport/Node2D/Tilemaps")
 tileSet = ExtResource("2_tkdop")
 camera2D = NodePath("Control/SubViewportContainer/SubViewport/Node2D/Camera2D")
 playerSprite = NodePath("Control/SubViewportContainer/SubViewport/Node2D/PlayerSprite")
+playerArrowSprite = NodePath("Control/SubViewportContainer/SubViewport/Node2D/ArrowSprite")
 subViewportContainer = NodePath("Control/SubViewportContainer")
+stairsIcon = ExtResource("3_mtisx")
+stairsArrowIcon = ExtResource("4_7maf2")
+iconParent = NodePath("Control/SubViewportContainer/SubViewport/Node2D/IconsParent")
 
 [node name="Control" type="Control" parent="." unique_id=1916198062]
 layout_mode = 3
@@ -45,6 +52,14 @@ zoom = Vector2(1.545, 1.545)
 
 [node name="Tilemaps" type="Node2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1521896072]
 
+[node name="IconsParent" type="Node2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=745604906]
+
 [node name="PlayerSprite" type="Sprite2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=379148261]
+position = Vector2(14.999999, 19.999998)
 scale = Vector2(0.4, 0.4)
 texture = ExtResource("3_6s2hs")
+
+[node name="ArrowSprite" type="Sprite2D" parent="Control/SubViewportContainer/SubViewport/Node2D" unique_id=1012307912]
+position = Vector2(25.999998, 22)
+scale = Vector2(0.4, 0.4)
+texture = ExtResource("4_yxcw0")

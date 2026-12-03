@@ -733,7 +733,7 @@ public partial class Main : Node3D
 
 				updateAreaInfoLabel();
 
-				miniMapManager.updateCharacterPositions(delta);
+				miniMapManager.updatePlayerPosition(delta);
 				miniMapManager.moveCameraToPlayer();
 			},
 			onHandleEventAction = (e) =>
@@ -751,7 +751,7 @@ public partial class Main : Node3D
 			onProcessAction = (delta) =>
 			{
 				var direction = Input.GetVector("left", "right", "forward", "back");
-				miniMapManager.updateCharacterPositions(delta);
+				// miniMapManager.updatePlayerPosition(delta);
 				miniMapManager.moveCamera(direction);
 			}, 
 			onEnterAction = () =>
@@ -761,6 +761,20 @@ public partial class Main : Node3D
 			onExitAction = () =>
 			{
 				miniMapManager.setFullScreen(false);
+			},
+			onHandleEventAction = (e) =>
+			{
+				if (e.Equals(unhandledInputEvent))
+				{
+					if (latestInputEvent.IsActionPressed("map_up"))
+					{
+						miniMapManager.moveFloor(1);
+					}
+					if (latestInputEvent.IsActionPressed("map_down"))
+					{
+						miniMapManager.moveFloor(-1);
+					}
+				}
 			}
 		});
 
@@ -1166,6 +1180,10 @@ public partial class Main : Node3D
 				var cell = Functions.GetGridIdxFromPos(transform.Origin + (transform.Basis.X+transform.Basis.Z)/2 + Vector3.Up/2
 					+ transform.Basis.X * x
 					+ transform.Basis.Y * x + transform.Basis.Z * y, Vector3.One);
+				if (x == 0 && y == 0)
+				{
+					miniMapManager.setStairs(new Vector3I(cell.X, cell.Z, (int)Math.Floor(cell.Y/floorHeight)), 1);
+				}
 				if (x == size.X)
 				{
 					

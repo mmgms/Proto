@@ -14,6 +14,8 @@ public partial class MiniMapManager: Node
 	[Export]
 	public Sprite2D playerSprite;
 	[Export]
+	public Sprite2D playerArrowSprite;
+	[Export]
 	public SubViewportContainer subViewportContainer;
 
 	private Vector2I atlasIdPerGroundTile = new Vector2I(0, 0);
@@ -37,7 +39,7 @@ public partial class MiniMapManager: Node
 
 	public void setup(Func<Transform3D> getPlayerTransform, float floorHeight)
 	{
-
+		playerArrowSprite.Hide();
 		this.getPlayerTransform = getPlayerTransform;
 		this.floorHeight = floorHeight;
 		cameraSpeed = tileSize.X/2;
@@ -66,13 +68,30 @@ public partial class MiniMapManager: Node
 		}
 	}
 
+	public void moveFloor(int dir)
+	{
+		currentFloor = Math.Clamp(currentFloor + dir, minFloor, maxFloor);
+		showfloor(currentFloor);
+		if (currentFloor == playerCurrentFloor)
+		{
+			playerArrowSprite.Hide();
+		}
+		else
+		{
+			playerArrowSprite.GlobalPosition = playerSprite.Position + Vector2.One * 10;
+			playerArrowSprite.Show();
+			playerArrowSprite.GlobalRotation = currentFloor < playerCurrentFloor ? 0 : Mathf.Pi; 
+		}
+	}
+
 	public void moveCamera(Vector2 direction)
 	{
 		camera2D.Position += direction * cameraSpeed; 
 	}
 
-
-	public void updateCharacterPositions(float delta)
+	private int currentFloor;
+	private int playerCurrentFloor;
+	public void updatePlayerPosition(float delta)
 	{
 		var playerTransform = getPlayerTransform();
 		var rotation = -Mathf.Pi/2+Mathf.Pi/2 - playerTransform.Basis.GetEuler().Y ;
@@ -82,6 +101,9 @@ public partial class MiniMapManager: Node
 
 		var playerFloor = getPlayerFloor(playerTransform);
 		showfloor(playerFloor);
+
+		currentFloor = playerFloor;
+		playerCurrentFloor = playerFloor;
 	}
 
 	public int getPlayerFloor(Transform3D transform3D)
@@ -96,10 +118,40 @@ public partial class MiniMapManager: Node
 			if (f == floor)
 			{
 				layer.Show();
+				layer.Modulate = layer.Modulate with {A = 1f};
+			}
+			else if (f > floor)
+			{
+				layer.Hide();
 			}
 			else
 			{
-				layer.Hide();
+				layer.Modulate = layer.Modulate with {A = 0.25f};
+			}
+		}
+
+		foreach (var (f, icons) in floorToStairsIcon)
+		{
+			if (f == floor)
+			{
+				icons.ForEach((x) => {
+					x.Show();
+					(x.GetChild(0) as Node2D).Rotation = 0;
+				});
+			}
+			else if (f == floor - 1)
+			{
+				
+				icons.ForEach((x) => {
+					x.Show();
+					(x.GetChild(0) as Node2D).Rotation = Mathf.Pi;
+				});
+
+			}
+			else
+			{
+				icons.ForEach((x) => x.Hide());
+				
 			}
 		}
 	}
@@ -108,6 +160,39 @@ public partial class MiniMapManager: Node
 	{
 		camera2D.Position = playerSprite.Position;
 		camera2D.Rotation = playerSprite.Rotation;
+	}
+
+	[Export]
+	public Texture2D stairsIcon;
+	[Export]
+	public Texture2D stairsArrowIcon;
+	[Export]
+	public Node2D iconParent;
+
+	private Dictionary<int, List<Node2D>> floorToStairsIcon=[];
+
+	public void setStairs(Vector3I pos, int dir)
+	{
+		var floor = pos.Z;
+		var sprite = new Sprite2D();
+		sprite.Texture = stairsIcon;
+
+		var spriteArr = new Sprite2D();
+		spriteArr.Texture = stairsArrowIcon;
+
+		iconParent.AddChild(sprite);
+		sprite.AddChild(spriteArr);
+		spriteArr.Position = -Vector2.One * 10; 
+		sprite.Position = new Vector2(pos.X, pos.Y) * tileSize;
+
+		if (!floorToStairsIcon.TryGetValue(floor, out List<Node2D> value))
+		{
+			value = [];
+			floorToStairsIcon[floor] = value;
+		}
+
+		value.Add(sprite);
+		
 	}
 
 
