@@ -218,7 +218,8 @@ public static class MapDefinitionsTests3D
 		{
 			name = "topRoom",
 			size = new Vector2I(4, 4),
-			debugChar = "T"
+			debugChar = "T",
+			hasWindows = true
 		});
 
 		var stairs = map.addRoomType(new RoomType
@@ -240,7 +241,8 @@ public static class MapDefinitionsTests3D
 			name = "shop",
 			size = new Vector2I(5, 6),
 			debugChar = "S",
-			height = 2
+			height = 2,
+			hasWindows = true
 		}
 		.setConstraintForSideHeight(Vector2I.Left, 0, DoorSideConstraint.Type.CantPlace)
 		.setConstraintForSideHeight(Vector2I.Right, 0, DoorSideConstraint.Type.CantPlace)
@@ -299,6 +301,7 @@ public static class MapDefinitionsTests3D
 		});
 
 		map.buildDoorList();
+		map.addWindows(random, 1f);
 
 		var pos = map.findDoorPositionsByRoomTypes(outside, backRoom).First();
 		var posFrontRoom = map.findDoorPositionsByRoomTypes(outside, storeFront).First();

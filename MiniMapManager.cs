@@ -227,6 +227,7 @@ public partial class MiniMapManager: Node
 				atlasId = atlasIdPerDoorTile;
 				break;
 			case LevelGenerator.GridMapTile.Type.StraightWall:
+			case LevelGenerator.GridMapTile.Type.Window:
 				atlasId = atlasIdPerWallTile;
 				break;
 		}

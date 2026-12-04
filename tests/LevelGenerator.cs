@@ -277,18 +277,10 @@ public class LevelGenerator
 				case GridMapTile.Type.Corner:
 					spawnCornerWall(gridMap.GetParent() as Node3D, tile, pos, cell);
 					break;
+				case GridMapTile.Type.Window:
+					spawnWindowWall(gridMap.GetParent() as Node3D, tile, pos, cell);
+					break;
 				case GridMapTile.Type.StraightWall:
-					var outerRoomOffset = Functions.rotateVec2I(Vector2I.Up, tile.rotationId);
-					var mtileOuter = map.getTile(pos + new Vector3I(outerRoomOffset.X, outerRoomOffset.Y, 0));
-					if (mtileOuter.type == MapGenerator3D.Tile.Type.Free)
-					{
-						if(random.NextSingle() < 0.5f)
-						{
-							spawnWindowWall(gridMap.GetParent() as Node3D, tile, pos, cell);
-							break;
-						}
-					}
-
 					spawnStraightWall(gridMap.GetParent() as Node3D, tile, pos, cell);
 					break;
 				case GridMapTile.Type.Ground:
@@ -797,7 +789,7 @@ public class LevelGenerator
 
 	public struct GridMapTile
 	{
-		public enum Type {Ground, Corner, StraightWall, Door, Ceiling}
+		public enum Type {Ground, Corner, StraightWall, Door, Ceiling, Window}
 		public Type type; 
 		public int roomId;
 		public int rotationId;
@@ -877,6 +869,34 @@ public class LevelGenerator
 					}
 					tiles[pos] = new GridMapTile{
 						type = GridMapTile.Type.Door, 
+						rotationId = rotationId, 
+						roomId=room.uniqueId, 
+						hasCeiling = zoffset == globalRoomPlacement.finalHeight-1,
+						hasFloor = zoffset == 0};
+					continue;
+				}
+
+				if (map.getTile(pos).type == MapGenerator3D.Tile.Type.Window)
+				{
+					var rotationId = 0;
+					if (border.X == 0)
+					{
+						rotationId = 1;
+					}
+					else if (border.X == roomRect.Size.X-1)
+					{
+						rotationId = 3;
+					}
+					else if (border.Y == 0)
+					{
+						rotationId = 0;
+					}
+					else if (border.Y == roomRect.Size.Y-1)
+					{
+						rotationId = 2;
+					}
+					tiles[pos] = new GridMapTile{
+						type = GridMapTile.Type.Window, 
 						rotationId = rotationId, 
 						roomId=room.uniqueId, 
 						hasCeiling = zoffset == globalRoomPlacement.finalHeight-1,

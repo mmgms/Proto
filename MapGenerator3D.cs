@@ -61,6 +61,8 @@ public class RoomType
 	public bool isObject;
 	public bool isOutside;
 
+	public bool hasWindows;
+
 	public String roomThemeName;
 	public CompoundRoomPlacement compoundRoomPlacement;
 
@@ -261,7 +263,7 @@ public struct RoomPlacement
 
 public struct Tile
 {
-	public enum Type {Free, Ground, Wall, Door, }
+	public enum Type {Free, Ground, Wall, Door, Window }
 	public Type type;
 	public int roomId = -1;
 	public int objId = -1;
@@ -1156,6 +1158,9 @@ public class Map
 						case Tile.Type.Door:
 							s += "/";
 							break;
+						case Tile.Type.Window:
+							s += "W";
+							break;
 					}
 					s += " ";
 				}
@@ -1393,6 +1398,52 @@ public class Map
 						to = parentTo.uniqueId
 					});
 				}
+			}
+		}
+	}
+
+	public void addWindows(Random random, float prob)
+	{
+		foreach (var (id, room) in rooms)
+		{
+			if (room.roomType.hasWindows)
+			{
+				var placement = getRoomGlobalPlacement(room.uniqueId);
+				var globalRect = placement.getRect();
+				foreach(var border in Functions.getBorders(globalRect.Size))
+				{
+					if (Functions.isOnCorner(border, globalRect.Size))
+					{
+						continue;
+					}
+					foreach (var h in Enumerable.Range(0, placement.finalHeight))
+					{
+						var posXY = globalRect.Position + border;
+						var pos = new Vector3I(posXY.X, posXY.Y, placement.zStart + h);
+						var tile = getTile(pos); 
+						if(tile.roomId != room.uniqueId)
+						{
+							continue;
+						}
+						if (tile.type == Tile.Type.Door)
+						{
+							continue;
+						}
+						if (Functions.getNeighbours4XY(pos).Any((x) =>
+						{
+							var neigh = getTile(x);
+							if (neigh.roomId == -1){return true;} 
+							return rooms[neigh.roomId].roomType.isOutside;	
+						}))
+						{
+							if (random.NextSingle() < prob)
+							{
+								
+								setTile(pos, getTile(pos) with {type = Tile.Type.Window});
+							}
+						}
+					}
+				}	
 			}
 		}
 	}
