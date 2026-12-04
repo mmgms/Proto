@@ -52,7 +52,7 @@ public class RoomType
 	public List<CharacterScene.DisguiseType> allowedDisguises = [];
 	public Dictionary<(Vector2I, int), DoorSideConstraint> doorSideConstraints = [];
 
-	public bool isEntrance;
+	public bool isEntrance {get; private set;}
 	public bool isCompound;
 
 	public bool isHostile;
@@ -134,9 +134,14 @@ public struct RoomPlacement
 
 	public Aabb getAABB()
 	{
-		var tl = getTl();
-		var pos = new Vector3(tl.X, zStart, tl.Y);
-		return new Aabb(pos, new Vector3(finalSize.X, finalHeight,finalSize.Y));
+		return getTransform3D() * new Aabb(Vector3.Zero, new Vector3(finalSize.X, finalHeight,finalSize.Y));
+	}
+
+	public Transform3D getTransform3D()
+	{
+		var cor = centerOfRotation;
+		var pos = new Vector3(cor.X, zStart, cor.Y);
+		return new Transform3D(Basis.Identity.Rotated(Vector3.Up, MathUtils.Definitions.Rotations[rotationId]), pos);
 	}
 
 	public Rect2I getRect()
@@ -438,6 +443,14 @@ public class RoomPlacementPartialSolution
 					{
 						return true;
 					}
+				}
+
+			}
+			foreach (var p in boundaryPlanes)
+			{
+				if (intersectsWithPlane(roomPlacement.getRect(), p))
+				{
+					return true;
 				}
 			}
 			return false;
@@ -849,7 +862,7 @@ public class Map
 	}
 
 	public RoomPlacementPartialSolution currentSol;
-	public float delaybetweenUpdates = 0.0001f;
+	public float delaybetweenUpdates = 0.00001f;//0.05f;
 	public int currentStep = 0;
 
 	public bool checkIfSatisfied(RoomPlacementProblem problem, RoomPlacementPartialSolution sol)
@@ -1029,7 +1042,7 @@ public class Map
 		return id;
 	}
 
-	public int addCompoundRoomType(List<RoomPlacement> rooms, int offset)
+	public int addCompoundRoomTypeTest(List<RoomPlacement> rooms, int offset)
 	{
 
 		var enclosingRect = rooms[0].getRect();
@@ -1046,13 +1059,30 @@ public class Map
 
 		foreach (var room in rooms)
 		{
+			var roomt = room.roomType;
 			foreach (var side in MathUtils.Definitions.FourDirections)
 			{
-				
-				foreach (var connection in enumerateRandomDoorPlacement(room, null, side))
+				var constraint = roomt.doorSideConstraints[(side, 0)];
+				if (constraint.type == DoorSideConstraint.Type.Entrances)
 				{
-					compoundRoomPlacement.connections.Add(connection);
-					break;
+					var allConnections = enumerateRandomDoorPlacement(room, null, side).ToList();
+					var sets = GenericUtils.DisjointSet<Connection>.FindDisjointSets(allConnections, (x) =>
+					{
+						return allConnections.Where((c) => Functions.getNeighbours4(x.relPosInFromRoom).Contains(c.relPosInFromRoom));
+					});
+
+					foreach (var set in sets)
+					{
+						compoundRoomPlacement.connections.Add(set.Elements[0]);
+					}
+				}
+				else
+				{	
+					foreach (var connection in enumerateRandomDoorPlacement(room, null, side))
+					{
+						compoundRoomPlacement.connections.Add(connection);
+						break;
+					}
 				}
 			}
 		}

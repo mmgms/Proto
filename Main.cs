@@ -154,7 +154,8 @@ public partial class Main : Node3D
 
 		Input.MouseMode = Input.MouseModeEnum.Captured;
 		var seed = -284409592;
-		//seed = System.Environment.TickCount;
+		seed = 924928453;
+		// seed = System.Environment.TickCount;
 		random = new Random(seed);
 		GD.Print($"Seed: {seed}");
 

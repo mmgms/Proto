@@ -3,8 +3,9 @@
 [ext_resource type="Script" uid="uid://bd0m1bptyp8xn" path="res://tests/TestProcGen3d.cs" id="1_gv6e5"]
 [ext_resource type="Script" uid="uid://drvgs3s2qp5el" path="res://tests/EditorCamera.cs" id="2_chnax"]
 
-[node name="TestProcGen3d" type="Node3D" unique_id=477140037]
+[node name="TestProcGen3d" type="Node3D" unique_id=477140037 node_paths=PackedStringArray("camera3D")]
 script = ExtResource("1_gv6e5")
+camera3D = NodePath("Yaw/Pitch/Camera3D")
 
 [node name="EditorCamera" type="Node" parent="." unique_id=128754057 node_paths=PackedStringArray("camera3D", "pitch", "yaw")]
 script = ExtResource("2_chnax")

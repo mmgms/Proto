@@ -162,7 +162,7 @@ public static class MapDefinitionsTests3D
 		map.roomTypes[comp].name = "comp";
 
 
-		var outside = map.addCompoundRoomType([
+		var outside = map.addCompoundRoomTypeTest([
 			new RoomPlacement
 			{
 				instanceId = 0,
@@ -269,7 +269,7 @@ public static class MapDefinitionsTests3D
 		map.roomTypes[store].isTrespassing = true;
 		map.roomTypes[store].allowedDisguises = [CharacterScene.DisguiseType.Guard];
 
-		var outside = map.addCompoundRoomType([
+		var outside = map.addCompoundRoomTypeTest([
 			new RoomPlacement
 			{
 				instanceId = 0,
@@ -278,15 +278,15 @@ public static class MapDefinitionsTests3D
 				finalSize = map.roomTypes[store].size,
 				finalHeight = map.roomTypes[store].height
 			},
-			new RoomPlacement
-			{
-				instanceId = 1,
-				centerOfRotation = new Vector2I(20, 5),
-				rotationId = 3,
-				roomType = map.roomTypes[shop],
-				finalSize = map.roomTypes[shop].size,
-				finalHeight = map.roomTypes[shop].height
-			}
+			// new RoomPlacement
+			// {
+			// 	instanceId = 1,
+			// 	centerOfRotation = new Vector2I(20, 5),
+			// 	rotationId = 3,
+			// 	roomType = map.roomTypes[shop],
+			// 	finalSize = map.roomTypes[shop].size,
+			// 	finalHeight = map.roomTypes[shop].height
+			// }
 		], 4);
 		map.roomTypes[outside].name = "outside";
 		map.roomTypes[outside].roomThemeName = "outside";
